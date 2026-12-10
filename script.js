@@ -950,7 +950,7 @@ function createFlower(x, y) {
         x: x,
         y: y,
         elevation: elevationMap[gridY][gridX],
-        type: Math.random() < 0.5 ? "blue" : "pink",
+        type: elevationMap[gridY][gridX] >= 0.6 ? "blue" : "pink",
 
         phase: "born",
         age: 0,
