@@ -1789,7 +1789,7 @@ function drawPopulationChart() {
 
         for (let i = 0; i < data.length; i++) {
             const x = padding + graphWidth * i /
-                (POPULATION_HISTORY_LENGTH - 1);
+    Math.max(1, data.length - 1);
 
             const y = height - padding -
                 (data[i] / maxValue) * graphHeight;
@@ -1816,9 +1816,6 @@ function updatePopulationChart(deltaTime) {
     }
 }
 
-// Initial population sample
-recordPopulation();
-drawPopulationChart();
 
 
 // ======================
@@ -1836,6 +1833,10 @@ generateTerrainImage();
 generateFlowers();
 
 generateHerbivores();
+
+// Record the actual starting populations
+recordPopulation();
+drawPopulationChart();
 
 // ======================
 // ANIMATION
