@@ -1,3 +1,4 @@
+
 const canvas = document.getElementById("world");
 
 canvas.width = window.innerWidth;
@@ -45,7 +46,8 @@ function selectHerbivore(event) {
     let closestDistance = Infinity;
 
     for (let i = herbivores.length - 1; i >= 0; i--) {
-    const herbivore = herbivores[i];
+        const herbivore = herbivores[i];
+
         const dx = herbivore.x - worldX;
         const dy = herbivore.y - worldY;
 
@@ -111,11 +113,12 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreChildren").textContent =
         herbivore.physical.children;
 
-    const caretakingRow = document.getElementById("caretakingRow");
+    const caretakingRow =
+        document.getElementById("caretakingRow");
 
     if (herbivore.needs.caretaking !== undefined) {
         caretakingRow.style.display = "block";
-    
+
         document.getElementById("herbivoreCaretaking").textContent =
             herbivore.needs.caretaking.toFixed(1);
     } else {
@@ -203,6 +206,7 @@ const HERBIVORE_SIZE = 10;
 const HERBIVORE_SPEED = 85;
 const HERBIVORE_TURN_INTERVAL = 3;
 const HERBIVORE_TURN_AMOUNT = 3.6;
+
 const HERBIVORE_HUNGER_RADIUS = 500;
 const HERBIVORE_HUNGER_THRESHOLD = 35;
 const HERBIVORE_HUNGER_RATE = 2;
@@ -222,7 +226,6 @@ const PINK_FLOWER_HUNGER_REDUCTION = 100;
 const PINK_FLOWER_THIRST_REDUCTION = 25;
 
 const HERBIVORE_REPRODUCE_RATE = 0.5;
-const HERBIVORE_REPRODUCE_THRESHOLD = 70;
 const HERBIVORE_MATE_RADIUS = 400;
 const HERBIVORE_MATE_DISTANCE = 20;
 
@@ -462,7 +465,6 @@ function generatePonds() {
                     x: pondX + Math.cos(angle) * randomRadius,
                     y: pondY + Math.sin(angle) * randomRadius
                 });
-
             }
 
             ponds.push({
@@ -594,6 +596,7 @@ function getClosestPondPoint(x, y, pond) {
         const lengthSquared = dx * dx + dy * dy;
 
         let t = 0;
+
         if (lengthSquared > 0) {
             t = ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared;
             t = Math.max(0, Math.min(1, t));
@@ -601,14 +604,17 @@ function getClosestPondPoint(x, y, pond) {
 
         const pointX = a.x + t * dx;
         const pointY = a.y + t * dy;
+
         const distanceX = x - pointX;
         const distanceY = y - pointY;
+
         const distance = Math.sqrt(
             distanceX * distanceX + distanceY * distanceY
         );
 
         if (distance < closestDistance) {
             closestDistance = distance;
+
             closestPoint = {
                 x: pointX,
                 y: pointY,
@@ -643,7 +649,6 @@ function lowerElevationAroundPonds() {
         const falloffDistance = pond.radius * 2;
         const minimumElevationMultiplier = 0.08;
 
-        // Find the actual polygon bounds.
         let minX = Infinity;
         let maxX = -Infinity;
         let minY = Infinity;
@@ -656,13 +661,11 @@ function lowerElevationAroundPonds() {
             maxY = Math.max(maxY, point.y);
         }
 
-        // Expand bounds to include the surrounding depression.
         minX -= falloffDistance;
         maxX += falloffDistance;
         minY -= falloffDistance;
         maxY += falloffDistance;
 
-        // Convert world coordinates to elevation-grid coordinates.
         const startX = Math.max(
             0,
             Math.floor(minX / WORLD_WIDTH * (elevationColumns - 1))
@@ -683,7 +686,6 @@ function lowerElevationAroundPonds() {
             Math.ceil(maxY / WORLD_HEIGHT * (elevationRows - 1))
         );
 
-        // Examine the elevation points around this pond.
         for (let y = startY; y <= endY; y++) {
             for (let x = startX; x <= endX; x++) {
                 const worldX =
@@ -698,7 +700,6 @@ function lowerElevationAroundPonds() {
                     points
                 );
 
-                // Find the closest polygon edge.
                 let closestDistance = Infinity;
 
                 for (let i = 0; i < points.length; i++) {
@@ -718,7 +719,6 @@ function lowerElevationAroundPonds() {
                     );
                 }
 
-                // Ignore points too far from the pond.
                 if (
                     !inside &&
                     closestDistance > falloffDistance
@@ -923,7 +923,6 @@ function drawChunks() {
 // DRAW FLOWER
 // ======================
 
-
 function drawFlower(x, y, elevation, phase, type) {
     const size = 1;
 
@@ -1036,7 +1035,6 @@ function releaseSeeds(flower) {
             )
         );
 
-        // Seeds landing in water cannot grow.
         if (isInWater(seedX, seedY)) continue;
 
         seeds.push({
@@ -1081,7 +1079,8 @@ function generateFlowers() {
 
             for (let offsetY = -1; offsetY <= 1; offsetY++) {
                 for (let offsetX = -1; offsetX <= 1; offsetX++) {
-                    const key = `${cellX + offsetX},${cellY + offsetY}`;
+                    const key =
+                        `${cellX + offsetX},${cellY + offsetY}`;
 
                     const nearby = flowerGrid.get(key) || [];
 
@@ -1102,22 +1101,6 @@ function generateFlowers() {
             }
 
             if (tooClose) continue;
-
-            const gridX = Math.min(
-                elevationColumns - 1,
-                Math.floor(
-                    flowerX / WORLD_WIDTH *
-                    (elevationColumns - 1)
-                )
-            );
-
-            const gridY = Math.min(
-                elevationRows - 1,
-                Math.floor(
-                    flowerY / WORLD_HEIGHT *
-                    (elevationRows - 1)
-                )
-            );
 
             const flower = createFlower(flowerX, flowerY);
 
@@ -1164,7 +1147,6 @@ function updateFlowers(deltaTime) {
             flower.phase = "overripe";
 
         } else {
-            // Release seeds before disappearing.
             releaseSeeds(flower);
 
             flowers.splice(i, 1);
@@ -1207,9 +1189,7 @@ function updateSeeds(deltaTime) {
         seed.age += deltaTime;
 
         if (seed.age >= SEED_GERMINATION_DURATION) {
-            flowers.push(
-                createFlower(seed.x, seed.y)
-            );
+            flowers.push(createFlower(seed.x, seed.y));
 
             seeds.splice(i, 1);
         }
@@ -1279,6 +1259,50 @@ function generateName() {
     return name;
 }
 
+
+// ======================
+// CREATE HERBIVORE
+// ======================
+
+function createHerbivore(x, y, generation = 1, isBaby = false) {
+    return {
+        x: x,
+        y: y,
+
+        size: HERBIVORE_SIZE,
+        speed: HERBIVORE_SPEED,
+
+        physical: {
+            generation: generation,
+            children: 0
+        },
+
+        direction: Math.random() * Math.PI * 2,
+        turnTimer: Math.random() * HERBIVORE_TURN_INTERVAL,
+
+        targetFlower: null,
+        flowerSearchTimer: 0,
+
+        targetPond: null,
+        pondSearchTimer: 0,
+
+        name: generateName(),
+
+        sex: Math.random() < 0.5 ? "male" : "female",
+
+        needs: {
+            hungry: isBaby ? 0 : Math.random() * 30,
+            thirsty: isBaby ? 0 : Math.random() * 30,
+            reproduce: isBaby ? 0 : Math.random() * 30,
+            fleePredators: 0,
+            sleep: isBaby ? 0 : Math.random() * 30
+        },
+
+        mate: null,
+        sleeping: false
+    };
+}
+
 // ======================
 // GENERATE HERBIVORES
 // ======================
@@ -1287,52 +1311,29 @@ function generateHerbivores() {
     herbivores = [];
 
     for (let i = 0; i < HERBIVORE_COUNT; i++) {
-        const herbivore = {
-            x: Math.random() * WORLD_WIDTH,
-            y: Math.random() * WORLD_HEIGHT,
-
-            size: HERBIVORE_SIZE,
-            speed: HERBIVORE_SPEED,
-            
-            physical: {
-                generation: 1,
-                children: 0
-            },
-            direction: Math.random() * Math.PI * 2,
-            turnTimer: Math.random() * HERBIVORE_TURN_INTERVAL,
-            targetFlower: null,
-            flowerSearchTimer: 0,
-            targetPond: null,
-            pondSearchTimer: 0,
-
-            name: generateName(),
-
-            sex: Math.random() < 0.5 ? "male" : "female",
-
-            needs: {
-                hungry: Math.random() * 30,
-                thirsty: Math.random() * 30,
-                reproduce: Math.random() * 30,
-                fleePredators: 0,
-                sleep: Math.random() * 30
-            },
-
-            mate: null
-        };
+        const herbivore = createHerbivore(
+            Math.random() * WORLD_WIDTH,
+            Math.random() * WORLD_HEIGHT
+        );
 
         herbivores.push(herbivore);
     }
 }
 
+// ======================
+// DRAW HERBIVORES
+// ======================
+
 function drawHerbivores() {
     for (const herbivore of herbivores) {
         ctx.fillStyle = herbivore.sleeping
-    ? "#555577"
-    : herbivore.sex === "male"
-        ? "#9B59B6"
-        : "#D2A4E8";
+            ? "#555577"
+            : herbivore.sex === "male"
+                ? "#9B59B6"
+                : "#D2A4E8";
 
         ctx.beginPath();
+
         ctx.arc(
             herbivore.x,
             herbivore.y,
@@ -1356,7 +1357,53 @@ function drawHerbivores() {
     }
 }
 
+// ======================
+// CHECK WHETHER REPRODUCTION IS THE HIGHEST NEED
+// ======================
+
+function isReproductionHighest(herbivore) {
+    const needs = herbivore.needs;
+
+    const highestNeed = Math.max(
+        needs.hungry,
+        needs.thirsty,
+        needs.sleep,
+        needs.reproduce
+    );
+
+    const sleepThreshold = herbivore.sleeping ? 25 : 75;
+
+    const prioritizeSleep =
+        needs.sleep >= sleepThreshold &&
+        needs.sleep === highestNeed;
+
+    const prioritizeThirst =
+        needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
+        needs.thirsty === highestNeed &&
+        !prioritizeSleep;
+
+    const prioritizeHunger =
+        needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
+        needs.hungry === highestNeed &&
+        !prioritizeSleep &&
+        !prioritizeThirst;
+
+    return (
+        needs.reproduce === highestNeed &&
+        highestNeed > 0 &&
+        !prioritizeSleep &&
+        !prioritizeThirst &&
+        !prioritizeHunger
+    );
+}
+
+// ======================
+// FIND A MATE
+// ======================
+
 function findMate(herbivore) {
+    if (herbivore.mate !== null) return;
+
     let closestMate = null;
     let closestDistance = HERBIVORE_MATE_RADIUS;
 
@@ -1367,10 +1414,11 @@ function findMate(herbivore) {
         if (candidate.sex === herbivore.sex) continue;
 
         // Neither can already have a mate.
-        if (candidate.mate !== null || herbivore.mate !== null) continue;
+        if (candidate.mate !== null) continue;
 
         const dx = candidate.x - herbivore.x;
         const dy = candidate.y - herbivore.y;
+
         const distance = Math.hypot(dx, dy);
 
         if (distance < closestDistance) {
@@ -1386,43 +1434,151 @@ function findMate(herbivore) {
 }
 
 // ======================
-// UPDATE HERBIVORE MOVEMENT
+// REPRODUCE
 // ======================
 
+function reproduceHerbivores(parentA, parentB) {
+    // Make sure they are still a valid pair.
+    if (
+        !herbivores.includes(parentA) ||
+        !herbivores.includes(parentB) ||
+        parentA.mate !== parentB ||
+        parentB.mate !== parentA
+    ) {
+        return;
+    }
+
+    // Only reproduce if at least one parent is pursuing reproduction.
+    const parentAReproducing =
+        isReproductionHighest(parentA);
+
+    const parentBReproducing =
+        isReproductionHighest(parentB);
+
+    if (!parentAReproducing && !parentBReproducing) {
+        return;
+    }
+
+    // If both parents are pursuing reproduction, they have twins.
+    const babyCount =
+        parentAReproducing && parentBReproducing ? 2 : 1;
+
+    const generation =
+        Math.max(
+            parentA.physical.generation,
+            parentB.physical.generation
+        ) + 1;
+
+    for (let i = 0; i < babyCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+
+        const distance = Math.random() * 12 + 5;
+
+        const babyX = Math.max(
+            0,
+            Math.min(
+                WORLD_WIDTH,
+                (parentA.x + parentB.x) / 2 +
+                Math.cos(angle) * distance
+            )
+        );
+
+        const babyY = Math.max(
+            0,
+            Math.min(
+                WORLD_HEIGHT,
+                (parentA.y + parentB.y) / 2 +
+                Math.sin(angle) * distance
+            )
+        );
+
+        const baby = createHerbivore(
+            babyX,
+            babyY,
+            generation,
+            true
+        );
+
+        herbivores.push(baby);
+    }
+
+    // Increase both parents' child counts.
+    parentA.physical.children += babyCount;
+    parentB.physical.children += babyCount;
+
+    // Add caretaking only after they have a child.
+    if (parentA.needs.caretaking === undefined) {
+        parentA.needs.caretaking = 0;
+    }
+
+    if (parentB.needs.caretaking === undefined) {
+        parentB.needs.caretaking = 0;
+    }
+
+    // Reset reproduction needs.
+    parentA.needs.reproduce = 0;
+    parentB.needs.reproduce = 0;
+
+    // Release the pair.
+    parentA.mate = null;
+    parentB.mate = null;
+}
+
+// ======================
+// UPDATE HERBIVORE MOVEMENT
+// ======================
 
 function updateHerbivores(deltaTime) {
     for (let i = herbivores.length - 1; i >= 0; i--) {
         const herbivore = herbivores[i];
-        // Update sleepiness
-const isNight = timeOfDay >= 18 || timeOfDay < 6;
-        // Update hunger and thirst
-const needRate = isNight ? 0.5 : 1;
 
-if (isNight) {
-    herbivore.needs.sleep = Math.min(
-        100,
-        herbivore.needs.sleep + 0.8 * deltaTime
-    );
-} else {
-    herbivore.needs.sleep = Math.max(
-        0,
-        herbivore.needs.sleep - 0.8 * deltaTime
-    );
-}
-        
-        herbivore.sleeping = false;
+        // ======================
+        // UPDATE SLEEPINESS
+        // ======================
 
-        // Needs gradually increase over time.
+        const isNight =
+            timeOfDay >= 18 || timeOfDay < 6;
+
+        const needRate = isNight ? 0.5 : 1;
+
+        if (isNight) {
+            herbivore.needs.sleep = Math.min(
+                100,
+                herbivore.needs.sleep + 0.8 * deltaTime
+            );
+        } else {
+            herbivore.needs.sleep = Math.max(
+                0,
+                herbivore.needs.sleep - 0.8 * deltaTime
+            );
+        }
+
+        // ======================
+        // UPDATE HUNGER AND THIRST
+        // ======================
+
         herbivore.needs.hungry = Math.min(
             100,
-            herbivore.needs.hungry + HERBIVORE_HUNGER_RATE * needRate * deltaTime
+            herbivore.needs.hungry +
+                HERBIVORE_HUNGER_RATE * needRate * deltaTime
         );
-        
+
         herbivore.needs.thirsty = Math.min(
             100,
-            herbivore.needs.thirsty + HERBIVORE_THIRST_RATE * needRate * deltaTime
+            herbivore.needs.thirsty +
+                HERBIVORE_THIRST_RATE * needRate * deltaTime
         );
-        // Die if hunger or thirst reaches 100.
+
+        herbivore.needs.reproduce = Math.min(
+            100,
+            herbivore.needs.reproduce +
+                HERBIVORE_REPRODUCE_RATE * deltaTime
+        );
+
+        // ======================
+        // DEATH FROM HUNGER OR THIRST
+        // ======================
+
         if (
             herbivore.needs.hungry >= 100 ||
             herbivore.needs.thirsty >= 100
@@ -1430,6 +1586,11 @@ if (isNight) {
             if (selectedHerbivore === herbivore) {
                 selectedHerbivore = null;
                 herbivoreSidebar.classList.remove("open");
+            }
+
+            // Release its mate if it had one.
+            if (herbivore.mate !== null) {
+                herbivore.mate.mate = null;
             }
 
             herbivores.splice(i, 1);
@@ -1442,20 +1603,10 @@ if (isNight) {
         const thirsty =
             herbivore.needs.thirsty >= HERBIVORE_THIRST_THRESHOLD;
 
-        herbivore.needs.reproduce = Math.min(
-            100,
-            herbivore.needs.reproduce +
-                HERBIVORE_REPRODUCE_RATE * deltaTime
-        );
+        // ======================
+        // FORGET UNNEEDED TARGETS
+        // ======================
 
-        if (
-            herbivore.mate === null &&
-            herbivore.needs.reproduce >= HERBIVORE_REPRODUCE_THRESHOLD
-        ) {
-            findMate(herbivore);
-        }
-
-        // Forget targets when that need is no longer urgent.
         if (!hungry) {
             herbivore.targetFlower = null;
         }
@@ -1467,33 +1618,43 @@ if (isNight) {
         herbivore.flowerSearchTimer -= deltaTime;
         herbivore.pondSearchTimer -= deltaTime;
 
-        // Compare all three needs.
-const sleep = herbivore.needs.sleep;
+        // ======================
+        // FIND HIGHEST NEED
+        // ======================
 
-const highestNeed = Math.max(
-    hungry ? herbivore.needs.hungry : 0,
-    thirsty ? herbivore.needs.thirsty : 0,
-    sleep >= (herbivore.sleeping ? 25 : 75) ? sleep : 0,
-    herbivore.needs.reproduce
-);
+        const sleep = herbivore.needs.sleep;
 
-const prioritizeSleep =
-    sleep === highestNeed && highestNeed > 0;
+        const highestNeed = Math.max(
+            herbivore.needs.hungry,
+            herbivore.needs.thirsty,
+            herbivore.needs.reproduce,
+            sleep
+        );
 
-const prioritizeThirst =
-    thirsty &&
-    herbivore.needs.thirsty === highestNeed &&
-    !prioritizeSleep;
+        const sleepThreshold =
+            herbivore.sleeping ? 25 : 75;
 
-const prioritizeHunger =
-    hungry &&
-    herbivore.needs.hungry === highestNeed &&
-    !prioritizeSleep &&
-    !prioritizeThirst;
+        const prioritizeSleep =
+            sleep >= sleepThreshold &&
+            sleep === highestNeed;
 
-const prioritizeReproduction =
-    herbivore.needs.reproduce === highestNeed &&
-    highestNeed > 0;
+        const prioritizeThirst =
+            thirsty &&
+            herbivore.needs.thirsty === highestNeed &&
+            !prioritizeSleep;
+
+        const prioritizeHunger =
+            hungry &&
+            herbivore.needs.hungry === highestNeed &&
+            !prioritizeSleep &&
+            !prioritizeThirst;
+
+        const prioritizeReproduction =
+            herbivore.needs.reproduce === highestNeed &&
+            highestNeed > 0 &&
+            !prioritizeSleep &&
+            !prioritizeThirst &&
+            !prioritizeHunger;
 
         let targetX = null;
         let targetY = null;
@@ -1501,18 +1662,18 @@ const prioritizeReproduction =
         // ======================
         // SLEEP
         // ======================
-        
+
         if (prioritizeSleep) {
             herbivore.sleeping = true;
-        
+
             herbivore.needs.sleep = Math.max(
                 0,
                 herbivore.needs.sleep - 1.5 * deltaTime
             );
-        
+
             continue;
         }
-        
+
         herbivore.sleeping = false;
 
         // ======================
@@ -1550,7 +1711,645 @@ const prioritizeReproduction =
                 if (pondPoint) {
                     const dx = pondPoint.x - herbivore.x;
                     const dy = pondPoint.y - herbivore.y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    const distance = Math.sqrt(
+                        dx * dx + dy * dy
+                    );
+
+                    if (distance <= HERBIVORE_DRINK_DISTANCE) {
+                        herbivore.needs.thirsty = Math.max(
+                            0,
+                            herbivore.needs.thirsty -
+                                HERBIVORE_THIRST_REDUCTION
+                        );
+
+                        herbivore.targetPond = null;
+                        herbivore.pondSearchTimer = 0.5;
+                    } else {
+                        targetX = pondPoint.x;
+                        targetY = pondPoint.y;
+                    }
+                }
+            }
+        }
+
+        // ======================
+        // FIND FOOD
+        // ======================
+
+        else if (prioritizeHunger) {
+            if (
+                herbivore.targetFlower &&
+                (
+                    !flowers.includes(herbivore.targetFlower) ||
+                    !herbivore.targetFlower.eatable
+                )
+            ) {
+                herbivore.targetFlower = null;
+            }
+
+            if (
+                !herbivore.targetFlower &&
+                herbivore.flowerSearchTimer <= 0
+            ) {
+                let closestFlower = null;
+                let closestDistance = HERBIVORE_HUNGER_RADIUS;
+
+                for (const flower of flowers) {
+                    if (!flower.eatable) continue;
+
+                    const dx = flower.x - herbivore.x;
+                    const dy = flower.y - herbivore.y;
+
+                    const distance = Math.sqrt(
+                        dx * dx + dy * dy
+                    );
+
+                    if (distance < closestDistance) {
+                        closestDistance = distance;
+                        closestFlower = flower;
+                    }
+                }
+
+                herbivore.targetFlower = closestFlower;
+                herbivore.flowerSearchTimer = 0.5;
+            }
+
+            if (herbivore.targetFlower) {
+                const flower = herbivore.targetFlower;
+
+                const dx = flower.x - herbivore.x;
+                const dy = flower.y - herbivore.y;
+
+                const distance = Math.sqrt(
+                    dx * dx + dy * dy
+                );
+
+                if (distance <= HERBIVORE_EAT_DISTANCE) {
+                    const flowerIndex = flowers.indexOf(flower);
+
+                    if (flowerIndex !== -1) {
+                        flowers.splice(flowerIndex, 1);
+                    }
+
+                    if (flower.type === "blue") {
+                        herbivore.needs.thirsty = Math.max(
+                            0,
+                            herbivore.needs.thirsty -
+                                BLUE_FLOWER_THIRST_REDUCTION
+                        );
+
+                        herbivore.needs.hungry = Math.max(
+                            0,
+                            herbivore.needs.hungry -
+                                BLUE_FLOWER_HUNGER_REDUCTION
+                        );
+                    } else {
+                        herbivore.needs.hungry = Math.max(
+                            0,
+                            herbivore.needs.hungry -
+                                PINK_FLOWER_HUNGER_REDUCTION
+                        );
+
+                        herbivore.needs.thirsty = Math.max(
+                            0,
+                            herbivore.needs.thirsty -
+                                PINK_FLOWER_THIRST_REDUCTION
+                        );
+                    }
+
+                    herbivore.targetFlower = null;
+                    herbivore.flowerSearchTimer = 0.5;
+                } else {
+                    targetX = flower.x;
+                    targetY = flower.y;
+                }
+            }
+        }
+
+        // ======================
+        // FIND A MATE
+        // ======================
+
+        else if (prioritizeReproduction) {
+            if (
+                herbivore.mate &&
+                !herbivores.includes(herbivore.mate)
+            ) {
+                herbivore.mate = null;
+            }
+
+            if (herbivore.mate === null) {
+                findMate(herbivore);
+            }
+
+            if (herbivore.mate !== null) {
+                const mate = herbivore.mate;
+
+                const dx = mate.x - herbivore.x;
+                const dy = mate.y - herbivore.y;
+
+                const distance = Math.hypot(dx, dy);
+
+                if (distance <= HERBIVORE_MATE_DISTANCE) {
+                    reproduceHerbivores(herbivore, mate);
+                } else {
+                    targetX = mate.x;
+                    targetY = mate.y;
+                }
+            }
+        }
+
+        // ======================
+        // MOVEMENT
+        // ======================
+
+        if (targetX !== null && targetY !== null) {
+            const dx = targetX - herbivore.x;
+            const dy = targetY - herbivore.y;
+
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 0) {
+                herbivore.direction = Math.atan2(dy, dx);
+
+                const movement = Math.min(
+                    herbivore.speed * deltaTime,
+                    distance
+                );
+
+                herbivore.x +=
+                    Math.cos(herbivore.direction) * movement;
+
+                herbivore.y +=
+                    Math.sin(herbivore.direction) * movement;
+            }
+        } else {
+            // Normal wandering.
+            herbivore.turnTimer -= deltaTime;
+
+            if (herbivore.turnTimer <= 0) {
+                herbivore.direction +=
+                    (Math.random() - 0.5) *
+                    HERBIVORE_TURN_AMOUNT * 2;
+
+                herbivore.turnTimer =
+                    Math.random() * HERBIVORE_TURN_INTERVAL + 1;
+            }
+
+            herbivore.x +=
+                Math.cos(herbivore.direction) *
+                herbivore.speed * deltaTime;
+
+            herbivore.y +=
+                Math.sin(herbivore.direction) *
+                herbivore.speed * deltaTime;
+        }
+
+        // ======================
+        // KEEP HERBIVORES INSIDE THE WORLD
+        // ======================
+
+        if (herbivore.x < 0) {
+            herbivore.x = 0;
+            herbivore.direction = Math.PI - herbivore.direction;
+        }
+
+        if (herbivore.x > WORLD_WIDTH) {
+            herbivore.x = WORLD_WIDTH;
+            herbivore.direction = Math.PI - herbivore.direction;
+        }
+
+        if (herbivore.y < 0) {
+            herbivore.y = 0;
+            herbivore.direction = -herbivore.direction;
+        }
+
+        if (herbivore.y > WORLD_HEIGHT) {
+            herbivore.y = WORLD_HEIGHT;
+            herbivore.direction = -herbivore.direction;
+        }
+    }
+}
+
+
+function findMate(herbivore) {
+    let closestMate = null;
+    let closestDistance = HERBIVORE_MATE_RADIUS;
+
+    for (const candidate of herbivores) {
+        if (candidate === herbivore) continue;
+        if (candidate.sex === herbivore.sex) continue;
+        if (candidate.mate !== null || herbivore.mate !== null) continue;
+
+        const dx = candidate.x - herbivore.x;
+        const dy = candidate.y - herbivore.y;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestMate = candidate;
+        }
+    }
+
+    if (closestMate !== null) {
+        herbivore.mate = closestMate;
+        closestMate.mate = herbivore;
+    }
+}
+
+// ======================
+// NEED PRIORITIES
+// ======================
+
+function getHerbivorePriorities(herbivore) {
+    const needs = herbivore.needs;
+
+    const highestNeed = Math.max(
+        needs.hungry,
+        needs.thirsty,
+        needs.reproduce,
+        needs.sleep,
+        needs.fleePredators
+    );
+
+    const sleepThreshold = herbivore.sleeping ? 25 : 75;
+
+    const prioritizeSleep =
+        needs.sleep >= sleepThreshold &&
+        needs.sleep === highestNeed;
+
+    const prioritizeThirst =
+        needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
+        needs.thirsty === highestNeed &&
+        !prioritizeSleep;
+
+    const prioritizeHunger =
+        needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
+        needs.hungry === highestNeed &&
+        !prioritizeSleep &&
+        !prioritizeThirst;
+
+    const prioritizeReproduction =
+        needs.reproduce === highestNeed &&
+        highestNeed > 0 &&
+        !prioritizeSleep &&
+        !prioritizeThirst &&
+        !prioritizeHunger;
+
+    return {
+        prioritizeSleep,
+        prioritizeThirst,
+        prioritizeHunger,
+        prioritizeReproduction
+    };
+}
+
+// Used to check whether BOTH parents were pursuing reproduction.
+function isReproductionHighest(herbivore) {
+    return getHerbivorePriorities(herbivore).prioritizeReproduction;
+}
+
+// ======================
+// CREATE A HERBIVORE
+// ======================
+
+function createHerbivore(x, y, generation = 1, isBaby = false) {
+    return {
+        x: x,
+        y: y,
+
+        size: HERBIVORE_SIZE,
+        speed: HERBIVORE_SPEED,
+
+        physical: {
+            generation: generation,
+            children: 0
+        },
+
+        direction: Math.random() * Math.PI * 2,
+        turnTimer: Math.random() * HERBIVORE_TURN_INTERVAL,
+
+        targetFlower: null,
+        flowerSearchTimer: 0,
+
+        targetPond: null,
+        pondSearchTimer: 0,
+
+        name: generateName(),
+
+        sex: Math.random() < 0.5 ? "male" : "female",
+
+        needs: {
+            hungry: Math.random() * 30,
+            thirsty: Math.random() * 30,
+            reproduce: isBaby ? 0 : Math.random() * 30,
+            fleePredators: 0,
+            sleep: Math.random() * 30
+        },
+
+        mate: null,
+        sleeping: false
+    };
+}
+
+// ======================
+// REPRODUCE
+// ======================
+
+function reproduceHerbivores(parentA, parentB) {
+    if (!herbivores.includes(parentA)) return;
+    if (!herbivores.includes(parentB)) return;
+
+    if (parentA.mate !== parentB) return;
+    if (parentB.mate !== parentA) return;
+
+    // Check whether both parents were pursuing reproduction.
+    const bothPursuing =
+        isReproductionHighest(parentA) &&
+        isReproductionHighest(parentB);
+
+    // One pursuing parent = one baby.
+    // Two pursuing parents = twins.
+    const babyCount = bothPursuing ? 2 : 1;
+
+    const generation =
+        Math.max(
+            parentA.physical.generation,
+            parentB.physical.generation
+        ) + 1;
+
+    const centerX = (parentA.x + parentB.x) / 2;
+    const centerY = (parentA.y + parentB.y) / 2;
+
+    for (let i = 0; i < babyCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 15;
+
+        const babyX = Math.max(
+            0,
+            Math.min(
+                WORLD_WIDTH,
+                centerX + Math.cos(angle) * distance
+            )
+        );
+
+        const babyY = Math.max(
+            0,
+            Math.min(
+                WORLD_HEIGHT,
+                centerY + Math.sin(angle) * distance
+            )
+        );
+
+        herbivores.push(
+            createHerbivore(
+                babyX,
+                babyY,
+                generation,
+                true
+            )
+        );
+    }
+
+    // Count all offspring, including twins.
+    parentA.physical.children += babyCount;
+    parentB.physical.children += babyCount;
+
+    // Add caretaking to both parents when they first have children.
+    if (parentA.needs.caretaking === undefined) {
+        parentA.needs.caretaking = 0;
+    }
+
+    if (parentB.needs.caretaking === undefined) {
+        parentB.needs.caretaking = 0;
+    }
+
+    // Reset reproduction and release the pair.
+    parentA.needs.reproduce = 0;
+    parentB.needs.reproduce = 0;
+
+    parentA.mate = null;
+    parentB.mate = null;
+}
+
+// ======================
+// GENERATE HERBIVORES
+// ======================
+
+function generateHerbivores() {
+    herbivores = [];
+
+    for (let i = 0; i < HERBIVORE_COUNT; i++) {
+        herbivores.push(
+            createHerbivore(
+                Math.random() * WORLD_WIDTH,
+                Math.random() * WORLD_HEIGHT
+            )
+        );
+    }
+}
+
+// ======================
+// DRAW HERBIVORES
+// ======================
+
+function drawHerbivores() {
+    for (const herbivore of herbivores) {
+        ctx.fillStyle = herbivore.sleeping
+            ? "#555577"
+            : herbivore.sex === "male"
+                ? "#9B59B6"
+                : "#D2A4E8";
+
+        ctx.beginPath();
+        ctx.arc(
+            herbivore.x,
+            herbivore.y,
+            herbivore.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        // Name label
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            herbivore.name,
+            herbivore.x,
+            herbivore.y - herbivore.size - 5
+        );
+    }
+}
+
+// ======================
+// UPDATE HERBIVORE MOVEMENT
+// ======================
+
+function updateHerbivores(deltaTime) {
+    for (let i = herbivores.length - 1; i >= 0; i--) {
+        const herbivore = herbivores[i];
+
+        // ======================
+        // UPDATE NEEDS
+        // ======================
+
+        const isNight =
+            timeOfDay >= 18 || timeOfDay < 6;
+
+        const needRate = isNight ? 0.5 : 1;
+
+        if (isNight) {
+            herbivore.needs.sleep = Math.min(
+                100,
+                herbivore.needs.sleep + 0.8 * deltaTime
+            );
+        } else {
+            herbivore.needs.sleep = Math.max(
+                0,
+                herbivore.needs.sleep - 0.8 * deltaTime
+            );
+        }
+
+        herbivore.needs.hungry = Math.min(
+            100,
+            herbivore.needs.hungry +
+                HERBIVORE_HUNGER_RATE * needRate * deltaTime
+        );
+
+        herbivore.needs.thirsty = Math.min(
+            100,
+            herbivore.needs.thirsty +
+                HERBIVORE_THIRST_RATE * needRate * deltaTime
+        );
+
+        herbivore.needs.reproduce = Math.min(
+            100,
+            herbivore.needs.reproduce +
+                HERBIVORE_REPRODUCE_RATE * deltaTime
+        );
+
+        // ======================
+        // CHECK MATE
+        // ======================
+
+        if (
+            herbivore.mate !== null &&
+            !herbivores.includes(herbivore.mate)
+        ) {
+            herbivore.mate = null;
+        }
+
+        // ======================
+        // DEATH
+        // ======================
+
+        if (
+            herbivore.needs.hungry >= 100 ||
+            herbivore.needs.thirsty >= 100
+        ) {
+            if (herbivore.mate !== null) {
+                herbivore.mate.mate = null;
+            }
+
+            if (selectedHerbivore === herbivore) {
+                selectedHerbivore = null;
+                herbivoreSidebar.classList.remove("open");
+            }
+
+            herbivores.splice(i, 1);
+            continue;
+        }
+
+        const hungry =
+            herbivore.needs.hungry >= HERBIVORE_HUNGER_THRESHOLD;
+
+        const thirsty =
+            herbivore.needs.thirsty >= HERBIVORE_THIRST_THRESHOLD;
+
+        // Forget targets when their needs are no longer urgent.
+        if (!hungry) {
+            herbivore.targetFlower = null;
+        }
+
+        if (!thirsty) {
+            herbivore.targetPond = null;
+        }
+
+        herbivore.flowerSearchTimer -= deltaTime;
+        herbivore.pondSearchTimer -= deltaTime;
+
+        // ======================
+        // COMPARE NEEDS
+        // ======================
+
+        const priorities = getHerbivorePriorities(herbivore);
+
+        const prioritizeSleep = priorities.prioritizeSleep;
+        const prioritizeThirst = priorities.prioritizeThirst;
+        const prioritizeHunger = priorities.prioritizeHunger;
+        const prioritizeReproduction = priorities.prioritizeReproduction;
+
+        let targetX = null;
+        let targetY = null;
+
+        // ======================
+        // SLEEP
+        // ======================
+
+        if (prioritizeSleep) {
+            herbivore.sleeping = true;
+
+            herbivore.needs.sleep = Math.max(
+                0,
+                herbivore.needs.sleep - 1.5 * deltaTime
+            );
+
+            continue;
+        }
+
+        herbivore.sleeping = false;
+
+        // ======================
+        // FIND WATER
+        // ======================
+
+        if (prioritizeThirst) {
+            if (
+                herbivore.targetPond &&
+                !ponds.includes(herbivore.targetPond)
+            ) {
+                herbivore.targetPond = null;
+            }
+
+            if (
+                !herbivore.targetPond &&
+                herbivore.pondSearchTimer <= 0
+            ) {
+                herbivore.targetPond = findNearestPond(
+                    herbivore.x,
+                    herbivore.y,
+                    HERBIVORE_THIRST_RADIUS
+                );
+
+                herbivore.pondSearchTimer = 0.5;
+            }
+
+            if (herbivore.targetPond) {
+                const pondPoint = getClosestPondPoint(
+                    herbivore.x,
+                    herbivore.y,
+                    herbivore.targetPond
+                );
+
+                if (pondPoint) {
+                    const dx = pondPoint.x - herbivore.x;
+                    const dy = pondPoint.y - herbivore.y;
+                    const distance = Math.hypot(dx, dy);
 
                     if (distance <= HERBIVORE_DRINK_DISTANCE) {
                         herbivore.needs.thirsty = Math.max(
@@ -1583,28 +2382,6 @@ const prioritizeReproduction =
                 herbivore.targetFlower = null;
             }
 
-            else if (prioritizeReproduction) {
-                // Find a mate if we don't already have one.
-                if (herbivore.mate === null) {
-                    findMate(herbivore);
-                }
-            
-                // If we have a mate, move toward them.
-                if (herbivore.mate !== null) {
-                    const dx = herbivore.mate.x - herbivore.x;
-                    const dy = herbivore.mate.y - herbivore.y;
-                    const distance = Math.hypot(dx, dy);
-                
-                    if (distance > HERBIVORE_MATE_DISTANCE) {
-                        herbivore.targetX = herbivore.mate.x;
-                        herbivore.targetY = herbivore.mate.y;
-                    } else {
-                        herbivore.targetX = herbivore.x;
-                        herbivore.targetY = herbivore.y;
-                    }
-                }
-            }
-
             if (
                 !herbivore.targetFlower &&
                 herbivore.flowerSearchTimer <= 0
@@ -1617,7 +2394,7 @@ const prioritizeReproduction =
 
                     const dx = flower.x - herbivore.x;
                     const dy = flower.y - herbivore.y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const distance = Math.hypot(dx, dy);
 
                     if (distance < closestDistance) {
                         closestDistance = distance;
@@ -1634,17 +2411,15 @@ const prioritizeReproduction =
 
                 const dx = flower.x - herbivore.x;
                 const dy = flower.y - herbivore.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
+                const distance = Math.hypot(dx, dy);
 
                 if (distance <= HERBIVORE_EAT_DISTANCE) {
-                    // Remove the eaten flower.
                     const flowerIndex = flowers.indexOf(flower);
 
                     if (flowerIndex !== -1) {
                         flowers.splice(flowerIndex, 1);
                     }
 
-                    // Different flowers provide different nutrition.
                     if (flower.type === "blue") {
                         herbivore.needs.thirsty = Math.max(
                             0,
@@ -1680,6 +2455,31 @@ const prioritizeReproduction =
                     targetY = flower.y;
                 }
             }
+
+        // ======================
+        // FIND A MATE
+        // ======================
+
+        } else if (prioritizeReproduction) {
+            if (herbivore.mate === null) {
+                findMate(herbivore);
+            }
+
+            if (herbivore.mate !== null) {
+                const dx = herbivore.mate.x - herbivore.x;
+                const dy = herbivore.mate.y - herbivore.y;
+                const distance = Math.hypot(dx, dy);
+
+                if (distance <= HERBIVORE_MATE_DISTANCE) {
+                    reproduceHerbivores(
+                        herbivore,
+                        herbivore.mate
+                    );
+                } else {
+                    targetX = herbivore.mate.x;
+                    targetY = herbivore.mate.y;
+                }
+            }
         }
 
         // ======================
@@ -1689,7 +2489,7 @@ const prioritizeReproduction =
         if (targetX !== null && targetY !== null) {
             const dx = targetX - herbivore.x;
             const dy = targetY - herbivore.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
+            const distance = Math.hypot(dx, dy);
 
             if (distance > 0) {
                 herbivore.direction = Math.atan2(dy, dx);
@@ -1728,7 +2528,10 @@ const prioritizeReproduction =
                 herbivore.speed * deltaTime;
         }
 
-        // Keep herbivores inside the world.
+        // ======================
+        // KEEP INSIDE WORLD
+        // ======================
+
         if (herbivore.x < 0) {
             herbivore.x = 0;
             herbivore.direction = Math.PI - herbivore.direction;
@@ -1750,7 +2553,6 @@ const prioritizeReproduction =
         }
     }
 }
-
 
 // ======================
 // DRAW WATER
@@ -1821,8 +2623,6 @@ function drawPonds(time) {
 // ======================
 
 function getNightAmount() {
-    // 0 = full daylight, 1 = full darkness
-
     const sunrise = 6;
     const sunset = 18;
 
@@ -1872,7 +2672,6 @@ function drawWorld(time) {
     drawDayNightOverlay();
 }
 
-
 // ======================
 // POPULATION TRACKING
 // ======================
@@ -1903,7 +2702,6 @@ const populationHistory = {
     carnivores: []
 };
 
-// Collapse and expand the panel
 togglePopulation.addEventListener("click", () => {
     const isHidden = populationContent.style.display === "none";
 
@@ -1913,7 +2711,6 @@ togglePopulation.addEventListener("click", () => {
         : "Population ▶";
 });
 
-// Record population numbers
 function recordPopulation() {
     const herbivoresNow = herbivores.length;
     const flowersNow = flowers.length;
@@ -1936,7 +2733,6 @@ function recordPopulation() {
     }
 }
 
-// Draw the graph
 function drawPopulationChart() {
     const width = populationCanvas.width;
     const height = populationCanvas.height;
@@ -1990,7 +2786,7 @@ function drawPopulationChart() {
 
         for (let i = 0; i < data.length; i++) {
             const x = padding + graphWidth * i /
-    Math.max(1, data.length - 1);
+                Math.max(1, data.length - 1);
 
             const y = height - padding -
                 (data[i] / maxValue) * graphHeight;
@@ -2006,7 +2802,6 @@ function drawPopulationChart() {
     }
 }
 
-// Call this from the main animation loop
 function updatePopulationChart(deltaTime) {
     populationTimer += deltaTime;
 
@@ -2017,25 +2812,17 @@ function updatePopulationChart(deltaTime) {
     }
 }
 
-
-
 // ======================
 // START SIMULATOR
 // ======================
 
 generatePonds();
-
 generateMountains();
-
 lowerElevationAroundPonds();
-
 generateTerrainImage();
-
 generateFlowers();
-
 generateHerbivores();
 
-// Record the actual starting populations
 recordPopulation();
 drawPopulationChart();
 
@@ -2053,20 +2840,16 @@ function animate(time) {
     lastFrameTime = time;
 
     updateFlowers(deltaTime);
-
     updateSeeds(deltaTime);
-
     updateHerbivores(deltaTime);
-
     updateHerbivoreSidebar();
 
     drawWorld(time);
 
-    requestAnimationFrame(animate);
-
     updatePopulationChart(deltaTime);
-
     updateTime(deltaTime);
+
+    requestAnimationFrame(animate);
 }
 
 requestAnimationFrame(animate);
