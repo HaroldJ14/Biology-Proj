@@ -182,6 +182,12 @@ const HERBIVORE_THIRST_RATE = 1.5;
 const HERBIVORE_DRINK_DISTANCE = 14;
 const HERBIVORE_THIRST_REDUCTION = 70;
 
+const BLUE_FLOWER_THIRST_REDUCTION = 45;
+const BLUE_FLOWER_HUNGER_REDUCTION = 15;
+
+const PINK_FLOWER_HUNGER_REDUCTION = 45;
+const PINK_FLOWER_THIRST_REDUCTION = 15;
+
 // ======================
 // POINTER LOCK
 // ======================
@@ -879,17 +885,23 @@ function drawChunks() {
 // DRAW FLOWER
 // ======================
 
-function drawFlower(x, y, elevation, phase) {
+function drawFlower(x, y, elevation, phase, type) {
     let size = 1;
     let colorMode = "normal";
 
-    if (phase === "born") {
-        size = 0.5;
-        colorMode = "gray";
-    } else if (phase === "overripe") {
-        size = 1.2;
-        colorMode = "gray";
-    }
+    if (phase === "born" || phase === "overripe") {
+    red = 130;
+    green = 130;
+    blue = 130;
+} else if (type === "blue") {
+    red = 50;
+    green = 100;
+    blue = 255;
+} else {
+    red = 255;
+    green = 100;
+    blue = 180;
+}
 
     let red;
     let green;
@@ -949,6 +961,7 @@ function createFlower(x, y) {
         x: x,
         y: y,
         elevation: elevationMap[gridY][gridX],
+        type: Math.random() < 0.5 ? "blue" : "pink",
 
         phase: "born",
         age: 0,
@@ -1203,6 +1216,7 @@ function drawFlowers() {
             flower.y,
             flower.elevation,
             flower.phase
+            flower.type
         );
     }
 }
@@ -1455,15 +1469,39 @@ function updateHerbivores(deltaTime) {
                         flowers.splice(flowerIndex, 1);
                     }
 
-                    herbivore.needs.hungry = Math.max(
-                        0,
-                        herbivore.needs.hungry - HERBIVORE_HUNGER_REDUCTION
-                    );
-                    herbivore.targetFlower = null;
-                } else {
-                    targetX = flower.x;
-                    targetY = flower.y;
-                }
+                    if (distance <= HERBIVORE_EAT_DISTANCE) {
+    // Eating removes the flower from the world.
+    const flowerIndex = flowers.indexOf(flower);
+    if (flowerIndex !== -1) {
+        flowers.splice(flowerIndex, 1);
+    }
+
+    // Different flower colors provide different nutrition.
+    if (flower.type === "blue") {
+        herbivore.needs.thirsty = Math.max(
+            0,
+            herbivore.needs.thirsty - BLUE_FLOWER_THIRST_REDUCTION
+        );
+
+        herbivore.needs.hungry = Math.max(
+            0,
+            herbivore.needs.hungry - BLUE_FLOWER_HUNGER_REDUCTION
+        );
+
+    } else {
+        herbivore.needs.hungry = Math.max(
+            0,
+            herbivore.needs.hungry - PINK_FLOWER_HUNGER_REDUCTION
+        );
+
+        herbivore.needs.thirsty = Math.max(
+            0,
+            herbivore.needs.thirsty - PINK_FLOWER_THIRST_REDUCTION
+        );
+    }
+
+    herbivore.targetFlower = null;
+}
             }
         }
 
