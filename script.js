@@ -412,6 +412,7 @@ let ponds = [];
 let flowers = [];
 let seeds = [];
 let herbivores = [];
+let carnivores = [];
 
 // ======================
 // GENERATE PONDS
@@ -1304,6 +1305,40 @@ function createHerbivore(x, y, generation = 1, isBaby = false) {
 }
 
 // ======================
+// CREATE CARNIVORE
+// ======================
+
+function createCarnivore(x, y) {
+    return {
+        x: x,
+        y: y,
+
+        size: CARNIVORE_SIZE,
+        speed: CARNIVORE_SPEED,
+
+        direction: Math.random() * Math.PI * 2,
+        turnTimer: Math.random() * 3,
+
+        target: null,
+
+        hunger: Math.random() * 30
+    };
+}
+
+function generateCarnivores() {
+    carnivores = [];
+
+    for (let i = 0; i < CARNIVORE_COUNT; i++) {
+        carnivores.push(
+            createCarnivore(
+                Math.random() * WORLD_WIDTH,
+                Math.random() * WORLD_HEIGHT
+            )
+        );
+    }
+}
+
+// ======================
 // GENERATE HERBIVORES
 // ======================
 
@@ -1354,6 +1389,36 @@ function drawHerbivores() {
             herbivore.x,
             herbivore.y - herbivore.size - 5
         );
+    }
+}
+
+// ======================
+// DRAW CARNIVORES
+// ======================
+
+function drawCarnivores() {
+    for (const carnivore of carnivores) {
+        ctx.fillStyle = CARNIVORE_COLOR;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            carnivore.x,
+            carnivore.y - carnivore.size
+        );
+
+        ctx.lineTo(
+            carnivore.x - carnivore.size,
+            carnivore.y + carnivore.size
+        );
+
+        ctx.lineTo(
+            carnivore.x + carnivore.size,
+            carnivore.y + carnivore.size
+        );
+
+        ctx.closePath();
+        ctx.fill();
     }
 }
 
@@ -2672,6 +2737,7 @@ function drawWorld(time) {
     drawFlowers();
     drawSeeds();
     drawHerbivores();
+    drawCarnivores();
 
     ctx.restore();
 
@@ -2828,6 +2894,7 @@ lowerElevationAroundPonds();
 generateTerrainImage();
 generateFlowers();
 generateHerbivores();
+generateCarnivores();
 
 recordPopulation();
 drawPopulationChart();
