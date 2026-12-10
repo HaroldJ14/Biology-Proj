@@ -2011,8 +2011,6 @@ function findMate(herbivore) {
     for (const candidate of herbivores) {
         if (candidate === herbivore) continue;
         if (candidate.sex === herbivore.sex) continue;
-        // Only allow mates from the same generation.
-        if (candidate.physical.generation !== herbivore.physical.generation) continue;
         if (candidate.mate !== null || herbivore.mate !== null) continue;
 
         const dx = candidate.x - herbivore.x;
@@ -2114,11 +2112,11 @@ function createHerbivore(x, y, generation = 1, isBaby = false) {
         sex: Math.random() < 0.5 ? "male" : "female",
 
         needs: {
-            hungry: isBaby ? 0 : Math.random() * 30,
-            thirsty: isBaby ? 0 : Math.random() * 30,
+            hungry: Math.random() * 30,
+            thirsty: Math.random() * 30,
             reproduce: isBaby ? 0 : Math.random() * 30,
             fleePredators: 0,
-            sleep: isBaby ? 0 : Math.random() * 30
+            sleep: Math.random() * 30
         },
 
         mate: null,
