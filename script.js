@@ -1299,8 +1299,11 @@ function generateHerbivores() {
 
 function drawHerbivores() {
     for (const herbivore of herbivores) {
-        ctx.fillStyle =
-            herbivore.sex === "male" ? "#9B59B6" : "#D2A4E8";
+        ctx.fillStyle = herbivore.sleeping
+    ? "#555577"
+    : herbivore.sex === "male"
+        ? "#9B59B6"
+        : "#D2A4E8";
 
         ctx.beginPath();
         ctx.arc(
@@ -1334,6 +1337,15 @@ function drawHerbivores() {
 function updateHerbivores(deltaTime) {
     for (let i = herbivores.length - 1; i >= 0; i--) {
         const herbivore = herbivores[i];
+                // Sleep during nighttime.
+        const isNight = timeOfDay >= 18 || timeOfDay < 6;
+        
+        if (isNight) {
+            herbivore.sleeping = true;
+            continue;
+        }
+        
+        herbivore.sleeping = false;
 
         // Needs gradually increase over time.
         herbivore.needs.hungry = Math.min(
