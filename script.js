@@ -2104,13 +2104,20 @@ function isReproductionHighest(herbivore) {
 // CREATE A HERBIVORE
 // ======================
 
-function createHerbivore(x, y, generation = 1, isBaby = false) {
+function createHerbivore(
+    x,
+    y,
+    generation = 1,
+    isBaby = false,
+    inheritedSize = HERBIVORE_SIZE,
+    inheritedSpeed = HERBIVORE_SPEED
+) {
     return {
         x: x,
         y: y,
 
-        size: HERBIVORE_SIZE,
-        speed: HERBIVORE_SPEED,
+        size: inheritedSize,
+        speed: inheritedSpeed,
 
         physical: {
             generation: generation,
@@ -2168,6 +2175,8 @@ function reproduceHerbivores(parentA, parentB) {
             parentA.physical.generation,
             parentB.physical.generation
         ) + 1;
+    const babySize = (parentA.size + parentB.size) / 2;
+    const babySpeed = (parentA.speed + parentB.speed) / 2;
 
     const centerX = (parentA.x + parentB.x) / 2;
     const centerY = (parentA.y + parentB.y) / 2;
