@@ -102,3 +102,53 @@ html, body {
     font-size: 26px;
     cursor: pointer;
 }
+
+/* ======================
+   POPULATION PANEL
+====================== */
+
+#populationPanel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 280px;
+    background: rgba(20, 25, 35, 0.92);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    z-index: 100;
+    font-family: Arial, sans-serif;
+}
+
+#togglePopulation {
+    width: 100%;
+    padding: 12px;
+    background: #303c50;
+    color: white;
+    border: none;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+}
+
+#togglePopulation:hover {
+    background: #40516b;
+}
+
+#populationContent {
+    padding: 12px;
+}
+
+#populationCounts p {
+    margin: 7px 0;
+    font-size: 13px;
+}
+
+#populationChart {
+    width: 100%;
+    height: 150px;
+    display: block;
+    margin-top: 12px;
+}
