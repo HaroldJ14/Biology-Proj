@@ -188,9 +188,9 @@ const elevationMap = [];
 // FLOWER LIFE CYCLE
 // ======================
 
-const FLOWER_BORN_DURATION = 15;
-const FLOWER_READY_DURATION = 45;
-const FLOWER_OVERRIPE_DURATION = 30;
+const FLOWER_BORN_DURATION = 125;
+const FLOWER_READY_DURATION = 85;
+const FLOWER_OVERRIPE_DURATION = 125;
 
 const SEED_GERMINATION_DURATION = 20;
 const SEED_COUNT_MIN = 3;
@@ -202,8 +202,8 @@ const SEED_SPREAD_RADIUS = 90;
 // ======================
 
 const HERBIVORE_COUNT = Math.floor(Math.random() * (250 - 150 + 1)) + 150;
-const HERBIVORE_SIZE = 10;
-const HERBIVORE_SPEED = 85;
+const HERBIVORE_SIZE = Math.random() * (25 - 10 + 1)) + 10;
+const HERBIVORE_SPEED = Math.random() * (95 - 30 + 1)) + 30;
 const HERBIVORE_TURN_INTERVAL = 3;
 const HERBIVORE_TURN_AMOUNT = 3.6;
 
