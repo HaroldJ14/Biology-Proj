@@ -1339,6 +1339,11 @@ function updateHerbivores(deltaTime) {
         const herbivore = herbivores[i];
         // Update sleepiness
 const isNight = timeOfDay >= 18 || timeOfDay < 6;
+        // Update hunger and thirst
+const needRate = isNight ? 0.5 : 1;
+
+herbivore.needs.hungry += 0.5 * needRate * deltaTime;
+herbivore.needs.thirsty += 0.375 * needRate * deltaTime;
 
 if (isNight) {
     herbivore.needs.sleep = Math.min(
