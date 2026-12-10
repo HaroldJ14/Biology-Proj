@@ -230,6 +230,15 @@ const HERBIVORE_MATE_RADIUS = 400;
 const HERBIVORE_MATE_DISTANCE = 20;
 
 // ======================
+// CARNIVORE SETTINGS
+// ======================
+
+const CARNIVORE_COUNT = 10;
+const CARNIVORE_SIZE = 12;
+const CARNIVORE_SPEED = 65;
+const CARNIVORE_COLOR = "#FF2222";
+
+// ======================
 // POINTER LOCK
 // ======================
 
