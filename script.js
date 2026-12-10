@@ -1337,13 +1337,20 @@ function drawHerbivores() {
 function updateHerbivores(deltaTime) {
     for (let i = herbivores.length - 1; i >= 0; i--) {
         const herbivore = herbivores[i];
-                // Sleep during nighttime.
-        const isNight = timeOfDay >= 18 || timeOfDay < 6;
-        
-        if (isNight) {
-            herbivore.sleeping = true;
-            continue;
-        }
+        // Update sleepiness
+const isNight = timeOfDay >= 18 || timeOfDay < 6;
+
+if (isNight) {
+    herbivore.needs.sleep = Math.min(
+        100,
+        herbivore.needs.sleep + 0.8 * deltaTime
+    );
+} else {
+    herbivore.needs.sleep = Math.max(
+        0,
+        herbivore.needs.sleep - 0.8 * deltaTime
+    );
+}
         
         herbivore.sleeping = false;
 
@@ -1390,17 +1397,48 @@ function updateHerbivores(deltaTime) {
         herbivore.flowerSearchTimer -= deltaTime;
         herbivore.pondSearchTimer -= deltaTime;
 
-        // Prioritize whichever urgent need is higher.
-        const prioritizeThirst =
-            thirsty && (
-                !hungry ||
-                herbivore.needs.thirsty >= herbivore.needs.hungry
-            );
+        // Compare all three needs.
+const sleep = herbivore.needs.sleep;
 
-        const prioritizeHunger = hungry && !prioritizeThirst;
+const highestNeed = Math.max(
+    hungry ? herbivore.needs.hungry : 0,
+    thirsty ? herbivore.needs.thirsty : 0,
+    sleep >= (herbivore.sleeping ? 25 : 75) ? sleep : 0
+);
+
+const prioritizeSleep =
+    sleep === highestNeed && highestNeed > 0;
+
+const prioritizeThirst =
+    thirsty &&
+    herbivore.needs.thirsty === highestNeed &&
+    !prioritizeSleep;
+
+const prioritizeHunger =
+    hungry &&
+    herbivore.needs.hungry === highestNeed &&
+    !prioritizeSleep &&
+    !prioritizeThirst;
 
         let targetX = null;
         let targetY = null;
+
+        // ======================
+        // SLEEP
+        // ======================
+        
+        if (prioritizeSleep) {
+            herbivore.sleeping = true;
+        
+            herbivore.needs.sleep = Math.max(
+                0,
+                herbivore.needs.sleep - 1.5 * deltaTime
+            );
+        
+            continue;
+        }
+        
+        herbivore.sleeping = false;
 
         // ======================
         // FIND WATER
