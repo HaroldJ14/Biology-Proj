@@ -140,6 +140,22 @@ const worldColumns = WORLD_WIDTH / CHUNK_SIZE;
 const worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
 
 // ======================
+// TIME OF DAY
+// ======================
+
+const DAY_LENGTH = 600; // 10 real-time minutes
+
+let timeOfDay = 8; // Start at 8 AM
+
+function updateTime(deltaTime) {
+    timeOfDay += (24 / DAY_LENGTH) * deltaTime;
+
+    if (timeOfDay >= 24) {
+        timeOfDay -= 24;
+    }
+}
+
+// ======================
 // ELEVATION SETTINGS
 // ======================
 
@@ -1654,6 +1670,38 @@ function drawPonds(time) {
 }
 
 // ======================
+// DAY/NIGHT LIGHTING
+// ======================
+
+function getNightAmount() {
+    // 0 = full daylight, 1 = full darkness
+
+    const sunrise = 6;
+    const sunset = 18;
+
+    if (timeOfDay >= sunrise && timeOfDay < sunset) {
+        return 0;
+    }
+
+    return 1;
+}
+
+function drawDayNightOverlay() {
+    const darkness = getNightAmount();
+
+    if (darkness <= 0) return;
+
+    ctx.fillStyle = `rgba(10, 15, 45, ${darkness * 0.65})`;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+}
+
+// ======================
 // DRAW WORLD
 // ======================
 
@@ -1673,6 +1721,8 @@ function drawWorld(time) {
     drawHerbivores();
 
     ctx.restore();
+
+    drawDayNightOverlay();
 }
 
 
@@ -1868,6 +1918,8 @@ function animate(time) {
     requestAnimationFrame(animate);
 
     updatePopulationChart(deltaTime);
+
+    updateTime(deltaTime);
 }
 
 requestAnimationFrame(animate);
