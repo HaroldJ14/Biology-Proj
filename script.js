@@ -589,13 +589,14 @@ function distanceToSegment(px, py, a, b) {
 // FIND THE NEAREST POND EDGE
 // ======================
 
+
 function getClosestPondPoint(x, y, pond) {
     if (isPointInsidePolygon(x, y, pond.points)) {
         return { x: x, y: y, distance: 0 };
     }
 
     let closestPoint = null;
-    let closestDistance = Infinity;
+    let closestDistanceSquared = Infinity;
 
     for (let i = 0; i < pond.points.length; i++) {
         const a = pond.points[i];
@@ -618,23 +619,26 @@ function getClosestPondPoint(x, y, pond) {
         const distanceX = x - pointX;
         const distanceY = y - pointY;
 
-        const distance = Math.sqrt(
-            distanceX * distanceX + distanceY * distanceY
-        );
+        const distanceSquared =
+            distanceX * distanceX + distanceY * distanceY;
 
-        if (distance < closestDistance) {
-            closestDistance = distance;
+        if (distanceSquared < closestDistanceSquared) {
+            closestDistanceSquared = distanceSquared;
 
             closestPoint = {
                 x: pointX,
-                y: pointY,
-                distance: distance
+                y: pointY
             };
         }
     }
 
+    if (closestPoint) {
+        closestPoint.distance = Math.sqrt(closestDistanceSquared);
+    }
+
     return closestPoint;
 }
+
 
 function findNearestPond(x, y, radius) {
     let closestPond = null;
@@ -2935,24 +2939,32 @@ drawPopulationChart();
 
 let lastFrameTime = 0;
 
+
 function animate(time) {
-    const deltaTime = lastFrameTime === 0
-        ? 0
-        : (time - lastFrameTime) / 1000;
-
-    lastFrameTime = time;
-
-    updateFlowers(deltaTime);
-    updateSeeds(deltaTime);
-    updateHerbivores(deltaTime);
-    updateHerbivoreSidebar();
-
-    drawWorld(time);
-
-    updatePopulationChart(deltaTime);
-    updateTime(deltaTime);
-
     requestAnimationFrame(animate);
+
+    try {
+        const deltaTime = lastFrameTime === 0
+            ? 0
+            : (time - lastFrameTime) / 1000;
+
+        lastFrameTime = time;
+
+        updateFlowers(deltaTime);
+        updateSeeds(deltaTime);
+        updateHerbivores(deltaTime);
+        updateHerbivoreSidebar();
+
+        drawWorld(time);
+
+        updatePopulationChart(deltaTime);
+        updateTime(deltaTime);
+
+    } catch (error) {
+        alert("SIMULATOR ERROR: " + error.message);
+        console.error(error);
+    }
 }
 
 requestAnimationFrame(animate);
+
