@@ -1326,8 +1326,11 @@ function drawHerbivores() {
 // UPDATE HERBIVORE MOVEMENT
 // ======================
 
+
 function updateHerbivores(deltaTime) {
-    for (const herbivore of herbivores) {
+    for (let i = herbivores.length - 1; i >= 0; i--) {
+        const herbivore = herbivores[i];
+
         // Needs gradually increase over time.
         herbivore.needs.hungry = Math.min(
             100,
@@ -1344,21 +1347,18 @@ function updateHerbivores(deltaTime) {
             herbivore.needs.hungry >= 100 ||
             herbivore.needs.thirsty >= 100
         ) {
-            // Close the sidebar if this herbivore was selected.
             if (selectedHerbivore === herbivore) {
                 selectedHerbivore = null;
                 herbivoreSidebar.classList.remove("open");
             }
-        
-            // Remove the herbivore from the world.
-            for (let i = herbivores.length - 1; i >= 0; i--) {
-            const herbivore = herbivores[i];
-        
+
+            herbivores.splice(i, 1);
             continue;
         }
 
         const hungry =
             herbivore.needs.hungry >= HERBIVORE_HUNGER_THRESHOLD;
+
         const thirsty =
             herbivore.needs.thirsty >= HERBIVORE_THIRST_THRESHOLD;
 
@@ -1374,27 +1374,40 @@ function updateHerbivores(deltaTime) {
         herbivore.flowerSearchTimer -= deltaTime;
         herbivore.pondSearchTimer -= deltaTime;
 
-        // When both needs are urgent, work on whichever value is higher.
+        // Prioritize whichever urgent need is higher.
         const prioritizeThirst =
-            thirsty && (!hungry ||
-            herbivore.needs.thirsty >= herbivore.needs.hungry);
+            thirsty && (
+                !hungry ||
+                herbivore.needs.thirsty >= herbivore.needs.hungry
+            );
+
         const prioritizeHunger = hungry && !prioritizeThirst;
 
         let targetX = null;
         let targetY = null;
 
+        // ======================
+        // FIND WATER
+        // ======================
+
         if (prioritizeThirst) {
-            // Search again if the target pond is no longer available.
-            if (herbivore.targetPond && !ponds.includes(herbivore.targetPond)) {
+            if (
+                herbivore.targetPond &&
+                !ponds.includes(herbivore.targetPond)
+            ) {
                 herbivore.targetPond = null;
             }
 
-            if (!herbivore.targetPond && herbivore.pondSearchTimer <= 0) {
+            if (
+                !herbivore.targetPond &&
+                herbivore.pondSearchTimer <= 0
+            ) {
                 herbivore.targetPond = findNearestPond(
                     herbivore.x,
                     herbivore.y,
                     HERBIVORE_THIRST_RADIUS
                 );
+
                 herbivore.pondSearchTimer = 0.5;
             }
 
@@ -1413,8 +1426,10 @@ function updateHerbivores(deltaTime) {
                     if (distance <= HERBIVORE_DRINK_DISTANCE) {
                         herbivore.needs.thirsty = Math.max(
                             0,
-                            herbivore.needs.thirsty - HERBIVORE_THIRST_REDUCTION
+                            herbivore.needs.thirsty -
+                                HERBIVORE_THIRST_REDUCTION
                         );
+
                         herbivore.targetPond = null;
                         herbivore.pondSearchTimer = 0.5;
                     } else {
@@ -1423,8 +1438,12 @@ function updateHerbivores(deltaTime) {
                     }
                 }
             }
+
+        // ======================
+        // FIND FOOD
+        // ======================
+
         } else if (prioritizeHunger) {
-            // Forget flowers that have already been eaten or are no longer ready.
             if (
                 herbivore.targetFlower &&
                 (
@@ -1435,8 +1454,10 @@ function updateHerbivores(deltaTime) {
                 herbivore.targetFlower = null;
             }
 
-            // Search for the nearest eatable flower within the search radius.
-            if (!herbivore.targetFlower && herbivore.flowerSearchTimer <= 0) {
+            if (
+                !herbivore.targetFlower &&
+                herbivore.flowerSearchTimer <= 0
+            ) {
                 let closestFlower = null;
                 let closestDistance = HERBIVORE_HUNGER_RADIUS;
 
@@ -1459,54 +1480,61 @@ function updateHerbivores(deltaTime) {
 
             if (herbivore.targetFlower) {
                 const flower = herbivore.targetFlower;
+
                 const dx = flower.x - herbivore.x;
                 const dy = flower.y - herbivore.y;
                 const distance = Math.sqrt(dx * dx + dy * dy);
 
                 if (distance <= HERBIVORE_EAT_DISTANCE) {
-                    // Eating removes the flower from the world.
+                    // Remove the eaten flower.
                     const flowerIndex = flowers.indexOf(flower);
+
                     if (flowerIndex !== -1) {
                         flowers.splice(flowerIndex, 1);
                     }
 
-                    if (distance <= HERBIVORE_EAT_DISTANCE) {
-    // Eating removes the flower from the world.
-    const flowerIndex = flowers.indexOf(flower);
-    if (flowerIndex !== -1) {
-        flowers.splice(flowerIndex, 1);
-    }
+                    // Different flowers provide different nutrition.
+                    if (flower.type === "blue") {
+                        herbivore.needs.thirsty = Math.max(
+                            0,
+                            herbivore.needs.thirsty -
+                                BLUE_FLOWER_THIRST_REDUCTION
+                        );
 
-    // Different flower colors provide different nutrition.
-    if (flower.type === "blue") {
-        herbivore.needs.thirsty = Math.max(
-            0,
-            herbivore.needs.thirsty - BLUE_FLOWER_THIRST_REDUCTION
-        );
+                        herbivore.needs.hungry = Math.max(
+                            0,
+                            herbivore.needs.hungry -
+                                BLUE_FLOWER_HUNGER_REDUCTION
+                        );
 
-        herbivore.needs.hungry = Math.max(
-            0,
-            herbivore.needs.hungry - BLUE_FLOWER_HUNGER_REDUCTION
-        );
+                    } else {
+                        herbivore.needs.hungry = Math.max(
+                            0,
+                            herbivore.needs.hungry -
+                                PINK_FLOWER_HUNGER_REDUCTION
+                        );
 
-    } else {
-        herbivore.needs.hungry = Math.max(
-            0,
-            herbivore.needs.hungry - PINK_FLOWER_HUNGER_REDUCTION
-        );
+                        herbivore.needs.thirsty = Math.max(
+                            0,
+                            herbivore.needs.thirsty -
+                                PINK_FLOWER_THIRST_REDUCTION
+                        );
+                    }
 
-        herbivore.needs.thirsty = Math.max(
-            0,
-            herbivore.needs.thirsty - PINK_FLOWER_THIRST_REDUCTION
-        );
-    }
+                    herbivore.targetFlower = null;
+                    herbivore.flowerSearchTimer = 0.5;
 
-    herbivore.targetFlower = null;
-}
+                } else {
+                    targetX = flower.x;
+                    targetY = flower.y;
+                }
             }
         }
 
-        // Move toward the current target, or wander if there is no target nearby.
+        // ======================
+        // MOVEMENT
+        // ======================
+
         if (targetX !== null && targetY !== null) {
             const dx = targetX - herbivore.x;
             const dy = targetY - herbivore.y;
@@ -1514,30 +1542,39 @@ function updateHerbivores(deltaTime) {
 
             if (distance > 0) {
                 herbivore.direction = Math.atan2(dy, dx);
+
                 const movement = Math.min(
                     herbivore.speed * deltaTime,
                     distance
                 );
 
-                herbivore.x += Math.cos(herbivore.direction) * movement;
-                herbivore.y += Math.sin(herbivore.direction) * movement;
+                herbivore.x +=
+                    Math.cos(herbivore.direction) * movement;
+
+                herbivore.y +=
+                    Math.sin(herbivore.direction) * movement;
             }
+
         } else {
             // Normal wandering.
             herbivore.turnTimer -= deltaTime;
 
             if (herbivore.turnTimer <= 0) {
                 herbivore.direction +=
-                    (Math.random() - 0.5) * HERBIVORE_TURN_AMOUNT * 2;
+                    (Math.random() - 0.5) *
+                    HERBIVORE_TURN_AMOUNT * 2;
 
                 herbivore.turnTimer =
                     Math.random() * HERBIVORE_TURN_INTERVAL + 1;
             }
 
             herbivore.x +=
-                Math.cos(herbivore.direction) * herbivore.speed * deltaTime;
+                Math.cos(herbivore.direction) *
+                herbivore.speed * deltaTime;
+
             herbivore.y +=
-                Math.sin(herbivore.direction) * herbivore.speed * deltaTime;
+                Math.sin(herbivore.direction) *
+                herbivore.speed * deltaTime;
         }
 
         // Keep herbivores inside the world.
@@ -1562,6 +1599,7 @@ function updateHerbivores(deltaTime) {
         }
     }
 }
+
 
 // ======================
 // DRAW WATER
