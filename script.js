@@ -417,7 +417,7 @@ let herbivores = [];
 function generatePonds() {
     ponds = [];
 
-    const pondCount = Math.floor(Math.random() * 101) + 250;
+    const pondCount = Math.floor(Math.random() * 351) + 500;
 
     for (let i = 0; i < pondCount; i++) {
         for (let attempt = 0; attempt < 200; attempt++) {
