@@ -201,7 +201,7 @@ const SEED_SPREAD_RADIUS = 90;
 // HERBIVORE SETTINGS
 // ======================
 
-const HERBIVORE_COUNT = 100;
+const HERBIVORE_COUNT = Math.floor(Math.random() * (250 - 150 + 1)) + 150;
 const HERBIVORE_SIZE = 10;
 const HERBIVORE_SPEED = 85;
 const HERBIVORE_TURN_INTERVAL = 3;
