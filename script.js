@@ -1413,6 +1413,12 @@ function findMate(herbivore) {
         // Must be the opposite sex.
         if (candidate.sex === herbivore.sex) continue;
 
+        // Must be from the same generation.
+        if (
+            candidate.physical.generation !==
+            herbivore.physical.generation
+        ) continue;
+
         // Neither can already have a mate.
         if (candidate.mate !== null) continue;
 
