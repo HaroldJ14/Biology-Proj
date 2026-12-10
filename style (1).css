@@ -1,0 +1,104 @@
+
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+}
+
+#ecosystem {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+}
+
+#world {
+    display: block;
+}
+
+#enterWorld {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    padding: 12px 20px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#zoomControls {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 18px;
+    border-radius: 12px;
+
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+
+    font-family: Arial, sans-serif;
+    z-index: 10;
+}
+
+#zoomSlider {
+    width: 180px;
+    cursor: pointer;
+}
+
+#herbivoreSidebar {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+
+    width: 280px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    box-sizing: border-box;
+
+    padding: 20px;
+
+    background: rgba(25, 20, 35, 0.95);
+    color: white;
+
+    border: 2px solid #9B59B6;
+    border-radius: 15px;
+
+    font-family: Arial, sans-serif;
+
+    z-index: 20;
+    display: none;
+}
+
+#herbivoreSidebar.open {
+    display: block;
+}
+
+#herbivoreSidebar h2 {
+    color: #D2A4E8;
+    margin-top: 0;
+}
+
+#herbivoreSidebar h3 {
+    color: #C69AE0;
+}
+
+#herbivoreSidebar p {
+    margin: 10px 0;
+}
+
+#closeHerbivoreSidebar {
+    float: right;
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 26px;
+    cursor: pointer;
+}

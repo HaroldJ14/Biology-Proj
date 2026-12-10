@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+
+  <head>
+
+    <meta charset="UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Ecosystem Simulator</title>
+
+     <link rel="stylesheet" href="style.css">
+    
+  </head>
+
+  <body>
+
+    <div id="ecosystem">
+
+      <button id="enterWorld">Enter Ecosystem</button>
+
+<canvas id="world"></canvas>
+
+      <aside id="herbivoreSidebar">
+    <button id="closeHerbivoreSidebar">×</button>
+
+    <h2 id="herbivoreName">Herbivore</h2>
+    <p id="herbivoreSex"></p>
+
+    <hr>
+
+    <h3>Physical Stats</h3>
+    <p>Position X: <span id="herbivoreX"></span></p>
+    <p>Position Y: <span id="herbivoreY"></span></p>
+    <p>Size: <span id="herbivoreSize"></span></p>
+    <p>Speed: <span id="herbivoreSpeed"></span></p>
+
+    <hr>
+
+    <h3>Needs</h3>
+    <p>Hunger: <span id="herbivoreHunger"></span></p>
+    <p>Thirst: <span id="herbivoreThirst"></span></p>
+    <p>Reproduction: <span id="herbivoreReproduce"></span></p>
+    <p>Sleep: <span id="herbivoreSleep"></span></p>
+    <p>Predator Fear: <span id="herbivoreFear"></span></p>
+
+    <hr>
+
+    <p>Mate: <span id="herbivoreMate"></span></p>
+</aside>
+
+    </div>
+
+<div id="zoomControls">
+    <label for="zoomSlider">ZOOM</label>
+    <input
+        type="range"
+        id="zoomSlider"
+        min="0.4"
+        max="2"
+        step="0.05"
+        value="0.65"
+    >
+    <span id="zoomValue">0.65×</span>
+</div>
+
+    <script src="script.js"></script>
+    
+  </body>
+  
+</html>
