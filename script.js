@@ -3,12 +3,8 @@ const canvas = document.getElementById("world");
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-const populationCanvas = document.getElementById("populationChart");
+const ctx = canvas.getContext("2d");
 
-populationCanvas.width = 280;
-populationCanvas.height = 150;
-
-const populationCtx = populationCanvas.getContext("2d");
 const herbivoreSidebar =
     document.getElementById("herbivoreSidebar");
 
@@ -1693,6 +1689,10 @@ const flowerCount = document.getElementById("flowerCount");
 const carnivoreCount = document.getElementById("carnivoreCount");
 
 const populationCanvas = document.getElementById("populationChart");
+
+populationCanvas.width = 280;
+populationCanvas.height = 150;
+
 const populationCtx = populationCanvas.getContext("2d");
 
 const POPULATION_SAMPLE_INTERVAL = 5;
