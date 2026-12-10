@@ -105,6 +105,12 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreSpeed").textContent =
         herbivore.speed;
 
+    document.getElementById("herbivoreGeneration").textContent =
+        herbivore.physical.generation;
+
+    document.getElementById("herbivoreChildren").textContent =
+        herbivore.physical.children;
+
     document.getElementById("herbivoreHunger").textContent =
         herbivore.needs.hungry.toFixed(1);
 
