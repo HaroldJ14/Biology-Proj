@@ -143,7 +143,7 @@ const worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
 // TIME OF DAY
 // ======================
 
-const DAY_LENGTH = 600; // 10 real-time minutes
+const DAY_LENGTH = 180; // 3 real-time minutes
 
 let timeOfDay = 8; // Start at 8 AM
 
