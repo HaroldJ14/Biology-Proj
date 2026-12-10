@@ -1675,6 +1675,152 @@ function drawWorld(time) {
     ctx.restore();
 }
 
+
+// ======================
+// POPULATION TRACKING
+// ======================
+
+const populationPanel = document.getElementById("populationPanel");
+const togglePopulation = document.getElementById("togglePopulation");
+const populationContent = document.getElementById("populationContent");
+
+const herbivoreCount = document.getElementById("herbivoreCount");
+const flowerCount = document.getElementById("flowerCount");
+const carnivoreCount = document.getElementById("carnivoreCount");
+
+const populationCanvas = document.getElementById("populationChart");
+const populationCtx = populationCanvas.getContext("2d");
+
+const POPULATION_SAMPLE_INTERVAL = 5;
+const POPULATION_HISTORY_LENGTH = 120;
+
+let populationTimer = 0;
+
+const populationHistory = {
+    herbivores: [],
+    flowers: [],
+    carnivores: []
+};
+
+// Collapse and expand the panel
+togglePopulation.addEventListener("click", () => {
+    const isHidden = populationContent.style.display === "none";
+
+    populationContent.style.display = isHidden ? "block" : "none";
+    togglePopulation.textContent = isHidden
+        ? "Population ▼"
+        : "Population ▶";
+});
+
+// Record population numbers
+function recordPopulation() {
+    const herbivoresNow = herbivores.length;
+    const flowersNow = flowers.length;
+
+    const carnivoresNow =
+        typeof carnivores !== "undefined" ? carnivores.length : 0;
+
+    herbivoreCount.textContent = herbivoresNow;
+    flowerCount.textContent = flowersNow;
+    carnivoreCount.textContent = carnivoresNow;
+
+    populationHistory.herbivores.push(herbivoresNow);
+    populationHistory.flowers.push(flowersNow);
+    populationHistory.carnivores.push(carnivoresNow);
+
+    for (const population of Object.values(populationHistory)) {
+        if (population.length > POPULATION_HISTORY_LENGTH) {
+            population.shift();
+        }
+    }
+}
+
+// Draw the graph
+function drawPopulationChart() {
+    const width = populationCanvas.width;
+    const height = populationCanvas.height;
+
+    populationCtx.clearRect(0, 0, width, height);
+
+    const populations = [
+        {
+            data: populationHistory.herbivores,
+            color: "#A78BFA"
+        },
+        {
+            data: populationHistory.flowers,
+            color: "#F472B6"
+        },
+        {
+            data: populationHistory.carnivores,
+            color: "#F59E0B"
+        }
+    ];
+
+    const allValues = populations.flatMap(p => p.data);
+    const maxValue = Math.max(10, ...allValues);
+
+    const padding = 10;
+    const graphWidth = width - padding * 2;
+    const graphHeight = height - padding * 2;
+
+    // Grid lines
+    populationCtx.strokeStyle = "rgba(255,255,255,0.15)";
+    populationCtx.lineWidth = 1;
+
+    for (let i = 0; i <= 4; i++) {
+        const y = padding + graphHeight * i / 4;
+
+        populationCtx.beginPath();
+        populationCtx.moveTo(padding, y);
+        populationCtx.lineTo(width - padding, y);
+        populationCtx.stroke();
+    }
+
+    // Population lines
+    for (const population of populations) {
+        const data = population.data;
+
+        if (data.length < 2) continue;
+
+        populationCtx.beginPath();
+        populationCtx.strokeStyle = population.color;
+        populationCtx.lineWidth = 2;
+
+        for (let i = 0; i < data.length; i++) {
+            const x = padding + graphWidth * i /
+                (POPULATION_HISTORY_LENGTH - 1);
+
+            const y = height - padding -
+                (data[i] / maxValue) * graphHeight;
+
+            if (i === 0) {
+                populationCtx.moveTo(x, y);
+            } else {
+                populationCtx.lineTo(x, y);
+            }
+        }
+
+        populationCtx.stroke();
+    }
+}
+
+// Call this from the main animation loop
+function updatePopulationChart(deltaTime) {
+    populationTimer += deltaTime;
+
+    if (populationTimer >= POPULATION_SAMPLE_INTERVAL) {
+        populationTimer %= POPULATION_SAMPLE_INTERVAL;
+        recordPopulation();
+        drawPopulationChart();
+    }
+}
+
+// Initial population sample
+recordPopulation();
+drawPopulationChart();
+
+
 // ======================
 // START SIMULATOR
 // ======================
@@ -1715,6 +1861,8 @@ function animate(time) {
     drawWorld(time);
 
     requestAnimationFrame(animate);
+
+    updatePopulationChart(deltaTime);
 }
 
 requestAnimationFrame(animate);
