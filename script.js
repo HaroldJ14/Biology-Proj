@@ -798,7 +798,7 @@ function createChunk(chunkX, chunkY) {
 // ======================
 
 function getChunk(chunkX, chunkY) {
-    const key = `chunkX,{chunkY}`;
+    const key = `${chunkX},${chunkY}`;
 
     if (chunkCache.has(key)) {
         const chunk = chunkCache.get(key);
