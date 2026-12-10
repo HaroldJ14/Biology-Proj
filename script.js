@@ -111,6 +111,17 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreChildren").textContent =
         herbivore.physical.children;
 
+    const caretakingRow = document.getElementById("caretakingRow");
+
+    if (herbivore.needs.caretaking !== undefined) {
+        caretakingRow.style.display = "block";
+    
+        document.getElementById("herbivoreCaretaking").textContent =
+            herbivore.needs.caretaking.toFixed(1);
+    } else {
+        caretakingRow.style.display = "none";
+    }
+
     document.getElementById("herbivoreHunger").textContent =
         herbivore.needs.hungry.toFixed(1);
 
@@ -209,6 +220,11 @@ const BLUE_FLOWER_HUNGER_REDUCTION = 15;
 
 const PINK_FLOWER_HUNGER_REDUCTION = 45;
 const PINK_FLOWER_THIRST_REDUCTION = 15;
+
+const HERBIVORE_REPRODUCE_RATE = 0.5;
+const HERBIVORE_REPRODUCE_THRESHOLD = 70;
+const HERBIVORE_MATE_RADIUS = 400;
+const HERBIVORE_MATE_DISTANCE = 20;
 
 // ======================
 // POINTER LOCK
@@ -1353,9 +1369,6 @@ const isNight = timeOfDay >= 18 || timeOfDay < 6;
         // Update hunger and thirst
 const needRate = isNight ? 0.5 : 1;
 
-herbivore.needs.hungry += 0.5 * needRate * deltaTime;
-herbivore.needs.thirsty += 0.375 * needRate * deltaTime;
-
 if (isNight) {
     herbivore.needs.sleep = Math.min(
         100,
@@ -1373,14 +1386,13 @@ if (isNight) {
         // Needs gradually increase over time.
         herbivore.needs.hungry = Math.min(
             100,
-            herbivore.needs.hungry + HERBIVORE_HUNGER_RATE * deltaTime
+            herbivore.needs.hungry + HERBIVORE_HUNGER_RATE * needRate * deltaTime
         );
-
+        
         herbivore.needs.thirsty = Math.min(
             100,
-            herbivore.needs.thirsty + HERBIVORE_THIRST_RATE * deltaTime
+            herbivore.needs.thirsty + HERBIVORE_THIRST_RATE * needRate * deltaTime
         );
-
         // Die if hunger or thirst reaches 100.
         if (
             herbivore.needs.hungry >= 100 ||
@@ -1400,6 +1412,12 @@ if (isNight) {
 
         const thirsty =
             herbivore.needs.thirsty >= HERBIVORE_THIRST_THRESHOLD;
+
+        herbivore.needs.reproduce = Math.min(
+            100,
+            herbivore.needs.reproduce +
+                HERBIVORE_REPRODUCE_RATE * deltaTime
+        );
 
         // Forget targets when that need is no longer urgent.
         if (!hungry) {
