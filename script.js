@@ -2197,7 +2197,9 @@ function reproduceHerbivores(parentA, parentB) {
                 babyX,
                 babyY,
                 generation,
-                true
+                true,
+                babySize,
+                babySpeed
             )
         );
     }
