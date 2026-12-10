@@ -181,11 +181,8 @@ canvas.addEventListener("click", (event) => {
         (event.clientY - rect.top) *
         canvas.height / rect.height;
 
-    const worldX =
-        screenX / (awaitZoom()) + getCameraX();
-
-    const worldY =
-        screenY / (awaitZoom()) + getCameraY();
+    const worldX = screenX / ZOOM + cameraX;
+const worldY = screenY / ZOOM + cameraY;
 
     let closestAnimal = null;
     let closestDistance = 30 / awaitZoom();
