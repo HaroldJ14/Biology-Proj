@@ -1215,7 +1215,7 @@ function drawFlowers() {
             flower.x,
             flower.y,
             flower.elevation,
-            flower.phase
+            flower.phase,
             flower.type
         );
     }
@@ -1351,7 +1351,8 @@ function updateHerbivores(deltaTime) {
             }
         
             // Remove the herbivore from the world.
-            herbivores.splice(i, 1);
+            for (let i = herbivores.length - 1; i >= 0; i--) {
+            const herbivore = herbivores[i];
         
             continue;
         }
