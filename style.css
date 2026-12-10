@@ -109,8 +109,8 @@ html, body {
 
 #populationPanel {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: 50px;
+    left: 20px;
     width: 280px;
     background: rgba(20, 25, 35, 0.92);
     color: white;
