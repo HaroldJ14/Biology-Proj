@@ -40,9 +40,6 @@ export function initializeCamera(worldCanvas) {
     });
 
     // Pointer lock
-    canvas.addEventListener("click", () => {
-        canvas.requestPointerLock();
-    });
 
     document.addEventListener(
         "pointerlockchange",
