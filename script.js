@@ -1356,6 +1356,35 @@ function drawHerbivores() {
     }
 }
 
+function findMate(herbivore) {
+    let closestMate = null;
+    let closestDistance = HERBIVORE_MATE_RADIUS;
+
+    for (const candidate of herbivores) {
+        if (candidate === herbivore) continue;
+
+        // Must be the opposite sex.
+        if (candidate.sex === herbivore.sex) continue;
+
+        // Neither can already have a mate.
+        if (candidate.mate !== null || herbivore.mate !== null) continue;
+
+        const dx = candidate.x - herbivore.x;
+        const dy = candidate.y - herbivore.y;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestMate = candidate;
+        }
+    }
+
+    if (closestMate !== null) {
+        herbivore.mate = closestMate;
+        closestMate.mate = herbivore;
+    }
+}
+
 // ======================
 // UPDATE HERBIVORE MOVEMENT
 // ======================
@@ -1419,6 +1448,13 @@ if (isNight) {
                 HERBIVORE_REPRODUCE_RATE * deltaTime
         );
 
+        if (
+            herbivore.mate === null &&
+            herbivore.needs.reproduce >= HERBIVORE_REPRODUCE_THRESHOLD
+        ) {
+            findMate(herbivore);
+        }
+
         // Forget targets when that need is no longer urgent.
         if (!hungry) {
             herbivore.targetFlower = null;
@@ -1437,7 +1473,8 @@ const sleep = herbivore.needs.sleep;
 const highestNeed = Math.max(
     hungry ? herbivore.needs.hungry : 0,
     thirsty ? herbivore.needs.thirsty : 0,
-    sleep >= (herbivore.sleeping ? 25 : 75) ? sleep : 0
+    sleep >= (herbivore.sleeping ? 25 : 75) ? sleep : 0,
+    herbivore.needs.reproduce
 );
 
 const prioritizeSleep =
@@ -1453,6 +1490,10 @@ const prioritizeHunger =
     herbivore.needs.hungry === highestNeed &&
     !prioritizeSleep &&
     !prioritizeThirst;
+
+const prioritizeReproduction =
+    herbivore.needs.reproduce === highestNeed &&
+    highestNeed > 0;
 
         let targetX = null;
         let targetY = null;
@@ -1540,6 +1581,28 @@ const prioritizeHunger =
                 )
             ) {
                 herbivore.targetFlower = null;
+            }
+
+            else if (prioritizeReproduction) {
+                // Find a mate if we don't already have one.
+                if (herbivore.mate === null) {
+                    findMate(herbivore);
+                }
+            
+                // If we have a mate, move toward them.
+                if (herbivore.mate !== null) {
+                    const dx = herbivore.mate.x - herbivore.x;
+                    const dy = herbivore.mate.y - herbivore.y;
+                    const distance = Math.hypot(dx, dy);
+                
+                    if (distance > HERBIVORE_MATE_DISTANCE) {
+                        herbivore.targetX = herbivore.mate.x;
+                        herbivore.targetY = herbivore.mate.y;
+                    } else {
+                        herbivore.targetX = herbivore.x;
+                        herbivore.targetY = herbivore.y;
+                    }
+                }
             }
 
             if (
