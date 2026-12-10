@@ -44,7 +44,8 @@ function selectHerbivore(event) {
     let closestHerbivore = null;
     let closestDistance = Infinity;
 
-    for (const herbivore of herbivores) {
+    for (let i = herbivores.length - 1; i >= 0; i--) {
+    const herbivore = herbivores[i];
         const dx = herbivore.x - worldX;
         const dy = herbivore.y - worldY;
 
@@ -1323,6 +1324,23 @@ function updateHerbivores(deltaTime) {
             100,
             herbivore.needs.thirsty + HERBIVORE_THIRST_RATE * deltaTime
         );
+
+        // Die if hunger or thirst reaches 100.
+        if (
+            herbivore.needs.hungry >= 100 ||
+            herbivore.needs.thirsty >= 100
+        ) {
+            // Close the sidebar if this herbivore was selected.
+            if (selectedHerbivore === herbivore) {
+                selectedHerbivore = null;
+                herbivoreSidebar.classList.remove("open");
+            }
+        
+            // Remove the herbivore from the world.
+            herbivores.splice(i, 1);
+        
+            continue;
+        }
 
         const hungry =
             herbivore.needs.hungry >= HERBIVORE_HUNGER_THRESHOLD;
