@@ -7,6 +7,11 @@ export let flowers = [];
 export let seeds = [];
 export let herbivores = [];
 
+cameraX,
+cameraY,
+ZOOM
+
+
 // ======================
 // TERRAIN STATE
 // ======================
@@ -24,6 +29,7 @@ export let cameraX = 0;
 export let cameraY = 0;
 
 export let ZOOM = 0.65;
+
 
 // ======================
 // SELECTION STATE
