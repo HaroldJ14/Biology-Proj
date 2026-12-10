@@ -885,36 +885,26 @@ function drawChunks() {
 // DRAW FLOWER
 // ======================
 
-function drawFlower(x, y, elevation, phase, type) {
-    let size = 1;
-    let colorMode = "normal";
 
-    if (phase === "born" || phase === "overripe") {
-    red = 130;
-    green = 130;
-    blue = 130;
-} else if (type === "blue") {
-    red = 50;
-    green = 100;
-    blue = 255;
-} else {
-    red = 255;
-    green = 100;
-    blue = 180;
-}
+function drawFlower(x, y, elevation, phase, type) {
+    const size = 1;
 
     let red;
     let green;
     let blue;
 
-    if (colorMode === "gray") {
+    if (phase === "born" || phase === "overripe") {
         red = 130;
         green = 130;
         blue = 130;
+    } else if (type === "blue") {
+        red = 50;
+        green = 100;
+        blue = 255;
     } else {
-        red = Math.floor(255 * (1 - elevation));
-        green = 50;
-        blue = Math.floor(180 + elevation * 75);
+        red = 255;
+        green = 100;
+        blue = 180;
     }
 
     ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
@@ -930,8 +920,7 @@ function drawFlower(x, y, elevation, phase, type) {
         ctx.fill();
     }
 
-    ctx.fillStyle =
-        colorMode === "gray" ? "#888888" : "#FFD700";
+    ctx.fillStyle = "#FFD700";
 
     ctx.beginPath();
     ctx.arc(x, y, 6 * size, 0, Math.PI * 2);
@@ -1054,8 +1043,7 @@ function generateFlowers() {
 
             for (let offsetY = -1; offsetY <= 1; offsetY++) {
                 for (let offsetX = -1; offsetX <= 1; offsetX++) {
-                    const key =
-                        `cellX+offsetX,{cellY + offsetY}`;
+                    const key = `${cellX + offsetX},${cellY + offsetY}`;
 
                     const nearby = flowerGrid.get(key) || [];
 
@@ -1097,7 +1085,7 @@ function generateFlowers() {
 
             flowers.push(flower);
 
-            const key = `cellX,{cellY}`;
+            const key = `${cellX},${cellY}`;
 
             if (!flowerGrid.has(key)) {
                 flowerGrid.set(key, []);
