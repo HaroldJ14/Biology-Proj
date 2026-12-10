@@ -1274,13 +1274,20 @@ function generateName() {
 // CREATE HERBIVORE
 // ======================
 
-function createHerbivore(x, y, generation = 1, isBaby = false) {
+function createHerbivore(
+    x,
+    y,
+    generation = 1,
+    isBaby = false,
+    inheritedSize = HERBIVORE_SIZE,
+    inheritedSpeed = HERBIVORE_SPEED
+) {
     return {
         x: x,
         y: y,
 
-        size: HERBIVORE_SIZE,
-        speed: HERBIVORE_SPEED,
+        size: inheritedSize,
+        speed: inheritedSpeed,
 
         physical: {
             generation: generation,
@@ -1548,6 +1555,9 @@ function reproduceHerbivores(parentA, parentB) {
             parentA.physical.generation,
             parentB.physical.generation
         ) + 1;
+
+    const babySize = (parentA.size + parentB.size) / 2;
+    const babySpeed = (parentA.speed + parentB.speed) / 2;
 
     for (let i = 0; i < babyCount; i++) {
         const angle = Math.random() * Math.PI * 2;
