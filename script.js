@@ -1271,6 +1271,11 @@ function generateHerbivores() {
 
             size: HERBIVORE_SIZE,
             speed: HERBIVORE_SPEED,
+            
+            physical: {
+                generation: 1,
+                children: 0
+            },
             direction: Math.random() * Math.PI * 2,
             turnTimer: Math.random() * HERBIVORE_TURN_INTERVAL,
             targetFlower: null,
