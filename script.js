@@ -236,6 +236,14 @@ const CARNIVORE_SIZE = 12;
 const CARNIVORE_SPEED = 65;
 const CARNIVORE_COLOR = "#FF2222";
 
+const CARNIVORE_HUNGER_RATE = 0.35;
+const CARNIVORE_HUNGER_THRESHOLD = 35;
+const CARNIVORE_HUNGER_RADIUS = 900;
+const CARNIVORE_EAT_DISTANCE = 22;
+const CARNIVORE_HUNGER_REDUCTION = 75;
+const CARNIVORE_TURN_INTERVAL = 3;
+const CARNIVORE_TURN_AMOUNT = 2.4;
+
 // ======================
 // POINTER LOCK
 // ======================
@@ -1311,6 +1319,118 @@ function generateCarnivores() {
 }
 
 // ======================
+// UPDATE CARNIVORES
+// ======================
+
+function updateCarnivores(deltaTime) {
+    for (const carnivore of carnivores) {
+        // Increase hunger over time.
+        carnivore.hunger = Math.min(
+            100,
+            carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
+        );
+
+        const isHungry =
+            carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
+
+        // Find the closest herbivore when hungry.
+        if (isHungry) {
+            if (
+                carnivore.target !== null &&
+                !herbivores.includes(carnivore.target)
+            ) {
+                carnivore.target = null;
+            }
+
+            if (carnivore.target === null) {
+                let closestDistance = CARNIVORE_HUNGER_RADIUS;
+
+                for (const herbivore of herbivores) {
+                    const dx = herbivore.x - carnivore.x;
+                    const dy = herbivore.y - carnivore.y;
+                    const distance = Math.hypot(dx, dy);
+
+                    if (distance < closestDistance) {
+                        closestDistance = distance;
+                        carnivore.target = herbivore;
+                    }
+                }
+            }
+        } else {
+            carnivore.target = null;
+        }
+
+        // Chase the target, or wander if there is no target.
+        if (carnivore.target !== null) {
+            const dx = carnivore.target.x - carnivore.x;
+            const dy = carnivore.target.y - carnivore.y;
+            const distance = Math.hypot(dx, dy);
+
+            if (distance <= CARNIVORE_EAT_DISTANCE) {
+                const preyIndex = herbivores.indexOf(carnivore.target);
+
+                if (preyIndex !== -1) {
+                    herbivores.splice(preyIndex, 1);
+                    carnivore.hunger = Math.max(
+                        0,
+                        carnivore.hunger - CARNIVORE_HUNGER_REDUCTION
+                    );
+                }
+
+                carnivore.target = null;
+            } else if (distance > 0) {
+                carnivore.direction = Math.atan2(dy, dx);
+
+                const movement = Math.min(
+                    carnivore.speed * deltaTime,
+                    distance
+                );
+
+                carnivore.x += Math.cos(carnivore.direction) * movement;
+                carnivore.y += Math.sin(carnivore.direction) * movement;
+            }
+        } else {
+            carnivore.turnTimer -= deltaTime;
+
+            if (carnivore.turnTimer <= 0) {
+                carnivore.direction +=
+                    (Math.random() - 0.5) * CARNIVORE_TURN_AMOUNT * 2;
+
+                carnivore.turnTimer =
+                    Math.random() * CARNIVORE_TURN_INTERVAL + 1;
+            }
+
+            carnivore.x +=
+                Math.cos(carnivore.direction) * carnivore.speed * deltaTime;
+
+            carnivore.y +=
+                Math.sin(carnivore.direction) * carnivore.speed * deltaTime;
+        }
+
+        // Keep carnivores inside the world.
+        if (carnivore.x < 0) {
+            carnivore.x = 0;
+            carnivore.direction = Math.PI - carnivore.direction;
+        }
+
+        if (carnivore.x > WORLD_WIDTH) {
+            carnivore.x = WORLD_WIDTH;
+            carnivore.direction = Math.PI - carnivore.direction;
+        }
+
+        if (carnivore.y < 0) {
+            carnivore.y = 0;
+            carnivore.direction = -carnivore.direction;
+        }
+
+        if (carnivore.y > WORLD_HEIGHT) {
+            carnivore.y = WORLD_HEIGHT;
+            carnivore.direction = -carnivore.direction;
+        }
+    }
+}
+
+// ======================
 // GENERATE HERBIVORES
 // ======================
 
@@ -2306,6 +2426,7 @@ function animate(time) {
         updateFlowers(deltaTime);
         updateSeeds(deltaTime);
         updateHerbivores(deltaTime);
+        updateCarnivores(deltaTime);
         updateHerbivoreSidebar();
 
         drawWorld(time);
