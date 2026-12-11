@@ -1684,10 +1684,12 @@ function updateCarnivores(deltaTime) {
             );
         }
 
-        carnivore.thirst = Math.min(
-            100,
-            carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
-        );
+        if (!carnivore.sleeping) {
+            carnivore.thirst = Math.min(
+                100,
+                carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
+            );
+        }
 
         if (
             carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
@@ -2404,11 +2406,13 @@ function updateHerbivores(deltaTime) {
             );
         }
 
-        herbivore.needs.thirsty = Math.min(
-            100,
-            herbivore.needs.thirsty +
-                HERBIVORE_THIRST_RATE * needRate * deltaTime
-        );
+        if (!herbivore.sleeping) {
+            herbivore.needs.thirsty = Math.min(
+                100,
+                herbivore.needs.thirsty +
+                    HERBIVORE_THIRST_RATE * needRate * deltaTime
+            );
+        }
 
         if (
             herbivore.physical.age >= HERBIVORE_MATURITY_AGE &&
