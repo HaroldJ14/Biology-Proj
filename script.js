@@ -1504,9 +1504,9 @@ function isCarnivoreReproductionHighest(carnivore) {
     );
 }
 
-function getCarnivorePriorities(carnivore, unavailable = {}) {
-    // The order also decides ties: thirst, hunger, reproduce.
-    const candidates = [
+function getCarnivorePriorityOrder(carnivore, unavailable = {}) {
+    // This order also decides ties: thirst, hunger, reproduce.
+    return [
         {
             name: "prioritizeThirst",
             value: carnivore.thirst,
@@ -1528,11 +1528,13 @@ function getCarnivorePriorities(carnivore, unavailable = {}) {
                 carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
                 !unavailable.reproduction
         }
-    ];
+    ]
+        .filter(candidate => candidate.eligible)
+        .sort((a, b) => b.value - a.value);
+}
 
-    candidates.sort((a, b) => b.value - a.value);
-
-    const chosen = candidates.find(candidate => candidate.eligible)?.name;
+function getCarnivorePriorities(carnivore, unavailable = {}) {
+    const chosen = getCarnivorePriorityOrder(carnivore, unavailable)[0]?.name;
 
     return {
         prioritizeThirst: chosen === "prioritizeThirst",
@@ -1668,12 +1670,12 @@ function updateCarnivores(deltaTime) {
             carnivore.preySearchTimer = 0;
         }
 
-        // Try needs in descending order. An unavailable need is skipped.
-        const unavailable = {};
-        let priorities = getCarnivorePriorities(carnivore, unavailable);
+        // Build the priority order once, then try each eligible need in order.
+        const priorityOrder = getCarnivorePriorityOrder(carnivore);
+        let chosenPriority = null;
 
-        while (true) {
-            if (priorities.prioritizeThirst) {
+        for (const candidate of priorityOrder) {
+            if (candidate.name === "prioritizeThirst") {
                 if (
                     !carnivore.targetPond &&
                     carnivore.pondSearchTimer <= 0
@@ -1696,14 +1698,12 @@ function updateCarnivores(deltaTime) {
                     : null;
 
                 if (!pondPoint) {
-                    unavailable.thirst = true;
                     carnivore.targetPond = null;
-                    priorities = getCarnivorePriorities(carnivore, unavailable);
                     continue;
                 }
             }
 
-            if (priorities.prioritizeHunger) {
+            if (candidate.name === "prioritizeHunger") {
                 if (
                     !carnivore.target &&
                     carnivore.preySearchTimer <= 0
@@ -1733,30 +1733,30 @@ function updateCarnivores(deltaTime) {
                 }
 
                 if (!carnivore.target) {
-                    unavailable.hunger = true;
-                    priorities = getCarnivorePriorities(carnivore, unavailable);
                     continue;
                 }
             }
 
-            if (
-                priorities.prioritizeReproduction &&
-                carnivore.mate === null
-            ) {
+            if (candidate.name === "prioritizeReproduction" && carnivore.mate === null) {
                 if (carnivore.mateSearchTimer <= 0) {
                     findCarnivoreMate(carnivore);
                     carnivore.mateSearchTimer = 0.5;
                 }
 
                 if (carnivore.mate === null) {
-                    unavailable.reproduction = true;
-                    priorities = getCarnivorePriorities(carnivore, unavailable);
                     continue;
                 }
             }
 
+            chosenPriority = candidate.name;
             break;
         }
+
+        const priorities = {
+            prioritizeThirst: chosenPriority === "prioritizeThirst",
+            prioritizeHunger: chosenPriority === "prioritizeHunger",
+            prioritizeReproduction: chosenPriority === "prioritizeReproduction"
+        };
 
         const prioritizeThirst = priorities.prioritizeThirst;
         const prioritizeHunger = priorities.prioritizeHunger;
@@ -1996,12 +1996,12 @@ function findMate(herbivore) {
 // NEED PRIORITIES
 // ======================
 
-function getHerbivorePriorities(herbivore, unavailable = {}) {
+function getHerbivorePriorityOrder(herbivore, unavailable = {}) {
     const needs = herbivore.needs;
     const sleepThreshold = herbivore.sleeping ? 25 : 75;
 
-    // The order also decides ties: flee, sleep, thirst, hunger, reproduce.
-    const candidates = [
+    // This order also decides ties: flee, sleep, thirst, hunger, reproduce.
+    return [
         {
             name: "prioritizeFlee",
             value: needs.fleePredators,
@@ -2031,11 +2031,13 @@ function getHerbivorePriorities(herbivore, unavailable = {}) {
             value: needs.reproduce,
             eligible: needs.reproduce > 0 && !unavailable.reproduction
         }
-    ];
+    ]
+        .filter(candidate => candidate.eligible)
+        .sort((a, b) => b.value - a.value);
+}
 
-    candidates.sort((a, b) => b.value - a.value);
-
-    const chosen = candidates.find(candidate => candidate.eligible)?.name;
+function getHerbivorePriorities(herbivore, unavailable = {}) {
+    const chosen = getHerbivorePriorityOrder(herbivore, unavailable)[0]?.name;
 
     return {
         prioritizeFlee: chosen === "prioritizeFlee",
@@ -2405,12 +2407,12 @@ function updateHerbivores(deltaTime) {
             herbivore.mateSearchTimer - deltaTime
         );
 
-        // Start with the highest need, then skip it if no valid action is possible.
-        const unavailable = {};
-        let priorities = getHerbivorePriorities(herbivore, unavailable);
+        // Build the priority order once, then try each eligible need in order.
+        const priorityOrder = getHerbivorePriorityOrder(herbivore);
+        let chosenPriority = null;
 
-        while (true) {
-            if (priorities.prioritizeThirst) {
+        for (const candidate of priorityOrder) {
+            if (candidate.name === "prioritizeThirst") {
                 if (
                     !herbivore.targetPond &&
                     herbivore.pondSearchTimer <= 0
@@ -2433,14 +2435,12 @@ function updateHerbivores(deltaTime) {
                     : null;
 
                 if (!pondPoint) {
-                    unavailable.thirst = true;
                     herbivore.targetPond = null;
-                    priorities = getHerbivorePriorities(herbivore, unavailable);
                     continue;
                 }
             }
 
-            if (priorities.prioritizeHunger) {
+            if (candidate.name === "prioritizeHunger") {
                 if (
                     !herbivore.targetFlower &&
                     herbivore.flowerSearchTimer <= 0
@@ -2471,30 +2471,32 @@ function updateHerbivores(deltaTime) {
                 }
 
                 if (!herbivore.targetFlower) {
-                    unavailable.hunger = true;
-                    priorities = getHerbivorePriorities(herbivore, unavailable);
                     continue;
                 }
             }
 
-            if (
-                priorities.prioritizeReproduction &&
-                herbivore.mate === null
-            ) {
+            if (candidate.name === "prioritizeReproduction" && herbivore.mate === null) {
                 if (herbivore.mateSearchTimer <= 0) {
                     findMate(herbivore);
                     herbivore.mateSearchTimer = 0.5;
                 }
 
                 if (herbivore.mate === null) {
-                    unavailable.reproduction = true;
-                    priorities = getHerbivorePriorities(herbivore, unavailable);
                     continue;
                 }
             }
 
+            chosenPriority = candidate.name;
             break;
         }
+
+        const priorities = {
+            prioritizeFlee: chosenPriority === "prioritizeFlee",
+            prioritizeSleep: chosenPriority === "prioritizeSleep",
+            prioritizeThirst: chosenPriority === "prioritizeThirst",
+            prioritizeHunger: chosenPriority === "prioritizeHunger",
+            prioritizeReproduction: chosenPriority === "prioritizeReproduction"
+        };
 
         const prioritizeFlee = priorities.prioritizeFlee;
         const prioritizeSleep = priorities.prioritizeSleep;
