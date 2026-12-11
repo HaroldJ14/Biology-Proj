@@ -291,6 +291,11 @@ const CARNIVORE_THIRST_RADIUS = 900;
 const CARNIVORE_DRINK_DISTANCE = 14;
 const CARNIVORE_THIRST_REDUCTION = 70;
 
+const CARNIVORE_SLEEP_THRESHOLD = 75;
+const CARNIVORE_SLEEP_RATE = 2;
+const CARNIVORE_SLEEP_RECOVERY = 0.8;
+const CARNIVORE_SLEEP_REST_RATE = 1.5;
+
 const CARNIVORE_TURN_INTERVAL = 3;
 const CARNIVORE_TURN_AMOUNT = 2.4;
 
@@ -1454,6 +1459,8 @@ function createCarnivore(
 
         hunger: Math.random() * 30,
         thirst: Math.random() * 30,
+        sleep: Math.random() * 30,
+        sleeping: false,
         chase: 0
     };
 }
@@ -1530,6 +1537,13 @@ function getCarnivorePriorities(carnivore) {
     let chosen = null;
 
     if (
+        carnivore.sleep >= (carnivore.sleeping ? 25 : CARNIVORE_SLEEP_THRESHOLD) &&
+        carnivore.sleep > highestValue
+    ) {
+        highestValue = carnivore.sleep;
+        chosen = "sleep";
+    }
+    if (
         carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD &&
         carnivore.thirst > highestValue
     ) {
@@ -1551,6 +1565,7 @@ function getCarnivorePriorities(carnivore) {
     }
 
     return {
+        prioritizeSleep: chosen === "sleep",
         prioritizeThirst: chosen === "thirst",
         prioritizeHunger: chosen === "hunger",
         prioritizeReproduction: chosen === "reproduction"
@@ -1624,10 +1639,26 @@ function updateCarnivores(deltaTime) {
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
 
-        carnivore.hunger = Math.min(
-            100,
-            carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
-        );
+        const isNight = timeOfDay >= 18 || timeOfDay < 6;
+
+        if (isNight) {
+            carnivore.sleep = Math.min(
+                100,
+                carnivore.sleep + CARNIVORE_SLEEP_RATE * deltaTime
+            );
+        } else {
+            carnivore.sleep = Math.max(
+                0,
+                carnivore.sleep - CARNIVORE_SLEEP_RECOVERY * deltaTime
+            );
+        }
+
+        if (!carnivore.sleeping) {
+            carnivore.hunger = Math.min(
+                100,
+                carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
+            );
+        }
 
         carnivore.thirst = Math.min(
             100,
@@ -1689,12 +1720,25 @@ function updateCarnivores(deltaTime) {
         // Only the single highest-priority need is attempted.
         const priorities = getCarnivorePriorities(carnivore);
 
-                const prioritizeThirst = priorities.prioritizeThirst;
+                const prioritizeSleep = priorities.prioritizeSleep;
+        const prioritizeThirst = priorities.prioritizeThirst;
         const prioritizeHunger = priorities.prioritizeHunger;
         const prioritizeReproduction = priorities.prioritizeReproduction;
 
         let targetX = null;
         let targetY = null;
+
+        if (prioritizeSleep) {
+            carnivore.sleeping = true;
+            carnivore.sleep = Math.max(
+                0,
+                carnivore.sleep - CARNIVORE_SLEEP_REST_RATE * deltaTime
+            );
+            carnivore.chase = Math.max(0, carnivore.chase - 15 * deltaTime);
+            continue;
+        }
+
+        carnivore.sleeping = false;
 
         // Find water when thirst is the highest urgent need.
         if (prioritizeThirst) {
@@ -1868,9 +1912,11 @@ function drawCarnivores() {
             continue;
         }
 
-        ctx.fillStyle = carnivore.sex === "female"
-            ? "#FF9F43"
-            : CARNIVORE_COLOR;
+        ctx.fillStyle = carnivore.sleeping
+            ? "#663333"
+            : carnivore.sex === "female"
+                ? "#FF9F43"
+                : CARNIVORE_COLOR;
 
         ctx.beginPath();
 
