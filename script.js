@@ -2138,7 +2138,16 @@ function updateHerbivores(deltaTime) {
             }
         }
 
-        herbivore.needs.fleePredators = nearestCarnivore ? 100 : 0;
+        // Fear rises as a carnivore gets closer and fades with distance.
+        herbivore.needs.fleePredators = nearestCarnivore
+            ? Math.max(
+                0,
+                Math.min(
+                    100,
+                    (1 - nearestCarnivoreDistance / HERBIVORE_FLEE_RADIUS) * 100
+                )
+            )
+            : 0;
 
         // ======================
         // CHECK MATE
@@ -2201,6 +2210,11 @@ function updateHerbivores(deltaTime) {
         const prioritizeThirst = priorities.prioritizeThirst;
         const prioritizeHunger = priorities.prioritizeHunger;
         const prioritizeReproduction = priorities.prioritizeReproduction;
+
+        // The more frightened a herbivore is, the faster it runs away.
+        const movementSpeed = prioritizeFlee
+            ? herbivore.speed * (1 + herbivore.needs.fleePredators / 100)
+            : herbivore.speed;
 
         let targetX = null;
         let targetY = null;
@@ -2417,7 +2431,7 @@ function updateHerbivores(deltaTime) {
                 herbivore.direction = Math.atan2(dy, dx);
 
                 const movement = Math.min(
-                    herbivore.speed * deltaTime,
+                    movementSpeed * deltaTime,
                     distance
                 );
 
@@ -2443,11 +2457,11 @@ function updateHerbivores(deltaTime) {
 
             herbivore.x +=
                 Math.cos(herbivore.direction) *
-                herbivore.speed * deltaTime;
+                movementSpeed * deltaTime;
 
             herbivore.y +=
                 Math.sin(herbivore.direction) *
-                herbivore.speed * deltaTime;
+                movementSpeed * deltaTime;
         }
 
         // ======================
