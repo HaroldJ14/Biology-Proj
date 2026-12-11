@@ -1388,6 +1388,8 @@ function createCarnivore(
         target: null,
         targetPond: null,
         pondSearchTimer: 0,
+        preySearchTimer: 0,
+        mateSearchTimer: 0,
 
         hunger: Math.random() * 30,
         thirst: Math.random() * 30,
@@ -1452,6 +1454,43 @@ function isCarnivoreReproductionHighest(carnivore) {
         carnivore.reproduce >= carnivore.hunger &&
         carnivore.reproduce >= carnivore.thirst
     );
+}
+
+function getCarnivorePriorities(carnivore, unavailable = {}) {
+    // The order also decides ties: thirst, hunger, reproduce.
+    const candidates = [
+        {
+            name: "prioritizeThirst",
+            value: carnivore.thirst,
+            eligible:
+                carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD &&
+                !unavailable.thirst
+        },
+        {
+            name: "prioritizeHunger",
+            value: carnivore.hunger,
+            eligible:
+                carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD &&
+                !unavailable.hunger
+        },
+        {
+            name: "prioritizeReproduction",
+            value: carnivore.reproduce,
+            eligible:
+                carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
+                !unavailable.reproduction
+        }
+    ];
+
+    candidates.sort((a, b) => b.value - a.value);
+
+    const chosen = candidates.find(candidate => candidate.eligible)?.name;
+
+    return {
+        prioritizeThirst: chosen === "prioritizeThirst",
+        prioritizeHunger: chosen === "prioritizeHunger",
+        prioritizeReproduction: chosen === "prioritizeReproduction"
+    };
 }
 
 function reproduceCarnivores(parentA, parentB) {
@@ -1548,26 +1587,124 @@ function updateCarnivores(deltaTime) {
             continue;
         }
 
-        const isThirsty = carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD;
-        const isHungry = carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
+        const isThirsty =
+            carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD;
 
-        const prioritizeThirst =
-            isThirsty &&
-            carnivore.thirst >= carnivore.hunger &&
-            carnivore.thirst >= carnivore.reproduce;
+        const isHungry =
+            carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
 
-        const prioritizeHunger =
-            isHungry &&
-            carnivore.hunger >= carnivore.thirst &&
-            carnivore.hunger >= carnivore.reproduce &&
-            !prioritizeThirst;
+        // Count down search cooldowns and discard targets that no longer exist.
+        carnivore.pondSearchTimer -= deltaTime;
+        carnivore.preySearchTimer -= deltaTime;
+        carnivore.mateSearchTimer = Math.max(
+            0,
+            carnivore.mateSearchTimer - deltaTime
+        );
 
-        const prioritizeReproduction =
-            carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
-            carnivore.reproduce >= carnivore.hunger &&
-            carnivore.reproduce >= carnivore.thirst &&
-            !prioritizeThirst &&
-            !prioritizeHunger;
+        if (
+            carnivore.targetPond &&
+            !ponds.includes(carnivore.targetPond)
+        ) {
+            carnivore.targetPond = null;
+            carnivore.pondSearchTimer = 0;
+        }
+
+        if (
+            carnivore.target &&
+            !herbivores.includes(carnivore.target)
+        ) {
+            carnivore.target = null;
+            carnivore.preySearchTimer = 0;
+        }
+
+        // Try needs in descending order. An unavailable need is skipped.
+        const unavailable = {};
+        let priorities = getCarnivorePriorities(carnivore, unavailable);
+
+        while (true) {
+            if (priorities.prioritizeThirst) {
+                if (
+                    !carnivore.targetPond &&
+                    carnivore.pondSearchTimer <= 0
+                ) {
+                    carnivore.targetPond = findNearestPond(
+                        carnivore.x,
+                        carnivore.y,
+                        CARNIVORE_THIRST_RADIUS
+                    );
+
+                    carnivore.pondSearchTimer = 0.5;
+                }
+
+                const pondPoint = carnivore.targetPond
+                    ? getClosestPondPoint(
+                        carnivore.x,
+                        carnivore.y,
+                        carnivore.targetPond
+                    )
+                    : null;
+
+                if (!pondPoint) {
+                    unavailable.thirst = true;
+                    carnivore.targetPond = null;
+                    priorities = getCarnivorePriorities(carnivore, unavailable);
+                    continue;
+                }
+            }
+
+            if (priorities.prioritizeHunger) {
+                if (
+                    !carnivore.target &&
+                    carnivore.preySearchTimer <= 0
+                ) {
+                    let closestPrey = null;
+                    let closestDistance = CARNIVORE_HUNGER_RADIUS;
+
+                    for (const herbivore of herbivores) {
+                        const distance = Math.hypot(
+                            herbivore.x - carnivore.x,
+                            herbivore.y - carnivore.y
+                        );
+
+                        if (distance < closestDistance) {
+                            closestDistance = distance;
+                            closestPrey = herbivore;
+                        }
+                    }
+
+                    carnivore.target = closestPrey;
+                    carnivore.preySearchTimer = 0.5;
+                }
+
+                if (!carnivore.target) {
+                    unavailable.hunger = true;
+                    priorities = getCarnivorePriorities(carnivore, unavailable);
+                    continue;
+                }
+            }
+
+            if (
+                priorities.prioritizeReproduction &&
+                carnivore.mate === null
+            ) {
+                if (carnivore.mateSearchTimer <= 0) {
+                    findCarnivoreMate(carnivore);
+                    carnivore.mateSearchTimer = 0.5;
+                }
+
+                if (carnivore.mate === null) {
+                    unavailable.reproduction = true;
+                    priorities = getCarnivorePriorities(carnivore, unavailable);
+                    continue;
+                }
+            }
+
+            break;
+        }
+
+        const prioritizeThirst = priorities.prioritizeThirst;
+        const prioritizeHunger = priorities.prioritizeHunger;
+        const prioritizeReproduction = priorities.prioritizeReproduction;
 
         let targetX = null;
         let targetY = null;
@@ -1575,21 +1712,6 @@ function updateCarnivores(deltaTime) {
         // Find water when thirst is the highest urgent need.
         if (prioritizeThirst) {
             carnivore.target = null;
-
-            if (carnivore.targetPond && !ponds.includes(carnivore.targetPond)) {
-                carnivore.targetPond = null;
-            }
-
-            carnivore.pondSearchTimer -= deltaTime;
-
-            if (!carnivore.targetPond && carnivore.pondSearchTimer <= 0) {
-                carnivore.targetPond = findNearestPond(
-                    carnivore.x,
-                    carnivore.y,
-                    CARNIVORE_THIRST_RADIUS
-                );
-                carnivore.pondSearchTimer = 0.5;
-            }
 
             if (carnivore.targetPond) {
                 const pondPoint = getClosestPondPoint(
@@ -1621,27 +1743,7 @@ function updateCarnivores(deltaTime) {
         }
 
         // Hunt when hunger is the highest urgent need.
-        if (prioritizeHunger) {
-            if (carnivore.target && !herbivores.includes(carnivore.target)) {
-                carnivore.target = null;
-            }
-
-            if (carnivore.target === null) {
-                let closestDistance = CARNIVORE_HUNGER_RADIUS;
-
-                for (const herbivore of herbivores) {
-                    const distance = Math.hypot(
-                        herbivore.x - carnivore.x,
-                        herbivore.y - carnivore.y
-                    );
-
-                    if (distance < closestDistance) {
-                        closestDistance = distance;
-                        carnivore.target = herbivore;
-                    }
-                }
-            }
-        } else {
+        if (!prioritizeHunger) {
             carnivore.target = null;
         }
 
@@ -1662,6 +1764,7 @@ function updateCarnivores(deltaTime) {
                 }
 
                 carnivore.target = null;
+                carnivore.preySearchTimer = 0.5;
             } else if (distance > 0) {
                 targetX = carnivore.target.x;
                 targetY = carnivore.target.y;
@@ -1670,10 +1773,6 @@ function updateCarnivores(deltaTime) {
 
         // Find and approach a mate when reproduction is the top priority.
         if (prioritizeReproduction) {
-            if (carnivore.mate === null) {
-                findCarnivoreMate(carnivore);
-            }
-
             if (carnivore.mate !== null) {
                 const dx = carnivore.mate.x - carnivore.x;
                 const dy = carnivore.mate.y - carnivore.y;
@@ -1837,55 +1936,53 @@ function findMate(herbivore) {
 // NEED PRIORITIES
 // ======================
 
-function getHerbivorePriorities(herbivore) {
+function getHerbivorePriorities(herbivore, unavailable = {}) {
     const needs = herbivore.needs;
-
-    const highestNeed = Math.max(
-        needs.hungry,
-        needs.thirsty,
-        needs.reproduce,
-        needs.sleep,
-        needs.fleePredators
-    );
-
-    const prioritizeFlee =
-        needs.fleePredators > 0 &&
-        needs.fleePredators === highestNeed;
-
     const sleepThreshold = herbivore.sleeping ? 25 : 75;
 
-    const prioritizeSleep =
-        needs.sleep >= sleepThreshold &&
-        needs.sleep === highestNeed &&
-        !prioritizeFlee;
+    // The order also decides ties: flee, sleep, thirst, hunger, reproduce.
+    const candidates = [
+        {
+            name: "prioritizeFlee",
+            value: needs.fleePredators,
+            eligible: needs.fleePredators > 0 && !unavailable.flee
+        },
+        {
+            name: "prioritizeSleep",
+            value: needs.sleep,
+            eligible: needs.sleep >= sleepThreshold && !unavailable.sleep
+        },
+        {
+            name: "prioritizeThirst",
+            value: needs.thirsty,
+            eligible:
+                needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
+                !unavailable.thirst
+        },
+        {
+            name: "prioritizeHunger",
+            value: needs.hungry,
+            eligible:
+                needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
+                !unavailable.hunger
+        },
+        {
+            name: "prioritizeReproduction",
+            value: needs.reproduce,
+            eligible: needs.reproduce > 0 && !unavailable.reproduction
+        }
+    ];
 
-    const prioritizeThirst =
-        needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
-        needs.thirsty === highestNeed &&
-        !prioritizeSleep &&
-        !prioritizeFlee;
+    candidates.sort((a, b) => b.value - a.value);
 
-    const prioritizeHunger =
-        needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
-        needs.hungry === highestNeed &&
-        !prioritizeSleep &&
-        !prioritizeThirst &&
-        !prioritizeFlee;
-
-    const prioritizeReproduction =
-        needs.reproduce === highestNeed &&
-        highestNeed > 0 &&
-        !prioritizeSleep &&
-        !prioritizeThirst &&
-        !prioritizeHunger &&
-        !prioritizeFlee;
+    const chosen = candidates.find(candidate => candidate.eligible)?.name;
 
     return {
-        prioritizeFlee,
-        prioritizeSleep,
-        prioritizeThirst,
-        prioritizeHunger,
-        prioritizeReproduction
+        prioritizeFlee: chosen === "prioritizeFlee",
+        prioritizeSleep: chosen === "prioritizeSleep",
+        prioritizeThirst: chosen === "prioritizeThirst",
+        prioritizeHunger: chosen === "prioritizeHunger",
+        prioritizeReproduction: chosen === "prioritizeReproduction"
     };
 }
 
@@ -1949,6 +2046,7 @@ function createHerbivore(
         },
 
         mate: null,
+        mateSearchTimer: 0,
         sleeping: false
     };
 }
@@ -2204,7 +2302,7 @@ function updateHerbivores(deltaTime) {
         const thirsty =
             herbivore.needs.thirsty >= HERBIVORE_THIRST_THRESHOLD;
 
-        // Forget targets when their needs are no longer urgent.
+        // Forget targets that are no longer usable.
         if (!hungry) {
             herbivore.targetFlower = null;
         }
@@ -2213,14 +2311,118 @@ function updateHerbivores(deltaTime) {
             herbivore.targetPond = null;
         }
 
+        if (
+            herbivore.targetFlower &&
+            (
+                !flowers.includes(herbivore.targetFlower) ||
+                !herbivore.targetFlower.eatable
+            )
+        ) {
+            herbivore.targetFlower = null;
+            herbivore.flowerSearchTimer = 0;
+        }
+
+        if (
+            herbivore.targetPond &&
+            !ponds.includes(herbivore.targetPond)
+        ) {
+            herbivore.targetPond = null;
+            herbivore.pondSearchTimer = 0;
+        }
+
         herbivore.flowerSearchTimer -= deltaTime;
         herbivore.pondSearchTimer -= deltaTime;
+        herbivore.mateSearchTimer = Math.max(
+            0,
+            herbivore.mateSearchTimer - deltaTime
+        );
 
-        // ======================
-        // COMPARE NEEDS
-        // ======================
+        // Start with the highest need, then skip it if no valid action is possible.
+        const unavailable = {};
+        let priorities = getHerbivorePriorities(herbivore, unavailable);
 
-        const priorities = getHerbivorePriorities(herbivore);
+        while (true) {
+            if (priorities.prioritizeThirst) {
+                if (
+                    !herbivore.targetPond &&
+                    herbivore.pondSearchTimer <= 0
+                ) {
+                    herbivore.targetPond = findNearestPond(
+                        herbivore.x,
+                        herbivore.y,
+                        HERBIVORE_THIRST_RADIUS
+                    );
+
+                    herbivore.pondSearchTimer = 0.5;
+                }
+
+                const pondPoint = herbivore.targetPond
+                    ? getClosestPondPoint(
+                        herbivore.x,
+                        herbivore.y,
+                        herbivore.targetPond
+                    )
+                    : null;
+
+                if (!pondPoint) {
+                    unavailable.thirst = true;
+                    herbivore.targetPond = null;
+                    priorities = getHerbivorePriorities(herbivore, unavailable);
+                    continue;
+                }
+            }
+
+            if (priorities.prioritizeHunger) {
+                if (
+                    !herbivore.targetFlower &&
+                    herbivore.flowerSearchTimer <= 0
+                ) {
+                    let closestFlower = null;
+                    let closestDistance = HERBIVORE_HUNGER_RADIUS;
+
+                    for (const flower of flowers) {
+                        if (!flower.eatable) continue;
+
+                        const distance = Math.hypot(
+                            flower.x - herbivore.x,
+                            flower.y - herbivore.y
+                        );
+
+                        if (distance < closestDistance) {
+                            closestDistance = distance;
+                            closestFlower = flower;
+                        }
+                    }
+
+                    herbivore.targetFlower = closestFlower;
+                    herbivore.flowerSearchTimer = 0.5;
+                }
+
+                if (!herbivore.targetFlower) {
+                    unavailable.hunger = true;
+                    priorities = getHerbivorePriorities(herbivore, unavailable);
+                    continue;
+                }
+            }
+
+            if (
+                priorities.prioritizeReproduction &&
+                herbivore.mate === null
+            ) {
+                if (herbivore.mateSearchTimer <= 0) {
+                    findMate(herbivore);
+                    herbivore.mateSearchTimer = 0.5;
+                }
+
+                if (herbivore.mate === null) {
+                    unavailable.reproduction = true;
+                    priorities = getHerbivorePriorities(herbivore, unavailable);
+                    continue;
+                }
+            }
+
+            break;
+        }
 
         const prioritizeFlee = priorities.prioritizeFlee;
         const prioritizeSleep = priorities.prioritizeSleep;
