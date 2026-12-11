@@ -19,7 +19,7 @@ let selectedCreatureType = null;
 // CREATURE SELECTION
 // ======================
 
-function selectHerbivore(event) {
+function selectHerbivore(event) {\n    if (editorMode !== "off") return;
     let screenX;
     let screenY;
 
@@ -3389,6 +3389,124 @@ function updatePopulationChart(deltaTime) {
 }
 
 // ======================
+
+ // ======================
+ // SANDBOX EDITOR
+ // ======================
+ let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false;
+ const editorPanel=document.getElementById("editorPanel");
+ const immersiveButton=document.getElementById("toggleImmersiveMode");
+ const terrainButton=document.getElementById("toggleTerrainMode");
+ const editorAction=document.getElementById("editorAction");
+ const editorTarget=document.getElementById("editorTarget");
+ const terrainAction=document.getElementById("terrainAction");
+ const terrainBrush=document.getElementById("terrainBrush");
+ const terrainBrushValue=document.getElementById("terrainBrushValue");
+ const editorTitle=document.getElementById("editorTitle");
+ const editorHelp=document.getElementById("editorHelp");
+
+ function setEditorMode(mode){
+   editorMode=mode; editorDragging=null; editorPointerDown=false;
+   if(document.pointerLockElement) document.exitPointerLock();
+   editorPanel.classList.toggle("open",mode!=="off");
+   immersiveButton.classList.toggle("active",mode==="immersive");
+   terrainButton.classList.toggle("active",mode==="terrain");
+   document.body.classList.toggle("editor-active",mode!=="off");
+   if(mode==="off") return;
+   editorTitle.textContent=mode==="immersive"?"Immersive Mode":"Terrain Mode";
+   document.getElementById("editorActionLabel").style.display=mode==="immersive"?"block":"none";
+   document.getElementById("editorTargetLabel").style.display=mode==="immersive"?"block":"none";
+   document.getElementById("terrainActionLabel").style.display=mode==="terrain"?"block":"none";
+   document.getElementById("terrainBrushLabel").style.display=mode==="terrain"?"block":"none";
+   editorHelp.textContent=mode==="immersive"?"Place: click. Move: drag an object. Remove: click an object.":"Click or drag to sculpt the ground. Raise builds hills; Lower carves the land down.";
+ }
+ immersiveButton.addEventListener("click",()=>setEditorMode(editorMode==="immersive"?"off":"immersive"));
+ terrainButton.addEventListener("click",()=>setEditorMode(editorMode==="terrain"?"off":"terrain"));
+ document.getElementById("closeEditor").addEventListener("click",()=>setEditorMode("off"));
+ editorAction.addEventListener("change",()=>editorDragging=null);
+ editorTarget.addEventListener("change",()=>editorDragging=null);
+ terrainBrush.addEventListener("input",()=>{terrainBrushSize=Number(terrainBrush.value);terrainBrushValue.textContent=terrainBrushSize;});
+
+ function getEditorWorldPosition(event){
+   const rect=canvas.getBoundingClientRect();
+   const sx=(event.clientX-rect.left)*(canvas.width/rect.width);
+   const sy=(event.clientY-rect.top)*(canvas.height/rect.height);
+   return {x:Math.max(0,Math.min(WORLD_WIDTH,sx/ZOOM-cameraX)),y:Math.max(0,Math.min(WORLD_HEIGHT,sy/ZOOM-cameraY))};
+ }
+ function findEditorObject(x,y){
+   const items=editorTarget.value==="flower"?flowers:editorTarget.value==="herbivore"?herbivores:carnivores;
+   let closest=null, best=Infinity;
+   for(const item of items){
+     const d=Math.hypot(item.x-x,item.y-y), radius=editorTarget.value==="flower"?22:item.size+12;
+     if(d<=radius&&d<best){closest=item;best=d;}
+   }
+   return closest;
+ }
+ function updateFlowerTerrainData(flower){
+   const gx=Math.min(elevationColumns-1,Math.floor(flower.x/WORLD_WIDTH*(elevationColumns-1)));
+   const gy=Math.min(elevationRows-1,Math.floor(flower.y/WORLD_HEIGHT*(elevationRows-1)));
+   flower.elevation=elevationMap[gy][gx]; flower.type=flower.elevation>=.75?"blue":"pink";
+ }
+ function placeEditorObject(p){
+   if(editorTarget.value==="flower"){if(!isInWater(p.x,p.y))flowers.push(createFlower(p.x,p.y));}
+   else if(editorTarget.value==="herbivore")herbivores.push(createHerbivore(p.x,p.y));
+   else carnivores.push(createCarnivore(p.x,p.y));
+ }
+ function removeEditorObject(item){
+   if(!item)return;
+   if(editorTarget.value==="flower"){const i=flowers.indexOf(item);if(i!==-1)flowers.splice(i,1);return;}
+   const list=editorTarget.value==="herbivore"?herbivores:carnivores, i=list.indexOf(item);
+   if(i!==-1)list.splice(i,1);
+   if(item.mate&&item.mate.mate===item)item.mate.mate=null;
+   item.mate=null;
+   if(selectedHerbivore===item){selectedHerbivore=null;selectedCreatureType=null;herbivoreSidebar.classList.remove("open");}
+ }
+ function moveEditorObject(item,p){
+   item.x=p.x;item.y=p.y;
+   if(editorTarget.value==="flower")updateFlowerTerrainData(item);
+   else if(editorTarget.value==="herbivore"){item.targetFlower=null;item.targetPond=null;item.mate=null;}
+   else{item.target=null;item.targetPond=null;item.mate=null;}
+ }
+ function sculptTerrain(p){
+   const sx=WORLD_WIDTH/(elevationColumns-1),sy=WORLD_HEIGHT/(elevationRows-1);
+   const cx=p.x/sx,cy=p.y/sy,rx=terrainBrushSize/sx,ry=terrainBrushSize/sy;
+   const minX=Math.max(0,Math.floor(cx-rx)),maxX=Math.min(elevationColumns-1,Math.ceil(cx+rx));
+   const minY=Math.max(0,Math.floor(cy-ry)),maxY=Math.min(elevationRows-1,Math.ceil(cy+ry));
+   const amount=terrainAction.value==="raise"?.045:-.045;
+   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+     const d=Math.hypot((x-cx)/rx,(y-cy)/ry);if(d>1)continue;
+     const falloff=(1-d)*(1-d);
+     elevationMap[y][x]=Math.max(0,Math.min(1,elevationMap[y][x]+amount*falloff));
+   }
+   terrainNeedsRefresh=true;
+ }
+ function finishTerrainStroke(){
+   if(!terrainNeedsRefresh)return;
+   generateTerrainImage();chunkCache.clear();
+   for(const flower of flowers)updateFlowerTerrainData(flower);
+   terrainNeedsRefresh=false;
+ }
+ canvas.addEventListener("pointerdown",event=>{
+   if(editorMode==="off"||!simulationStarted)return;
+   event.preventDefault();editorPointerDown=true;canvas.setPointerCapture(event.pointerId);
+   const p=getEditorWorldPosition(event);
+   if(editorMode==="terrain"){sculptTerrain(p);return;}
+   if(editorAction.value==="place"){placeEditorObject(p);return;}
+   const item=findEditorObject(p.x,p.y);if(!item)return;
+   if(editorAction.value==="remove")removeEditorObject(item);else editorDragging=item;
+ });
+ canvas.addEventListener("pointermove",event=>{
+   if(editorMode==="off"||!editorPointerDown)return;
+   const p=getEditorWorldPosition(event);
+   if(editorMode==="terrain")sculptTerrain(p);
+   else if(editorAction.value==="move"&&editorDragging)moveEditorObject(editorDragging,p);
+ });
+ function endEditorPointer(){editorPointerDown=false;editorDragging=null;finishTerrainStroke();}
+ canvas.addEventListener("pointerup",endEditorPointer);
+ canvas.addEventListener("pointercancel",endEditorPointer);
+ window.addEventListener("blur",endEditorPointer);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&editorMode!=="off")setEditorMode("off");});
+
 // START SIMULATOR
 // ======================
 
