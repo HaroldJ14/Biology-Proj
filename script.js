@@ -19,7 +19,8 @@ let selectedCreatureType = null;
 // CREATURE SELECTION
 // ======================
 
-function selectHerbivore(event) {\n    if (editorMode !== "off") return;
+function selectHerbivore(event) {
+    if (editorMode !== "off") return;
     let screenX;
     let screenY;
 
