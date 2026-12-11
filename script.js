@@ -205,6 +205,59 @@ function updateHerbivoreSidebar() {
 const WORLD_WIDTH = 40000;
 const WORLD_HEIGHT = 22500;
 
+// ======================
+// GENETIC VARIATION
+// ======================
+
+let geneticVariationMode = false;
+const MAX_COLOR_DIFFERENCE = 105;
+
+function createWhiteGeneticColor() {
+    return { h: Math.random() * 360, s: 0, l: 100 };
+}
+
+function mutateGeneticColor(parentA, parentB = null) {
+    if (!parentA) return createWhiteGeneticColor();
+    let baseHue = parentA.h;
+    if (parentB) {
+        const a = parentA.h * Math.PI / 180;
+        const b = parentB.h * Math.PI / 180;
+        const x = Math.cos(a) + Math.cos(b);
+        const y = Math.sin(a) + Math.sin(b);
+        baseHue = Math.hypot(x,y) < 0.001
+            ? Math.random() * 360
+            : (Math.atan2(y,x) * 180 / Math.PI + 360) % 360;
+    }
+    const hue = (baseHue + (Math.random() - 0.5) * 28 + 360) % 360;
+    const parentSaturation = parentB ? (parentA.s + parentB.s) / 2 : parentA.s;
+    const increase = parentSaturation === 0 ? 8 + Math.random() * 8 : 2 + Math.random() * 6;
+    const lightness = parentB ? (parentA.l + parentB.l) / 2 : parentA.l;
+    return {
+        h: hue,
+        s: Math.min(90, parentSaturation + increase),
+        l: Math.max(86, Math.min(100, lightness + (Math.random() - 0.5) * 4))
+    };
+}
+
+function colorToCSS(color) {
+    return `hsl(${color.h} ${color.s}% ${color.l}%)`;
+}
+
+function getColorHueDistance(a, b) {
+    if (!a || !b) return 0;
+    const difference = Math.abs(a.h - b.h) % 360;
+    return Math.min(difference, 360 - difference);
+}
+
+function setGeneticVariationMode(enabled) {
+    geneticVariationMode = enabled;
+    if (!enabled) return;
+    for (const creature of herbivores) creature.color = createWhiteGeneticColor();
+    for (const creature of carnivores) creature.color = createWhiteGeneticColor();
+    for (const flower of flowers) flower.color = createWhiteGeneticColor();
+    for (const seed of seeds) seed.color = createWhiteGeneticColor();
+}
+
 const CHUNK_SIZE = 1000;
 const MAX_CACHED_CHUNKS = 24;
 
@@ -376,9 +429,20 @@ let simulationStarted = false;
 
 const mainMenu = document.getElementById("mainMenu");
 const startSimulationButton = document.getElementById("startSimulation");
+const openSettingsButton = document.getElementById("openSettings");
+const closeSettingsButton = document.getElementById("closeSettings");
+const settingsPanel = document.getElementById("settingsPanel");
+const geneticVariationToggle = document.getElementById("geneticVariationToggle");
+
+openSettingsButton.addEventListener("click", () => settingsPanel.classList.add("open"));
+closeSettingsButton.addEventListener("click", () => settingsPanel.classList.remove("open"));
+geneticVariationToggle.addEventListener("change", () => {
+    setGeneticVariationMode(geneticVariationToggle.checked);
+});
 
 startSimulationButton.addEventListener("click", () => {
     simulationStarted = true;
+    settingsPanel.classList.remove("open");
     mainMenu.style.display = "none";
 });
 
@@ -1150,28 +1214,22 @@ function drawChunks() {
 // DRAW FLOWER
 // ======================
 
-function drawFlower(x, y, elevation, phase, type) {
+function drawFlower(x, y, elevation, phase, type, color = null) {
     const size = 1;
+    let red, green, blue;
 
-    let red;
-    let green;
-    let blue;
-
-    if (phase === "born" || phase === "overripe") {
-        red = 130;
-        green = 130;
-        blue = 130;
-    } else if (type === "blue") {
-        red = 50;
-        green = 100;
-        blue = 255;
+    if (geneticVariationMode && color) {
+        ctx.fillStyle = colorToCSS(color);
     } else {
-        red = 255;
-        green = 100;
-        blue = 180;
+        if (phase === "born" || phase === "overripe") {
+            red = 130; green = 130; blue = 130;
+        } else if (type === "blue") {
+            red = 50; green = 100; blue = 255;
+        } else {
+            red = 255; green = 100; blue = 180;
+        }
+        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     }
-
-    ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
 
     for (let i = 0; i < 5; i++) {
         const angle = (Math.PI * 2 / 5) * i;
@@ -1195,7 +1253,7 @@ function drawFlower(x, y, elevation, phase, type) {
 // GENERATE FLOWERS
 // ======================
 
-function createFlower(x, y) {
+function createFlower(x, y, inheritedColor = null) {
     const gridX = Math.min(
         elevationColumns - 1,
         Math.floor(
@@ -1215,6 +1273,7 @@ function createFlower(x, y) {
         y: y,
         elevation: elevationMap[gridY][gridX],
         type: elevationMap[gridY][gridX] >= 0.75 ? "blue" : "pink",
+        color: inheritedColor ? mutateGeneticColor(inheritedColor) : createWhiteGeneticColor(),
 
         phase: "born",
         age: 0,
@@ -1267,7 +1326,8 @@ function releaseSeeds(flower) {
         seeds.push({
             x: seedX,
             y: seedY,
-            age: 0
+            age: 0,
+            color: flower.color ? { ...flower.color } : createWhiteGeneticColor()
         });
     }
 }
@@ -1416,7 +1476,7 @@ function updateSeeds(deltaTime) {
         seed.age += deltaTime;
 
         if (seed.age >= SEED_GERMINATION_DURATION) {
-            flowers.push(createFlower(seed.x, seed.y));
+            flowers.push(createFlower(seed.x, seed.y, seed.color));
 
             seeds.splice(i, 1);
         }
@@ -1449,7 +1509,8 @@ function drawFlowers() {
             flower.y,
             flower.elevation,
             flower.phase,
-            flower.type
+            flower.type,
+            flower.color
         );
     }
 }
@@ -1501,7 +1562,8 @@ function createCarnivore(
     generation = 1,
     isBaby = false,
     inheritedSize = null,
-    inheritedSpeed = null
+    inheritedSpeed = null,
+    inheritedColor = null
 ) {
     if (inheritedSize === null) {
         inheritedSize = Math.round(
@@ -1520,6 +1582,7 @@ function createCarnivore(
     return {
         x: x,
         y: y,
+        color: inheritedColor || createWhiteGeneticColor(),
 
         size: inheritedSize,
         speed: inheritedSpeed,
@@ -1710,7 +1773,8 @@ function reproduceCarnivores(parentA, parentB) {
             generation,
             true,
             babySize,
-            babySpeed
+            babySpeed,
+            mutateGeneticColor(parentA.color, parentB.color)
         );
 
         carnivores.push(baby);
@@ -1912,7 +1976,7 @@ function updateCarnivores(deltaTime) {
             carnivore.preySearchTimer <= 0
         ) {
             let closestPrey = null;
-            let closestPreyDistance = CARNIVORE_HUNGER_RADIUS;
+            let closestPreyScore = Infinity;
 
             const nearbyPrey = getNearbySpatialItems(
                 herbivoreSpatialGrid,
@@ -1928,9 +1992,16 @@ function updateCarnivores(deltaTime) {
                     candidate.x - carnivore.x,
                     candidate.y - carnivore.y
                 );
+                if (distance >= CARNIVORE_HUNGER_RADIUS) continue;
 
-                if (distance < closestPreyDistance) {
-                    closestPreyDistance = distance;
+                const colorDifference = geneticVariationMode
+                    ? getColorHueDistance(carnivore.color, candidate.color)
+                    : 0;
+                if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
+
+                const score = distance + colorDifference * 2;
+                if (score < closestPreyScore) {
+                    closestPreyScore = score;
                     closestPrey = candidate;
                 }
             }
@@ -2084,11 +2155,13 @@ function drawCarnivores() {
             continue;
         }
 
-        ctx.fillStyle = carnivore.sleeping
-            ? "#663333"
-            : carnivore.sex === "female"
-                ? "#FF9F43"
-                : CARNIVORE_COLOR;
+        ctx.fillStyle = geneticVariationMode
+            ? colorToCSS(carnivore.color)
+            : carnivore.sleeping
+                ? "#663333"
+                : carnivore.sex === "female"
+                    ? "#FF9F43"
+                    : CARNIVORE_COLOR;
 
         ctx.beginPath();
 
@@ -2244,7 +2317,8 @@ function createHerbivore(
     generation = 1,
     isBaby = false,
     inheritedSize = null,
-    inheritedSpeed = null
+    inheritedSpeed = null,
+    inheritedColor = null
 ) {
 
     if (inheritedSize === null) {
@@ -2258,6 +2332,7 @@ function createHerbivore(
     return {
         x: x,
         y: y,
+        color: inheritedColor || createWhiteGeneticColor(),
 
           size: inheritedSize,
          speed: inheritedSpeed,
@@ -2356,7 +2431,8 @@ function reproduceHerbivores(parentA, parentB) {
             generation,
             true,
             babySize,
-            babySpeed
+            babySpeed,
+            mutateGeneticColor(parentA.color, parentB.color)
         );
 
         herbivores.push(baby);
@@ -2426,11 +2502,13 @@ function drawHerbivores() {
             continue;
         }
 
-        ctx.fillStyle = herbivore.sleeping
-            ? "#555577"
-            : herbivore.sex === "male"
-                ? "#9B59B6"
-                : "#D2A4E8";
+        ctx.fillStyle = geneticVariationMode
+            ? colorToCSS(herbivore.color)
+            : herbivore.sleeping
+                ? "#555577"
+                : herbivore.sex === "male"
+                    ? "#9B59B6"
+                    : "#D2A4E8";
 
         ctx.beginPath();
         ctx.arc(
@@ -2756,7 +2834,7 @@ function updateHerbivores(deltaTime) {
                 herbivore.flowerSearchTimer <= 0
             ) {
                 let closestFlower = null;
-                let closestDistance = HERBIVORE_HUNGER_RADIUS;
+                let closestScore = Infinity;
 
                 const nearbyFlowers = getNearbySpatialItems(
                     flowerSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_HUNGER_RADIUS
@@ -2768,9 +2846,16 @@ function updateHerbivores(deltaTime) {
                     const dx = flower.x - herbivore.x;
                     const dy = flower.y - herbivore.y;
                     const distance = Math.hypot(dx, dy);
+                    if (distance >= HERBIVORE_HUNGER_RADIUS) continue;
 
-                    if (distance < closestDistance) {
-                        closestDistance = distance;
+                    const colorDifference = geneticVariationMode
+                        ? getColorHueDistance(herbivore.color, flower.color)
+                        : 0;
+                    if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
+
+                    const score = distance + colorDifference * 2;
+                    if (score < closestScore) {
+                        closestScore = score;
                         closestFlower = flower;
                     }
                 }
