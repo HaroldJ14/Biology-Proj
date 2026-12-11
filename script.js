@@ -13,9 +13,10 @@ const closeHerbivoreSidebar =
     document.getElementById("closeHerbivoreSidebar");
 
 let selectedHerbivore = null;
+let selectedCreatureType = null;
 
 // ======================
-// HERBIVORE SELECTION
+// CREATURE SELECTION
 // ======================
 
 function selectHerbivore(event) {
@@ -42,31 +43,46 @@ function selectHerbivore(event) {
     const worldX = screenX / ZOOM - cameraX;
     const worldY = screenY / ZOOM - cameraY;
 
-    let closestHerbivore = null;
+    let closestCreature = null;
+    let closestType = null;
     let closestDistance = Infinity;
 
-    for (let i = herbivores.length - 1; i >= 0; i--) {
-        const herbivore = herbivores[i];
-
-        const dx = herbivore.x - worldX;
-        const dy = herbivore.y - worldY;
-
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        const clickRadius = herbivore.size + 10 / ZOOM;
+    for (const creature of herbivores) {
+        const distance = Math.hypot(
+            creature.x - worldX,
+            creature.y - worldY
+        );
 
         if (
-            distance < clickRadius &&
+            distance < creature.size + 10 / ZOOM &&
             distance < closestDistance
         ) {
-            closestHerbivore = herbivore;
+            closestCreature = creature;
+            closestType = "herbivore";
             closestDistance = distance;
         }
     }
 
-    if (!closestHerbivore) return;
+    for (const creature of carnivores) {
+        const distance = Math.hypot(
+            creature.x - worldX,
+            creature.y - worldY
+        );
 
-    selectedHerbivore = closestHerbivore;
+        if (
+            distance < creature.size + 10 / ZOOM &&
+            distance < closestDistance
+        ) {
+            closestCreature = creature;
+            closestType = "carnivore";
+            closestDistance = distance;
+        }
+    }
+
+    if (!closestCreature) return;
+
+    selectedHerbivore = closestCreature;
+    selectedCreatureType = closestType;
 
     herbivoreSidebar.classList.add("open");
 
@@ -78,6 +94,7 @@ canvas.addEventListener("click", selectHerbivore);
 closeHerbivoreSidebar.addEventListener("click", () => {
     herbivoreSidebar.classList.remove("open");
     selectedHerbivore = null;
+    selectedCreatureType = null;
 });
 
 // ======================
@@ -87,61 +104,74 @@ closeHerbivoreSidebar.addEventListener("click", () => {
 function updateHerbivoreSidebar() {
     if (!selectedHerbivore) return;
 
-    const herbivore = selectedHerbivore;
+    const creature = selectedHerbivore;
+    const isCarnivore = selectedCreatureType === "carnivore";
+
+    // Close the sidebar if the selected creature has died.
+    const stillExists = isCarnivore
+        ? carnivores.includes(creature)
+        : herbivores.includes(creature);
+
+    if (!stillExists) {
+        selectedHerbivore = null;
+        selectedCreatureType = null;
+        herbivoreSidebar.classList.remove("open");
+        return;
+    }
 
     document.getElementById("herbivoreName").textContent =
-        herbivore.name;
+        isCarnivore ? "Carnivore" : creature.name;
 
     document.getElementById("herbivoreSex").textContent =
-        herbivore.sex;
+        isCarnivore ? "Predator" : creature.sex;
 
     document.getElementById("herbivoreX").textContent =
-        Math.round(herbivore.x);
+        Math.round(creature.x);
 
     document.getElementById("herbivoreY").textContent =
-        Math.round(herbivore.y);
+        Math.round(creature.y);
 
     document.getElementById("herbivoreSize").textContent =
-        herbivore.size;
+        creature.size;
 
     document.getElementById("herbivoreSpeed").textContent =
-        herbivore.speed;
+        creature.speed;
 
     document.getElementById("herbivoreGeneration").textContent =
-        herbivore.physical.generation;
+        isCarnivore ? "N/A" : creature.physical.generation;
 
     document.getElementById("herbivoreChildren").textContent =
-        herbivore.physical.children;
+        isCarnivore ? "N/A" : creature.physical.children;
 
     const caretakingRow =
         document.getElementById("caretakingRow");
 
-    if (herbivore.needs.caretaking !== undefined) {
+    if (!isCarnivore && creature.needs.caretaking !== undefined) {
         caretakingRow.style.display = "block";
 
         document.getElementById("herbivoreCaretaking").textContent =
-            herbivore.needs.caretaking.toFixed(1);
+            creature.needs.caretaking.toFixed(1);
     } else {
         caretakingRow.style.display = "none";
     }
 
     document.getElementById("herbivoreHunger").textContent =
-        herbivore.needs.hungry.toFixed(1);
+        (isCarnivore ? creature.hunger : creature.needs.hungry).toFixed(1);
 
     document.getElementById("herbivoreThirst").textContent =
-        herbivore.needs.thirsty.toFixed(1);
+        (isCarnivore ? creature.thirst : creature.needs.thirsty).toFixed(1);
 
     document.getElementById("herbivoreReproduce").textContent =
-        herbivore.needs.reproduce.toFixed(1);
+        isCarnivore ? "N/A" : creature.needs.reproduce.toFixed(1);
 
     document.getElementById("herbivoreSleep").textContent =
-        herbivore.needs.sleep.toFixed(1);
+        isCarnivore ? "N/A" : creature.needs.sleep.toFixed(1);
 
     document.getElementById("herbivoreFear").textContent =
-        herbivore.needs.fleePredators.toFixed(1);
+        isCarnivore ? "N/A" : creature.needs.fleePredators.toFixed(1);
 
     document.getElementById("herbivoreMate").textContent =
-        herbivore.mate ? herbivore.mate.name : "None";
+        isCarnivore ? "N/A" : (creature.mate ? creature.mate.name : "None");
 }
 
 // ======================
