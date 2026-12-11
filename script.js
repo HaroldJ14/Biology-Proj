@@ -3395,8 +3395,15 @@ function updatePopulationChart(deltaTime) {
  // SANDBOX EDITOR
  // ======================
  let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, lastWaterPaint=null;
+ let immersiveModeEnabled=true;
  const editorPanel=document.getElementById("editorPanel");
  const immersiveButton=document.getElementById("toggleImmersiveMode");
+ const immersiveModeToggle=document.getElementById("immersiveModeToggle");
+ immersiveModeToggle.addEventListener("change",()=>{
+   immersiveModeEnabled=immersiveModeToggle.checked;
+   immersiveButton.style.display=immersiveModeEnabled?"":"none";
+   if(!immersiveModeEnabled&&editorMode==="immersive")setEditorMode("off");
+ });
  const terrainButton=document.getElementById("toggleTerrainMode");
  const waterButton=document.getElementById("toggleWaterMode");
  const waterAction=document.getElementById("waterAction");
@@ -3413,6 +3420,7 @@ function updatePopulationChart(deltaTime) {
  const editorHelp=document.getElementById("editorHelp");
 
  function setEditorMode(mode){
+   if(mode==="immersive"&&!immersiveModeEnabled)return;
    editorMode=mode; editorDragging=null; editorPointerDown=false;
    if(document.pointerLockElement) document.exitPointerLock();
    editorPanel.classList.toggle("open",mode!=="off");
