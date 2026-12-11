@@ -1708,8 +1708,6 @@ function reproduceCarnivores(parentA, parentB) {
         parentB.physical.children.push(baby.name);
     }
 
-    parentA.physical.children += babyCount;
-    parentB.physical.children += babyCount;
 
     parentA.reproduce = 0;
     parentB.reproduce = 0;
@@ -2242,7 +2240,7 @@ function createHerbivore(
 
         physical: {
             generation: generation,
-            children: 0,
+            children: [],
             age: isBaby ? 0 : HERBIVORE_MATURITY_AGE
         },
 
