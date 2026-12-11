@@ -3564,16 +3564,16 @@ function updatePopulationChart(deltaTime) {
      if(!inside&&edge>falloffDistance)continue;
      const progress=inside?0:edge/falloffDistance;
      const multiplier=minMultiplier+(1-minMultiplier)*progress;
-     elevationMap[y][x]*=multiplier;
+     elevationMap[y][x]=Math.min(elevationMap[y][x],multiplier);
    }
  }
  function createEditorPond(x,y){
-   const radius=waterBrushSize;
+   const radius=waterBrushSize/2;
    const points=[];
-   const sides=12;
+   const sides=16;
    for(let i=0;i<sides;i++){
-     const angle=(Math.PI*2/sides)*i+(Math.random()-.5)*.22;
-     const r=radius*(.72+Math.random()*.28);
+     const angle=(Math.PI*2/sides)*i+(Math.random()-.5)*.12;
+     const r=radius*(.88+Math.random()*.12);
      points.push({x:Math.max(0,Math.min(WORLD_WIDTH,x+Math.cos(angle)*r)),y:Math.max(0,Math.min(WORLD_HEIGHT,y+Math.sin(angle)*r))});
    }
    const pond={x,y,radius,points,depth:waterDepth};
@@ -3581,29 +3581,39 @@ function updatePopulationChart(deltaTime) {
    lowerTerrainForNewPond(pond);
    terrainNeedsRefresh=true;
    pondSpatialGrid=buildSpatialGrid(ponds);
-   lastWaterPaint={x,y};
  }
  function removeEditorPond(x,y){
-   let found=-1,best=Infinity;
-   for(let i=0;i<ponds.length;i++){
+   let removed=false;
+   const eraseRadius=waterBrushSize/2;
+   for(let i=ponds.length-1;i>=0;i--){
      const pond=ponds[i];
-     const distance=isPointInsidePolygon(x,y,pond.points)?0:Math.hypot(pond.x-x,pond.y-y);
-     const limit=pond.radius+waterBrushSize*.35;
-     if(distance<=limit&&distance<best){best=distance;found=i;}
+     if(isPointInsidePolygon(x,y,pond.points)||Math.hypot(pond.x-x,pond.y-y)<=eraseRadius){
+       ponds.splice(i,1);
+       removed=true;
+     }
    }
-   if(found!==-1){ponds.splice(found,1);pondSpatialGrid=buildSpatialGrid(ponds);}
-   lastWaterPaint={x,y};
+   if(removed)pondSpatialGrid=buildSpatialGrid(ponds);
  }
  function applyWaterTool(position){
-   if(waterAction.value==="add"){
-     const spacing=waterBrushSize*.8;
-     if(lastWaterPaint&&Math.hypot(position.x-lastWaterPaint.x,position.y-lastWaterPaint.y)<spacing)return;
-     createEditorPond(position.x,position.y);
-   }else{
-     const spacing=waterBrushSize*.35;
-     if(lastWaterPaint&&Math.hypot(position.x-lastWaterPaint.x,position.y-lastWaterPaint.y)<spacing)return;
-     removeEditorPond(position.x,position.y);
+   const spacing=waterBrushSize*0.2;
+   if(!lastWaterPaint){
+     if(waterAction.value==="add")createEditorPond(position.x,position.y);
+     else removeEditorPond(position.x,position.y);
+     lastWaterPaint={x:position.x,y:position.y};
+     return;
    }
+   const dx=position.x-lastWaterPaint.x;
+   const dy=position.y-lastWaterPaint.y;
+   const distance=Math.hypot(dx,dy);
+   if(distance<spacing)return;
+   const steps=Math.ceil(distance/spacing);
+   for(let i=1;i<=steps;i++){
+     const x=lastWaterPaint.x+dx*(i/steps);
+     const y=lastWaterPaint.y+dy*(i/steps);
+     if(waterAction.value==="add")createEditorPond(x,y);
+     else removeEditorPond(x,y);
+   }
+   lastWaterPaint={x:position.x,y:position.y};
  }
 
  function sculptTerrain(p){
