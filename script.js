@@ -1281,8 +1281,8 @@ function createHerbivore(
     y,
     generation = 1,
     isBaby = false,
-    inheritedSize = HERBIVORE_SIZE,
-    inheritedSpeed = HERBIVORE_SPEED
+    inheritedSize = Math.round((Math.random() * (25 - 10) + 10) * 100) / 100,
+    inheritedSpeed = Math.round((Math.random() * (95 - 30) + 30) * 100) / 100
 ) {
     return {
         x: x,
@@ -2111,9 +2111,18 @@ function createHerbivore(
     y,
     generation = 1,
     isBaby = false,
-    inheritedSize = HERBIVORE_SIZE,
-    inheritedSpeed = HERBIVORE_SPEED
+    inheritedSize = null,
+    inheritedSpeed = null
 ) {
+
+    if (inheritedSize === null) {
+    inheritedSize = Math.round((Math.random() * 15 + 10) * 100) / 100;
+    }
+    
+    if (inheritedSpeed === null) {
+        inheritedSpeed = Math.round((Math.random() * 65 + 30) * 100) / 100;
+    }
+    
     return {
         x: x,
         y: y,
