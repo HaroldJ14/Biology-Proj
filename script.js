@@ -172,6 +172,9 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreFear").textContent =
         isCarnivore ? "N/A" : creature.needs.fleePredators.toFixed(1);
 
+    document.getElementById("creatureChase").textContent =
+        isCarnivore ? creature.chase.toFixed(1) : "N/A";
+
     document.getElementById("herbivoreMate").textContent =
         creature.mate
             ? (isCarnivore ? creature.mate.sex : creature.mate.name)
@@ -1387,7 +1390,8 @@ function createCarnivore(
         pondSearchTimer: 0,
 
         hunger: Math.random() * 30,
-        thirst: Math.random() * 30
+        thirst: Math.random() * 30,
+        chase: 0
     };
 }
 
@@ -1684,6 +1688,17 @@ function updateCarnivores(deltaTime) {
             }
         }
 
+        // Build chase while actively pursuing prey; let it fade otherwise.
+        if (prioritizeHunger && carnivore.target !== null) {
+            carnivore.chase = Math.min(100, carnivore.chase + 25 * deltaTime);
+        } else {
+            carnivore.chase = Math.max(0, carnivore.chase - 15 * deltaTime);
+        }
+
+        // Higher chase increases speed, up to twice the base speed.
+        const movementSpeed =
+            carnivore.speed * (1 + carnivore.chase / 100);
+
         // Move toward the current target, otherwise wander.
         if (targetX !== null && targetY !== null) {
             const dx = targetX - carnivore.x;
@@ -1692,7 +1707,7 @@ function updateCarnivores(deltaTime) {
 
             if (distance > 0) {
                 carnivore.direction = Math.atan2(dy, dx);
-                const movement = Math.min(carnivore.speed * deltaTime, distance);
+                const movement = Math.min(movementSpeed * deltaTime, distance);
                 carnivore.x += Math.cos(carnivore.direction) * movement;
                 carnivore.y += Math.sin(carnivore.direction) * movement;
             }
@@ -1707,9 +1722,9 @@ function updateCarnivores(deltaTime) {
             }
 
             carnivore.x +=
-                Math.cos(carnivore.direction) * carnivore.speed * deltaTime;
+                Math.cos(carnivore.direction) * movementSpeed * deltaTime;
             carnivore.y +=
-                Math.sin(carnivore.direction) * carnivore.speed * deltaTime;
+                Math.sin(carnivore.direction) * movementSpeed * deltaTime;
         }
 
         // Keep carnivores inside the world.
