@@ -72,12 +72,22 @@
               <label class="settingOption">
                   <input type="checkbox" id="geneticVariationToggle">
                   <span><strong>Genetic Variation Mode</strong>
-                  <small>Offspring inherit colors with small mutations. Animals prefer food with similar colors.</small></span>
+                  <small id="geneticVariationHelp">Offspring inherit colors with small mutations. Animals prefer food with similar colors. This can only be changed before starting.</small></span>
               </label>
               <label class="settingOption">
                   <input type="checkbox" id="immersiveModeToggle" checked>
                   <span><strong>Immersive Mode</strong>
                   <small>Allow editing flowers, herbivores, and carnivores in the world editor.</small></span>
+              </label>
+              <label class="settingOption">
+                  <input type="checkbox" id="terrainModeToggle" checked>
+                  <span><strong>Terrain Mode</strong>
+                  <small>Allow raising and lowering the terrain.</small></span>
+              </label>
+              <label class="settingOption">
+                  <input type="checkbox" id="waterModeToggle" checked>
+                  <span><strong>Water Mode</strong>
+                  <small>Allow adding and removing ponds.</small></span>
               </label>
               <button id="closeSettings">Back</button>
           </div>
@@ -149,7 +159,7 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="script.js?v=20261211-immersive-pause-fix-3"></script>
+      <script src="script.js?v=20261211-settings-modes-lock-4"></script>
     </div>
 </div>
 
