@@ -1671,11 +1671,13 @@ function updateHerbivores(deltaTime) {
             );
         }
 
-        herbivore.needs.hungry = Math.min(
-            100,
-            herbivore.needs.hungry +
-                HERBIVORE_HUNGER_RATE * needRate * deltaTime
-        );
+        if (!herbivore.sleeping) {
+            herbivore.needs.hungry = Math.min(
+                100,
+                herbivore.needs.hungry +
+                    HERBIVORE_HUNGER_RATE * needRate * deltaTime
+            );
+        }
 
         herbivore.needs.thirsty = Math.min(
             100,
