@@ -405,8 +405,8 @@ function clampCamera() {
     cameraY = Math.max(minCameraY, Math.min(0, cameraY));
 }
 
-// Keep the selected creature centered in the camera.
-function followSelectedCreature() {
+// Smoothly move the camera toward the selected creature.
+function followSelectedCreature(deltaTime) {
     if (!selectedHerbivore) return;
 
     const stillExists = selectedCreatureType === "carnivore"
@@ -420,8 +420,17 @@ function followSelectedCreature() {
         return;
     }
 
-    cameraX = canvas.width / (2 * ZOOM) - selectedHerbivore.x;
-    cameraY = canvas.height / (2 * ZOOM) - selectedHerbivore.y;
+    const targetCameraX =
+        canvas.width / (2 * ZOOM) - selectedHerbivore.x;
+
+    const targetCameraY =
+        canvas.height / (2 * ZOOM) - selectedHerbivore.y;
+
+    // Exponential smoothing keeps camera movement consistent at different frame rates.
+    const smoothing = 1 - Math.exp(-5 * deltaTime);
+
+    cameraX += (targetCameraX - cameraX) * smoothing;
+    cameraY += (targetCameraY - cameraY) * smoothing;
 
     clampCamera();
 }
@@ -3209,7 +3218,7 @@ function animate(time) {
         updateHerbivores(deltaTime);
         updateCarnivores(deltaTime);
         updateHerbivoreSidebar();
-        followSelectedCreature();
+        followSelectedCreature(deltaTime);
 
         drawWorld(time);
 
