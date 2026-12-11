@@ -485,6 +485,43 @@ let herbivores = [];
 let carnivores = [];
 
 // ======================
+// SPATIAL PARTITIONING
+// ======================
+
+const SPATIAL_CELL_SIZE = 1000;
+let pondSpatialGrid = new Map();
+let flowerSpatialGrid = new Map();
+let herbivoreSpatialGrid = new Map();
+let carnivoreSpatialGrid = new Map();
+
+function buildSpatialGrid(items) {
+    const grid = new Map();
+    for (const item of items) {
+        const key = `${Math.floor(item.x / SPATIAL_CELL_SIZE)},${Math.floor(item.y / SPATIAL_CELL_SIZE)}`;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(item);
+    }
+    return grid;
+}
+
+function getNearbySpatialItems(grid, x, y, radius) {
+    const nearby = [];
+    const minX = Math.floor((x - radius) / SPATIAL_CELL_SIZE);
+    const maxX = Math.floor((x + radius) / SPATIAL_CELL_SIZE);
+    const minY = Math.floor((y - radius) / SPATIAL_CELL_SIZE);
+    const maxY = Math.floor((y + radius) / SPATIAL_CELL_SIZE);
+    for (let cy = minY; cy <= maxY; cy++) {
+        for (let cx = minX; cx <= maxX; cx++) {
+            const cell = grid.get(`${cx},${cy}`);
+            if (cell) {
+                for (const item of cell) nearby.push(item);
+            }
+        }
+    }
+    return nearby;
+}
+
+// ======================
 // GENERATE PONDS
 // ======================
 
@@ -548,6 +585,8 @@ function generatePonds() {
             break;
         }
     }
+
+    pondSpatialGrid = buildSpatialGrid(ponds);
 }
 
 // ======================
@@ -705,7 +744,11 @@ function findNearestPond(x, y, radius) {
     let closestPond = null;
     let closestDistance = radius;
 
-    for (const pond of ponds) {
+    const nearbyPonds = getNearbySpatialItems(
+        pondSpatialGrid, x, y, radius + 300
+    );
+
+    for (const pond of nearbyPonds) {
         const point = getClosestPondPoint(x, y, pond);
 
         if (point && point.distance < closestDistance) {
@@ -1422,7 +1465,12 @@ function findCarnivoreMate(carnivore) {
     let closestMate = null;
     let closestDistance = CARNIVORE_MATE_RADIUS;
 
-    for (const candidate of carnivores) {
+    const nearbyCarnivores = getNearbySpatialItems(
+        carnivoreSpatialGrid, carnivore.x, carnivore.y, CARNIVORE_MATE_RADIUS
+    );
+
+    for (const candidate of nearbyCarnivores) {
+        if (!carnivores.includes(candidate)) continue;
         if (candidate === carnivore) continue;
         if (candidate.sex === carnivore.sex) continue;
         if (candidate.mate !== null || carnivore.mate !== null) continue;
@@ -1552,6 +1600,9 @@ function reproduceCarnivores(parentA, parentB) {
 // ======================
 
 function updateCarnivores(deltaTime) {
+    herbivoreSpatialGrid = buildSpatialGrid(herbivores);
+    carnivoreSpatialGrid = buildSpatialGrid(carnivores);
+
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
 
@@ -1660,7 +1711,12 @@ function updateCarnivores(deltaTime) {
                     let closestPrey = null;
                     let closestDistance = CARNIVORE_HUNGER_RADIUS;
 
-                    for (const herbivore of herbivores) {
+                    const nearbyHerbivores = getNearbySpatialItems(
+                        herbivoreSpatialGrid, carnivore.x, carnivore.y, CARNIVORE_HUNGER_RADIUS
+                    );
+
+                    for (const herbivore of nearbyHerbivores) {
+                        if (!herbivores.includes(herbivore)) continue;
                         const distance = Math.hypot(
                             herbivore.x - carnivore.x,
                             herbivore.y - carnivore.y
@@ -1906,7 +1962,12 @@ function findMate(herbivore) {
     let closestMate = null;
     let closestDistance = HERBIVORE_MATE_RADIUS;
 
-    for (const candidate of herbivores) {
+    const nearbyHerbivores = getNearbySpatialItems(
+        herbivoreSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_MATE_RADIUS
+    );
+
+    for (const candidate of nearbyHerbivores) {
+        if (!herbivores.includes(candidate)) continue;
         if (candidate === herbivore) continue;
         if (candidate.sex === herbivore.sex) continue;
         if (candidate.mate !== null || herbivore.mate !== null) continue;
@@ -2192,6 +2253,10 @@ function drawHerbivores() {
 // ======================
 
 function updateHerbivores(deltaTime) {
+    carnivoreSpatialGrid = buildSpatialGrid(carnivores);
+    herbivoreSpatialGrid = buildSpatialGrid(herbivores);
+    flowerSpatialGrid = buildSpatialGrid(flowers);
+
     for (let i = herbivores.length - 1; i >= 0; i--) {
         const herbivore = herbivores[i];
 
@@ -2240,7 +2305,11 @@ function updateHerbivores(deltaTime) {
         let nearestCarnivore = null;
         let nearestCarnivoreDistance = HERBIVORE_FLEE_RADIUS;
 
-        for (const carnivore of carnivores) {
+        const nearbyCarnivores = getNearbySpatialItems(
+            carnivoreSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_FLEE_RADIUS
+        );
+
+        for (const carnivore of nearbyCarnivores) {
             const distance = Math.hypot(
                 carnivore.x - herbivore.x,
                 carnivore.y - herbivore.y
@@ -2379,7 +2448,11 @@ function updateHerbivores(deltaTime) {
                     let closestFlower = null;
                     let closestDistance = HERBIVORE_HUNGER_RADIUS;
 
-                    for (const flower of flowers) {
+                    const nearbyFlowers = getNearbySpatialItems(
+                        flowerSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_HUNGER_RADIUS
+                    );
+
+                    for (const flower of nearbyFlowers) {
                         if (!flower.eatable) continue;
 
                         const distance = Math.hypot(
@@ -2543,7 +2616,11 @@ function updateHerbivores(deltaTime) {
                 let closestFlower = null;
                 let closestDistance = HERBIVORE_HUNGER_RADIUS;
 
-                for (const flower of flowers) {
+                const nearbyFlowers = getNearbySpatialItems(
+                    flowerSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_HUNGER_RADIUS
+                );
+
+                for (const flower of nearbyFlowers) {
                     if (!flower.eatable) continue;
 
                     const dx = flower.x - herbivore.x;
