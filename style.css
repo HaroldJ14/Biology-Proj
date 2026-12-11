@@ -53,6 +53,54 @@ html, body {
     cursor: pointer;
 }
 
+/* ======================
+   DAY AND TIME DROPDOWN
+====================== */
+
+#timePanel {
+    position: fixed;
+    top: 65px;
+    left: 20px;
+    width: 180px;
+    background: rgba(20, 25, 35, 0.92);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    z-index: 100;
+    font-family: Arial, sans-serif;
+}
+
+#toggleTime {
+    width: 100%;
+    padding: 12px;
+    background: #303c50;
+    color: white;
+    border: none;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+}
+
+#toggleTime:hover {
+    background: #40516b;
+}
+
+#timeContent {
+    display: none;
+    padding: 8px 12px;
+}
+
+#timePanel.open #timeContent {
+    display: block;
+}
+
+#timeContent p {
+    margin: 7px 0;
+    font-size: 14px;
+}
+
 #herbivoreSidebar {
     position: fixed;
     top: 20px;
