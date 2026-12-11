@@ -2648,6 +2648,7 @@ function updateHerbivores(deltaTime) {
                     const flowerIndex = flowers.indexOf(flower);
 
                     if (flowerIndex !== -1) {
+                        flower.eatable = false;
                         flowers.splice(flowerIndex, 1);
                     }
 
