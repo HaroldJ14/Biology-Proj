@@ -59,7 +59,7 @@ html, body {
 
 #timePanel {
     position: fixed;
-    top: 65px;
+    top: 220px;
     left: 20px;
     width: 180px;
     background: rgba(20, 25, 35, 0.92);
