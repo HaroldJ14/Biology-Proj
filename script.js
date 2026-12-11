@@ -1345,11 +1345,9 @@ function createFlower(x, y, inheritedColor = null) {
 
 function isInWater(x, y) {
     for (const pond of ponds) {
-        if (isPointInsidePolygon(x, y, pond.points)) {
-            return true;
-        }
+        if (isPointInsidePolygon(x, y, pond.points) &&
+            !(pond.holes || []).some(hole => isPointInsidePolygon(x, y, hole))) return true;
     }
-
     return false;
 }
 
@@ -3153,67 +3151,41 @@ function updateHerbivores(deltaTime) {
 
 function drawPonds(time) {
     const pulse = 1 + Math.sin(time * 0.0015) * 0.025;
-
-    const left = -cameraX - 1000;
-    const top = -cameraY - 1000;
-
+    const left = -cameraX - 1000, top = -cameraY - 1000;
     const right = left + canvas.width / ZOOM + 2000;
     const bottom = top + canvas.height / ZOOM + 2000;
-
-    for (const pond of ponds) {
-        if (
-            pond.x + pond.radius * 2 < left ||
-            pond.x - pond.radius * 2 > right ||
-            pond.y + pond.radius * 2 < top ||
-            pond.y - pond.radius * 2 > bottom
-        ) {
-            continue;
-        }
-
-        const points = pond.points;
-
-        ctx.fillStyle = "rgba(38, 152, 214, 0.9)";
+    function tracePolygon(points,cx,cy,scale) {
         ctx.beginPath();
-
-        for (let j = 0; j < points.length; j++) {
-            const current = points[j];
-            const next = points[(j + 1) % points.length];
-
-            const currentX =
-                pond.x + (current.x - pond.x) * pulse;
-
-            const currentY =
-                pond.y + (current.y - pond.y) * pulse;
-
-            const nextX =
-                pond.x + (next.x - pond.x) * pulse;
-
-            const nextY =
-                pond.y + (next.y - pond.y) * pulse;
-
-            const midX = (currentX + nextX) / 2;
-            const midY = (currentY + nextY) / 2;
-
-            if (j === 0) {
-                ctx.moveTo(midX, midY);
-            }
-
-            ctx.quadraticCurveTo(
-                currentX,
-                currentY,
-                midX,
-                midY
-            );
+        for(let j=0;j<points.length;j++){
+            const a=points[j],b=points[(j+1)%points.length];
+            const ax=cx+(a.x-cx)*scale,ay=cy+(a.y-cy)*scale;
+            const bx=cx+(b.x-cx)*scale,by=cy+(b.y-cy)*scale;
+            const mx=(ax+bx)/2,my=(ay+by)/2;
+            if(j===0)ctx.moveTo(mx,my);
+            ctx.quadraticCurveTo(ax,ay,mx,my);
         }
-
         ctx.closePath();
-        ctx.fill();
+    }
+    for(const pond of ponds){
+        if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
+        ctx.fillStyle="rgba(38, 152, 214, 0.9)";
+        tracePolygon(pond.points,pond.x,pond.y,pulse);
+        for(const hole of pond.holes||[]){
+            ctx.moveTo(hole[0].x,hole[0].y);
+            for(let i=1;i<hole.length;i++)ctx.lineTo(hole[i].x,hole[i].y);
+            ctx.closePath();
+        }
+        ctx.fill("evenodd");
+    }
+    if(waterStrokePoints&&waterStrokePoints.length){
+        ctx.save();ctx.strokeStyle="rgba(38, 152, 214, 0.9)";
+        ctx.lineWidth=waterBrushSize;ctx.lineCap="round";ctx.lineJoin="round";
+        ctx.beginPath();ctx.moveTo(waterStrokePoints[0].x,waterStrokePoints[0].y);
+        for(let i=1;i<waterStrokePoints.length;i++)ctx.lineTo(waterStrokePoints[i].x,waterStrokePoints[i].y);
+        if(waterStrokePoints.length===1)ctx.lineTo(waterStrokePoints[0].x+0.01,waterStrokePoints[0].y);
+        ctx.stroke();ctx.restore();
     }
 }
-
-// ======================
-// DAY/NIGHT LIGHTING
-// ======================
 
 function getNightAmount() {
     const sunrise = 6;
@@ -3435,7 +3407,7 @@ function updatePopulationChart(deltaTime) {
  // ======================
  // SANDBOX EDITOR
  // ======================
- let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, lastWaterPaint=null;
+ let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, waterStrokePoints=null;
  let immersiveModeEnabled=document.getElementById("immersiveModeToggle").checked;
  let terrainModeEnabled=document.getElementById("terrainModeToggle").checked;
  let waterModeEnabled=document.getElementById("waterModeToggle").checked;
@@ -3548,72 +3520,58 @@ function updatePopulationChart(deltaTime) {
  }
 
  function lowerTerrainForNewPond(pond){
-   const falloffDistance=pond.radius*2;
-   const minMultiplier=0.16-(waterDepth-1)*0.025;
+   const falloffDistance=waterBrushSize*1.5,minMultiplier=0.16-(pond.depth-1)*0.025;
    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-   for(const point of pond.points){minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);}
-   const startX=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
-   const endX=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
-   const startY=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
-   const endY=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
-   for(let y=startY;y<=endY;y++)for(let x=startX;x<=endX;x++){
+   for(const p of pond.points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+   const x0=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1))),x1=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
+   const y0=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1))),y1=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
      const wx=x/(elevationColumns-1)*WORLD_WIDTH,wy=y/(elevationRows-1)*WORLD_HEIGHT;
-     const inside=isPointInsidePolygon(wx,wy,pond.points);
-     let edge=Infinity;
+     const inside=isPointInsidePolygon(wx,wy,pond.points);let edge=Infinity;
      for(let i=0;i<pond.points.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.points[i],pond.points[(i+1)%pond.points.length]));
      if(!inside&&edge>falloffDistance)continue;
-     const progress=inside?0:edge/falloffDistance;
-     const multiplier=minMultiplier+(1-minMultiplier)*progress;
-     elevationMap[y][x]=Math.min(elevationMap[y][x],multiplier);
+     const t=inside?0:edge/falloffDistance,smooth=t*t*(3-2*t);
+     elevationMap[y][x]=Math.min(elevationMap[y][x],minMultiplier+(1-minMultiplier)*smooth);
    }
  }
- function createEditorPond(x,y){
-   const radius=waterBrushSize/2;
-   const points=[];
-   const sides=16;
-   for(let i=0;i<sides;i++){
-     const angle=(Math.PI*2/sides)*i+(Math.random()-.5)*.12;
-     const r=radius*(.88+Math.random()*.12);
-     points.push({x:Math.max(0,Math.min(WORLD_WIDTH,x+Math.cos(angle)*r)),y:Math.max(0,Math.min(WORLD_HEIGHT,y+Math.sin(angle)*r))});
+ function buildWaterStrokePolygon(path,radius){
+   if(path.length===1)return Array.from({length:32},(_,i)=>{const a=i/32*Math.PI*2;return{x:Math.max(0,Math.min(WORLD_WIDTH,path[0].x+Math.cos(a)*radius)),y:Math.max(0,Math.min(WORLD_HEIGHT,path[0].y+Math.sin(a)*radius))};});
+   const left=[],right=[];
+   for(let i=0;i<path.length;i++){
+     const prev=path[Math.max(0,i-1)],next=path[Math.min(path.length-1,i+1)],dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+     left.push({x:Math.max(0,Math.min(WORLD_WIDTH,path[i].x+nx*radius)),y:Math.max(0,Math.min(WORLD_HEIGHT,path[i].y+ny*radius))});
+     right.push({x:Math.max(0,Math.min(WORLD_WIDTH,path[i].x-nx*radius)),y:Math.max(0,Math.min(WORLD_HEIGHT,path[i].y-ny*radius))});
    }
-   const pond={x,y,radius,points,depth:waterDepth};
-   ponds.push(pond);
-   lowerTerrainForNewPond(pond);
-   terrainNeedsRefresh=true;
+   const result=[...left],steps=12,end=path[path.length-1],ea=Math.atan2(left[left.length-1].y-end.y,left[left.length-1].x-end.x);
+   for(let i=1;i<steps;i++){const a=ea-i*Math.PI/steps;result.push({x:end.x+Math.cos(a)*radius,y:end.y+Math.sin(a)*radius});}
+   result.push(...right.reverse());
+   const first=path[0],sa=Math.atan2(result[result.length-1].y-first.y,result[result.length-1].x-first.x);
+   for(let i=1;i<steps;i++){const a=sa-i*Math.PI/steps;result.push({x:first.x+Math.cos(a)*radius,y:first.y+Math.sin(a)*radius});}
+   return result;
+ }
+ function finishWaterStroke(){
+   if(!waterStrokePoints||!waterStrokePoints.length)return;
+   const points=buildWaterStrokePolygon(waterStrokePoints,waterBrushSize/2),center=waterStrokePoints[Math.floor(waterStrokePoints.length/2)];
+   let radius=waterBrushSize/2;
+   for(const p of waterStrokePoints)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y)+waterBrushSize/2);
+   const pond={x:center.x,y:center.y,radius,points,holes:[],depth:waterDepth};
+   ponds.push(pond);lowerTerrainForNewPond(pond);terrainNeedsRefresh=true;pondSpatialGrid=buildSpatialGrid(ponds);
+ }
+ function removeWaterStroke(path){
+   const erase=buildWaterStrokePolygon(path,waterBrushSize/2);
+   for(const pond of ponds){
+     let touches=path.some(p=>isPointInsidePolygon(p.x,p.y,pond.points));
+     if(!touches)touches=pond.points.some(p=>isPointInsidePolygon(p.x,p.y,erase));
+     if(touches){pond.holes=pond.holes||[];pond.holes.push(erase);}
+   }
    pondSpatialGrid=buildSpatialGrid(ponds);
  }
- function removeEditorPond(x,y){
-   let removed=false;
-   const eraseRadius=waterBrushSize/2;
-   for(let i=ponds.length-1;i>=0;i--){
-     const pond=ponds[i];
-     if(isPointInsidePolygon(x,y,pond.points)||Math.hypot(pond.x-x,pond.y-y)<=eraseRadius){
-       ponds.splice(i,1);
-       removed=true;
-     }
-   }
-   if(removed)pondSpatialGrid=buildSpatialGrid(ponds);
- }
  function applyWaterTool(position){
-   const spacing=waterBrushSize*0.2;
-   if(!lastWaterPaint){
-     if(waterAction.value==="add")createEditorPond(position.x,position.y);
-     else removeEditorPond(position.x,position.y);
-     lastWaterPaint={x:position.x,y:position.y};
-     return;
+   if(!waterStrokePoints)waterStrokePoints=[position];
+   else{
+     const previous=waterStrokePoints[waterStrokePoints.length-1],distance=Math.hypot(position.x-previous.x,position.y-previous.y),spacing=Math.max(12,waterBrushSize*0.12),steps=Math.max(1,Math.ceil(distance/spacing));
+     for(let i=1;i<=steps;i++)waterStrokePoints.push({x:previous.x+(position.x-previous.x)*i/steps,y:previous.y+(position.y-previous.y)*i/steps});
    }
-   const dx=position.x-lastWaterPaint.x;
-   const dy=position.y-lastWaterPaint.y;
-   const distance=Math.hypot(dx,dy);
-   if(distance<spacing)return;
-   const steps=Math.ceil(distance/spacing);
-   for(let i=1;i<=steps;i++){
-     const x=lastWaterPaint.x+dx*(i/steps);
-     const y=lastWaterPaint.y+dy*(i/steps);
-     if(waterAction.value==="add")createEditorPond(x,y);
-     else removeEditorPond(x,y);
-   }
-   lastWaterPaint={x:position.x,y:position.y};
  }
 
  function sculptTerrain(p){
@@ -3639,7 +3597,7 @@ function updatePopulationChart(deltaTime) {
    if(editorMode==="off"||!simulationStarted)return;
    event.preventDefault();editorPointerDown=true;canvas.setPointerCapture(event.pointerId);
    const p=getEditorWorldPosition(event);
-   if(editorMode==="water"){lastWaterPaint=null;applyWaterTool(p);return;}
+   if(editorMode==="water"){waterStrokePoints=null;applyWaterTool(p);return;}
    if(editorMode==="terrain"){sculptTerrain(p);return;}
    if(editorAction.value==="place"){placeEditorObject(p);return;}
    const item=findEditorObject(p.x,p.y);if(!item)return;
@@ -3652,7 +3610,7 @@ function updatePopulationChart(deltaTime) {
    else if(editorMode==="terrain")sculptTerrain(p);
    else if(editorAction.value==="move"&&editorDragging)moveEditorObject(editorDragging,p);
  });
- function endEditorPointer(){editorPointerDown=false;editorDragging=null;lastWaterPaint=null;finishTerrainStroke();}
+ function endEditorPointer(){if(editorMode==="water"&&waterStrokePoints&&waterStrokePoints.length){if(waterAction.value==="add")finishWaterStroke();else removeWaterStroke(waterStrokePoints);waterStrokePoints=null;}editorPointerDown=false;editorDragging=null;finishTerrainStroke();}
  canvas.addEventListener("pointerup",endEditorPointer);
  canvas.addEventListener("pointercancel",endEditorPointer);
  window.addEventListener("blur",endEditorPointer);
