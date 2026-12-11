@@ -1345,8 +1345,21 @@ function createFlower(x, y, inheritedColor = null) {
 
 function isInWater(x, y) {
     for (const pond of ponds) {
-        if (isPointInsidePolygon(x, y, pond.points) &&
-            !(pond.holes || []).some(hole => isPointInsidePolygon(x, y, hole))) return true;
+        let inside = false;
+        if (pond.path && pond.brushRadius) {
+            for (let i = 1; i < pond.path.length; i++) {
+                if (distanceToSegment(x, y, pond.path[i - 1], pond.path[i]) <= pond.brushRadius) {
+                    inside = true;
+                    break;
+                }
+            }
+            if (!inside && pond.path.length === 1) {
+                inside = Math.hypot(x - pond.path[0].x, y - pond.path[0].y) <= pond.brushRadius;
+            }
+        } else {
+            inside = isPointInsidePolygon(x, y, pond.points);
+        }
+        if (inside && !(pond.holes || []).some(hole => isPointInsidePolygon(x, y, hole))) return true;
     }
     return false;
 }
@@ -3169,13 +3182,29 @@ function drawPonds(time) {
     for(const pond of ponds){
         if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
         ctx.fillStyle="rgba(38, 152, 214, 0.9)";
-        tracePolygon(pond.points,pond.x,pond.y,pulse);
-        for(const hole of pond.holes||[]){
-            ctx.moveTo(hole[0].x,hole[0].y);
-            for(let i=1;i<hole.length;i++)ctx.lineTo(hole[i].x,hole[i].y);
-            ctx.closePath();
+        if(pond.path && pond.brushRadius){
+            ctx.save();
+            ctx.strokeStyle=ctx.fillStyle;
+            ctx.lineWidth=pond.brushRadius*2;
+            ctx.lineCap="round";
+            ctx.lineJoin="round";
+            ctx.beginPath();
+            ctx.moveTo(pond.path[0].x,pond.path[0].y);
+            for(let i=1;i<pond.path.length;i++)ctx.lineTo(pond.path[i].x,pond.path[i].y);
+            if(pond.path.length===1)ctx.lineTo(pond.path[0].x+0.01,pond.path[0].y);
+            ctx.stroke();
+            ctx.restore();
+        }else{
+            tracePolygon(pond.points,pond.x,pond.y,pulse);
+            ctx.fill();
         }
-        ctx.fill("evenodd");
+        // Keep existing cutouts working for polygon ponds.
+        if(pond.holes && pond.holes.length && !pond.path){
+            ctx.save();
+            ctx.globalCompositeOperation="destination-out";
+            for(const hole of pond.holes){ctx.beginPath();ctx.moveTo(hole[0].x,hole[0].y);for(let i=1;i<hole.length;i++)ctx.lineTo(hole[i].x,hole[i].y);ctx.closePath();ctx.fill();}
+            ctx.restore();
+        }
     }
     if(waterStrokePoints&&waterStrokePoints.length){
         ctx.save();ctx.strokeStyle="rgba(38, 152, 214, 0.9)";
@@ -3522,19 +3551,29 @@ function updatePopulationChart(deltaTime) {
  function lowerTerrainForNewPond(pond){
    const falloffDistance=waterBrushSize*1.5,minMultiplier=0.16-(pond.depth-1)*0.025;
    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-   for(const p of pond.points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
-   const x0=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1))),x1=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
-   const y0=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1))),y1=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
-   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   for(const point of pond.points){minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);}
+   const startX=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
+   const endX=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
+   const startY=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
+   const endY=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
+   for(let y=startY;y<=endY;y++)for(let x=startX;x<=endX;x++){
      const wx=x/(elevationColumns-1)*WORLD_WIDTH,wy=y/(elevationRows-1)*WORLD_HEIGHT;
-     const inside=isPointInsidePolygon(wx,wy,pond.points);let edge=Infinity;
-     for(let i=0;i<pond.points.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.points[i],pond.points[(i+1)%pond.points.length]));
+     let edge=Infinity,inside=false;
+     if(pond.path&&pond.brushRadius){
+       for(let i=1;i<pond.path.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.path[i-1],pond.path[i]));
+       if(pond.path.length===1)edge=Math.hypot(wx-pond.path[0].x,wy-pond.path[0].y);
+       inside=edge<=pond.brushRadius;
+       edge=Math.abs(edge-pond.brushRadius);
+     }else{
+       inside=isPointInsidePolygon(wx,wy,pond.points);
+       for(let i=0;i<pond.points.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.points[i],pond.points[(i+1)%pond.points.length]));
+     }
      if(!inside&&edge>falloffDistance)continue;
      const t=inside?0:edge/falloffDistance,smooth=t*t*(3-2*t);
      elevationMap[y][x]=Math.min(elevationMap[y][x],minMultiplier+(1-minMultiplier)*smooth);
    }
  }
- function buildWaterStrokePolygon(path,radius){
+  function buildWaterStrokePolygon(path,radius){
    if(path.length===1)return Array.from({length:32},(_,i)=>{const a=i/32*Math.PI*2;return{x:Math.max(0,Math.min(WORLD_WIDTH,path[0].x+Math.cos(a)*radius)),y:Math.max(0,Math.min(WORLD_HEIGHT,path[0].y+Math.sin(a)*radius))};});
    const left=[],right=[];
    for(let i=0;i<path.length;i++){
@@ -3554,13 +3593,12 @@ function updatePopulationChart(deltaTime) {
    const points=buildWaterStrokePolygon(waterStrokePoints,waterBrushSize/2),center=waterStrokePoints[Math.floor(waterStrokePoints.length/2)];
    let radius=waterBrushSize/2;
    for(const p of waterStrokePoints)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y)+waterBrushSize/2);
-   const pond={x:center.x,y:center.y,radius,points,holes:[],depth:waterDepth};
+   const pond={x:center.x,y:center.y,radius,points,path:waterStrokePoints.map(p=>({x:p.x,y:p.y})),brushRadius:waterBrushSize/2,holes:[],depth:waterDepth};
    ponds.push(pond);
 
-   // Clear any flowers whose centers are covered by the newly painted water.
+   // Remove flowers covered by the actual round-ended brush stroke.
    for(let i=flowers.length-1;i>=0;i--){
-     const flower=flowers[i];
-     if(isPointInsidePolygon(flower.x,flower.y,points))flowers.splice(i,1);
+     if(isInWater(flowers[i].x,flowers[i].y))flowers.splice(i,1);
    }
 
    lowerTerrainForNewPond(pond);terrainNeedsRefresh=true;pondSpatialGrid=buildSpatialGrid(ponds);
