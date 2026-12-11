@@ -207,13 +207,13 @@ const HERBIVORE_TURN_AMOUNT = 3.6;
 
 const HERBIVORE_HUNGER_RADIUS = 500;
 const HERBIVORE_HUNGER_THRESHOLD = 35;
-const HERBIVORE_HUNGER_RATE = 0.75;
+const HERBIVORE_HUNGER_RATE = 0.5;
 const HERBIVORE_EAT_DISTANCE = 18;
 const HERBIVORE_HUNGER_REDUCTION = 60;
 
 const HERBIVORE_THIRST_RADIUS = 700;
 const HERBIVORE_THIRST_THRESHOLD = 35;
-const HERBIVORE_THIRST_RATE = 0.75;
+const HERBIVORE_THIRST_RATE = 0.5;
 const HERBIVORE_DRINK_DISTANCE = 14;
 const HERBIVORE_THIRST_REDUCTION = 70;
 
@@ -223,8 +223,8 @@ const BLUE_FLOWER_HUNGER_REDUCTION = 75;
 const PINK_FLOWER_HUNGER_REDUCTION = 100;
 const PINK_FLOWER_THIRST_REDUCTION = 25;
 
-const HERBIVORE_REPRODUCE_RATE = 0.5;
-const HERBIVORE_MATE_RADIUS = 400;
+const HERBIVORE_REPRODUCE_RATE = 1;
+const HERBIVORE_MATE_RADIUS = 1000;
 const HERBIVORE_MATE_DISTANCE = 20;
 
 // ======================
@@ -2041,6 +2041,11 @@ function findMate(herbivore) {
         if (distance < closestDistance) {
             closestDistance = distance;
             closestMate = candidate;
+
+            if (
+                candidate.physical.generation !==
+                herbivore.physical.generation
+            ) continue;
         }
     }
 
