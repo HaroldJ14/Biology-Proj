@@ -62,7 +62,7 @@ html, body {
     background: rgba(0, 0, 0, 0.8);
     color: white;
 
-    font-family: Arial, sans-serif;
+    font-family: "Dongle", sans-serif;
     z-index: 10;
 }
 
@@ -86,7 +86,7 @@ html, body {
     border-radius: 12px;
     overflow: hidden;
     z-index: 100;
-    font-family: Arial, sans-serif;
+    font-family: "Dongle", sans-serif;
 }
 
 #toggleTime {
@@ -137,7 +137,7 @@ html, body {
     border: 2px solid #9B59B6;
     border-radius: 15px;
 
-    font-family: Arial, sans-serif;
+    font-family: "Dongle", sans-serif;
 
     z-index: 20;
     display: none;
@@ -184,7 +184,7 @@ html, body {
     border-radius: 12px;
     overflow: hidden;
     z-index: 100;
-    font-family: Arial, sans-serif;
+    font-family: "Dongle", sans-serif;
 }
 
 #togglePopulation {
@@ -235,7 +235,7 @@ html, body {
         radial-gradient(ellipse at center, rgba(38, 75, 55, 0.72), rgba(8, 18, 20, 0.94)),
         rgba(5, 12, 15, 0.88);
     color: white;
-    font-family: Arial, sans-serif;
+    font-family: "Dongle", sans-serif;
     text-align: center;
 }
 
@@ -299,7 +299,7 @@ html, body {
 #settingsPanel {
     position: fixed; inset: 0; z-index: 1001; display: none;
     align-items: center; justify-content: center;
-    background: rgba(5,12,15,.96); color: white; font-family: Arial,sans-serif;
+    background: rgba(5,12,15,.96); color: white; font-family: "Dongle",sans-serif;
 }
 #settingsPanel.open { display: flex; }
 #settingsContent { width: min(90%,560px); padding: 38px; box-sizing: border-box; }
@@ -320,7 +320,7 @@ html, body {
 }
 
 /* SANDBOX EDITOR */
-#editorControls{position:fixed;top:70px;left:20px;z-index:150;display:flex;gap:8px;font-family:Arial,sans-serif}
+#editorControls{position:fixed;top:70px;left:20px;z-index:150;display:flex;gap:8px;font-family:"Dongle",sans-serif}
 #editorControls>button{padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:rgba(25,35,45,.94);color:white;font-weight:bold;cursor:pointer}
 #editorControls>button:hover,#editorControls>button.active{background:#398b52;border-color:#b8f0c1}
 #editorPanel{display:none;position:absolute;top:48px;left:0;width:230px;padding:15px;box-sizing:border-box;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(20,25,35,.96);color:white}
