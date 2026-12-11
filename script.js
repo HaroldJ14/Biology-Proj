@@ -1745,7 +1745,7 @@ function updateCarnivores(deltaTime) {
                 if (preyIndex !== -1) {
                     const eatenHerbivore = herbivores[preyIndex];
                     playHerbivoreSound(
-                        "die.wav",
+                        "Die.wav",
                         eatenHerbivore.x,
                         eatenHerbivore.y
                     );
@@ -2138,7 +2138,7 @@ function reproduceHerbivores(parentA, parentB) {
     parentA.physical.children += babyCount;
     parentB.physical.children += babyCount;
 
-    playHerbivoreSound("reproduce.wav", parentA.x, parentA.y);
+    playHerbivoreSound("Reproduce.wav", parentA.x, parentA.y);
 
     // Add caretaking to both parents when they first have children.
     if (parentA.needs.caretaking === undefined) {
@@ -2341,7 +2341,7 @@ function updateHerbivores(deltaTime) {
                 herbivoreSidebar.classList.remove("open");
             }
 
-            playHerbivoreSound("die.wav", herbivore.x, herbivore.y);
+            playHerbivoreSound("Die.wav", herbivore.x, herbivore.y);
             herbivores.splice(i, 1);
             continue;
         }
@@ -2544,7 +2544,7 @@ function updateHerbivores(deltaTime) {
                     if (flowerIndex !== -1) {
                         flower.eatable = false;
                         flowers.splice(flowerIndex, 1);
-                        playHerbivoreSound("eat.wav", herbivore.x, herbivore.y);
+                        playHerbivoreSound("Eat.wav", herbivore.x, herbivore.y);
                     }
 
                     if (flower.type === "blue") {
