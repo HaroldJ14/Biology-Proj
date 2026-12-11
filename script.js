@@ -1282,7 +1282,7 @@ function createHerbivore(
     generation = 1,
     isBaby = false,
     inheritedSize = Math.round((Math.random() * (25 - 10) + 10) * 100) / 100,
-    inheritedSpeed = Math.round((Math.random() * (95 - 30) + 30) * 100) / 100
+    inheritedSpeed = Math.round((Math.random() * (95 - 65) + 65) * 100) / 100
 ) {
     return {
         x: x,
