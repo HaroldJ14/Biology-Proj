@@ -480,12 +480,19 @@ const geneticVariationToggle = document.getElementById("geneticVariationToggle")
 openSettingsButton.addEventListener("click", () => settingsPanel.classList.add("open"));
 closeSettingsButton.addEventListener("click", () => settingsPanel.classList.remove("open"));
 geneticVariationToggle.addEventListener("change", () => {
+    if (simulationStarted) {
+        geneticVariationToggle.checked = geneticVariationMode;
+        return;
+    }
     setGeneticVariationMode(geneticVariationToggle.checked);
 });
 
 startSimulationButton.addEventListener("click", () => {
     simulationStarted = true;
     simulationPaused = false;
+    geneticVariationToggle.disabled = true;
+    document.getElementById("geneticVariationHelp").textContent =
+        "Locked for this simulation. Restart the page to choose a different setting.";
     settingsPanel.classList.remove("open");
     mainMenu.style.display = "none";
     startSimulationButton.textContent = "Resume Simulation";
@@ -3409,18 +3416,30 @@ function updatePopulationChart(deltaTime) {
  // ======================
  let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, lastWaterPaint=null;
  let immersiveModeEnabled=document.getElementById("immersiveModeToggle").checked;
+ let terrainModeEnabled=document.getElementById("terrainModeToggle").checked;
+ let waterModeEnabled=document.getElementById("waterModeToggle").checked;
  const editorPanel=document.getElementById("editorPanel");
  const immersiveButton=document.getElementById("toggleImmersiveMode");
  const immersiveModeToggle=document.getElementById("immersiveModeToggle");
- function applyImmersiveModeSetting(){
-   immersiveModeEnabled=immersiveModeToggle.checked;
-   immersiveButton.hidden=!immersiveModeEnabled;
-   if(!immersiveModeEnabled&&editorMode==="immersive")setEditorMode("off");
- }
- immersiveModeToggle.addEventListener("change",applyImmersiveModeSetting);
- applyImmersiveModeSetting();
+ const terrainModeToggle=document.getElementById("terrainModeToggle");
+ const waterModeToggle=document.getElementById("waterModeToggle");
  const terrainButton=document.getElementById("toggleTerrainMode");
  const waterButton=document.getElementById("toggleWaterMode");
+ function applyEditorModeSettings(){
+   immersiveModeEnabled=immersiveModeToggle.checked;
+   terrainModeEnabled=terrainModeToggle.checked;
+   waterModeEnabled=waterModeToggle.checked;
+   immersiveButton.hidden=!immersiveModeEnabled;
+   terrainButton.hidden=!terrainModeEnabled;
+   waterButton.hidden=!waterModeEnabled;
+   if((!immersiveModeEnabled&&editorMode==="immersive")||
+      (!terrainModeEnabled&&editorMode==="terrain")||
+      (!waterModeEnabled&&editorMode==="water"))setEditorMode("off");
+ }
+ immersiveModeToggle.addEventListener("change",applyEditorModeSettings);
+ terrainModeToggle.addEventListener("change",applyEditorModeSettings);
+ waterModeToggle.addEventListener("change",applyEditorModeSettings);
+ applyEditorModeSettings();
  const waterAction=document.getElementById("waterAction");
  const waterBrush=document.getElementById("waterBrush");
  const waterBrushValue=document.getElementById("waterBrushValue");
@@ -3435,7 +3454,9 @@ function updatePopulationChart(deltaTime) {
  const editorHelp=document.getElementById("editorHelp");
 
  function setEditorMode(mode){
-   if(mode==="immersive"&&!immersiveModeEnabled)return;
+   if((mode==="immersive"&&!immersiveModeEnabled)||
+      (mode==="terrain"&&!terrainModeEnabled)||
+      (mode==="water"&&!waterModeEnabled))return;
    editorMode=mode; editorDragging=null; editorPointerDown=false;
    if(document.pointerLockElement) document.exitPointerLock();
    editorPanel.classList.toggle("open",mode!=="off");
