@@ -1778,6 +1778,43 @@ function updateCarnivores(deltaTime) {
             carnivore.target = null;
         }
 
+        // Search nearby herbivores when hungry and no prey is targeted.
+        if (
+            prioritizeHunger &&
+            carnivore.target === null &&
+            carnivore.preySearchTimer <= 0
+        ) {
+            let closestPrey = null;
+            let closestPreyDistance = CARNIVORE_HUNGER_RADIUS;
+
+            const nearbyPrey = getNearbySpatialItems(
+                herbivoreSpatialGrid,
+                carnivore.x,
+                carnivore.y,
+                CARNIVORE_HUNGER_RADIUS
+            );
+
+            for (const candidate of nearbyPrey) {
+                if (!herbivores.includes(candidate)) continue;
+
+                const distance = Math.hypot(
+                    candidate.x - carnivore.x,
+                    candidate.y - carnivore.y
+                );
+
+                if (distance < closestPreyDistance) {
+                    closestPreyDistance = distance;
+                    closestPrey = candidate;
+                }
+            }
+
+            carnivore.target = closestPrey;
+
+            if (closestPrey === null) {
+                carnivore.preySearchTimer = 0.5;
+            }
+        }
+
         if (prioritizeHunger && carnivore.target !== null) {
             const dx = carnivore.target.x - carnivore.x;
             const dy = carnivore.target.y - carnivore.y;
