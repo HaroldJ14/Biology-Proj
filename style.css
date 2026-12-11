@@ -300,3 +300,17 @@ html, body {
     border: 2px solid #b8f0c1; border-radius: 9px; background: #398b52;
     color: white; font-size: 16px; font-weight: bold; cursor: pointer;
 }
+
+/* SANDBOX EDITOR */
+#editorControls{position:fixed;top:20px;left:20px;z-index:150;display:flex;gap:8px;font-family:Arial,sans-serif}
+#editorControls>button{padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:rgba(25,35,45,.94);color:white;font-weight:bold;cursor:pointer}
+#editorControls>button:hover,#editorControls>button.active{background:#398b52;border-color:#b8f0c1}
+#editorPanel{display:none;position:absolute;top:48px;left:0;width:230px;padding:15px;box-sizing:border-box;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(20,25,35,.96);color:white}
+#editorPanel.open{display:block}
+.editorHeading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:16px}
+#closeEditor{border:0;background:transparent;color:white;font-size:23px;cursor:pointer}
+#editorPanel label{display:block;margin:12px 0;font-size:13px;font-weight:bold}
+#editorPanel select{display:block;width:100%;margin-top:6px;padding:8px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:#303c50;color:white}
+#editorPanel input[type=range]{display:block;width:100%;margin-top:8px}
+#editorHelp{margin:12px 0 0;color:rgba(255,255,255,.72);font-size:12px;line-height:1.45}
+body.editor-active #world{cursor:crosshair}
