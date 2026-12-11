@@ -1761,7 +1761,9 @@ function updateCarnivores(deltaTime) {
 
 function drawCarnivores() {
     for (const carnivore of carnivores) {
-        ctx.fillStyle = CARNIVORE_COLOR;
+        ctx.fillStyle = carnivore.sex === "female"
+            ? "#FF9F43"
+            : CARNIVORE_COLOR;
 
         ctx.beginPath();
 
