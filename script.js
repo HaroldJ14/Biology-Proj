@@ -1739,6 +1739,7 @@ function getCarnivorePriorities(carnivore) {
         chosen = "caretaking";
     }
     if (
+        carnivore.sleep > 0 &&
         carnivore.sleep >= (carnivore.sleeping ? 25 : 0) &&
         carnivore.sleep > highestValue
     ) {
@@ -2349,7 +2350,7 @@ function getHerbivorePriorities(herbivore) {
         highestValue = herbivore.caretaking;
         chosen = "caretaking";
     }
-    if (needs.sleep >= sleepThreshold && needs.sleep > highestValue) {
+    if (needs.sleep > 0 && needs.sleep >= sleepThreshold && needs.sleep > highestValue) {
         highestValue = needs.sleep;
         chosen = "sleep";
     }
