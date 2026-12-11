@@ -200,3 +200,72 @@ html, body {
     display: block;
     margin-top: 12px;
 }
+
+
+/* ======================
+   MAIN MENU
+====================== */
+
+#mainMenu {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    background:
+        radial-gradient(ellipse at center, rgba(38, 75, 55, 0.72), rgba(8, 18, 20, 0.94)),
+        rgba(5, 12, 15, 0.88);
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+#mainMenuContent {
+    width: min(90%, 650px);
+    padding: 48px 30px;
+    box-sizing: border-box;
+}
+
+.menuEyebrow {
+    margin: 0 0 14px;
+    color: #9ee6ad;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 5px;
+}
+
+#mainMenu h1 {
+    margin: 0;
+    font-size: clamp(34px, 7vw, 64px);
+    line-height: 1.05;
+    letter-spacing: 2px;
+    text-shadow: 0 5px 25px rgba(0, 0, 0, 0.45);
+}
+
+.menuSubtitle {
+    margin: 20px 0 34px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 18px;
+}
+
+#startSimulation {
+    padding: 15px 34px;
+    border: 2px solid #b8f0c1;
+    border-radius: 10px;
+    background: #398b52;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+#startSimulation:hover {
+    background: #49a765;
+    transform: translateY(-3px);
+}
+
+#startSimulation:active {
+    transform: translateY(0);
+}
