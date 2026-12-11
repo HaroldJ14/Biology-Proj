@@ -2802,12 +2802,36 @@ function drawPonds(time) {
 function getNightAmount() {
     const sunrise = 6;
     const sunset = 18;
+    const transitionLength = 1;
 
-    if (timeOfDay >= sunrise && timeOfDay < sunset) {
-        return 0;
+    // Smoothly blend between day and night over two in-game hours.
+    function smoothstep(value) {
+        return value * value * (3 - 2 * value);
     }
 
-    return 1;
+    // Sunrise: darkness fades from full at 5 AM to none at 7 AM.
+    const sunriseStart = sunrise - transitionLength;
+    const sunriseEnd = sunrise + transitionLength;
+
+    if (timeOfDay >= sunriseStart && timeOfDay < sunriseEnd) {
+        const progress =
+            (timeOfDay - sunriseStart) / (sunriseEnd - sunriseStart);
+
+        return 1 - smoothstep(progress);
+    }
+
+    // Sunset: darkness fades from none at 5 PM to full at 7 PM.
+    const sunsetStart = sunset - transitionLength;
+    const sunsetEnd = sunset + transitionLength;
+
+    if (timeOfDay >= sunsetStart && timeOfDay < sunsetEnd) {
+        const progress =
+            (timeOfDay - sunsetStart) / (sunsetEnd - sunsetStart);
+
+        return smoothstep(progress);
+    }
+
+    return timeOfDay >= sunsetEnd || timeOfDay < sunriseStart ? 1 : 0;
 }
 
 function drawDayNightOverlay() {
