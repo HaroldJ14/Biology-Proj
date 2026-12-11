@@ -138,10 +138,10 @@ function updateHerbivoreSidebar() {
         creature.speed;
 
     document.getElementById("herbivoreGeneration").textContent =
-        isCarnivore ? "N/A" : creature.physical.generation;
+        creature.physical.generation;
 
     document.getElementById("herbivoreChildren").textContent =
-        isCarnivore ? "N/A" : creature.physical.children;
+        creature.physical.children;
 
     const caretakingRow =
         document.getElementById("caretakingRow");
@@ -162,7 +162,9 @@ function updateHerbivoreSidebar() {
         (isCarnivore ? creature.thirst : creature.needs.thirsty).toFixed(1);
 
     document.getElementById("herbivoreReproduce").textContent =
-        isCarnivore ? "N/A" : creature.needs.reproduce.toFixed(1);
+        isCarnivore
+            ? creature.reproduce.toFixed(1)
+            : creature.needs.reproduce.toFixed(1);
 
     document.getElementById("herbivoreSleep").textContent =
         isCarnivore ? "N/A" : creature.needs.sleep.toFixed(1);
@@ -171,7 +173,9 @@ function updateHerbivoreSidebar() {
         isCarnivore ? "N/A" : creature.needs.fleePredators.toFixed(1);
 
     document.getElementById("herbivoreMate").textContent =
-        isCarnivore ? "N/A" : (creature.mate ? creature.mate.name : "None");
+        creature.mate
+            ? (isCarnivore ? creature.mate.sex : creature.mate.name)
+            : "None";
 }
 
 // ======================
@@ -266,8 +270,10 @@ const HERBIVORE_MATE_DISTANCE = 20;
 
 const CARNIVORE_MIN_COUNT = 145;
 const CARNIVORE_MAX_COUNT = 200;
-const CARNIVORE_SIZE = 12;
-const CARNIVORE_SPEED = 65;
+const CARNIVORE_MIN_SIZE = 10;
+const CARNIVORE_MAX_SIZE = 25;
+const CARNIVORE_MIN_SPEED = 30;
+const CARNIVORE_MAX_SPEED = 95;
 const CARNIVORE_COLOR = "#FF2222";
 
 const CARNIVORE_HUNGER_RATE = 0.35;
@@ -284,6 +290,11 @@ const CARNIVORE_THIRST_REDUCTION = 70;
 
 const CARNIVORE_TURN_INTERVAL = 3;
 const CARNIVORE_TURN_AMOUNT = 2.4;
+
+const CARNIVORE_REPRODUCE_RATE = 1;
+const CARNIVORE_REPRODUCE_THRESHOLD = 75;
+const CARNIVORE_MATE_RADIUS = 1000;
+const CARNIVORE_MATE_DISTANCE = 20;
 
 // ======================
 // POINTER LOCK
@@ -1329,13 +1340,43 @@ function generateName() {
 // CREATE CARNIVORE
 // ======================
 
-function createCarnivore(x, y) {
+function createCarnivore(
+    x,
+    y,
+    generation = 1,
+    isBaby = false,
+    inheritedSize = null,
+    inheritedSpeed = null
+) {
+    if (inheritedSize === null) {
+        inheritedSize = Math.round(
+            (Math.random() * (CARNIVORE_MAX_SIZE - CARNIVORE_MIN_SIZE) +
+                CARNIVORE_MIN_SIZE) * 100
+        ) / 100;
+    }
+
+    if (inheritedSpeed === null) {
+        inheritedSpeed = Math.round(
+            (Math.random() * (CARNIVORE_MAX_SPEED - CARNIVORE_MIN_SPEED) +
+                CARNIVORE_MIN_SPEED) * 100
+        ) / 100;
+    }
+
     return {
         x: x,
         y: y,
 
-        size: CARNIVORE_SIZE,
-        speed: CARNIVORE_SPEED,
+        size: inheritedSize,
+        speed: inheritedSpeed,
+
+        physical: {
+            generation: generation,
+            children: 0
+        },
+
+        sex: Math.random() < 0.5 ? "male" : "female",
+        reproduce: isBaby ? 0 : Math.random() * 30,
+        mate: null,
 
         direction: Math.random() * Math.PI * 2,
         turnTimer: Math.random() * 3,
@@ -1367,12 +1408,109 @@ function generateCarnivores() {
 }
 
 // ======================
+// CARNIVORE REPRODUCTION
+// ======================
+
+function findCarnivoreMate(carnivore) {
+    let closestMate = null;
+    let closestDistance = CARNIVORE_MATE_RADIUS;
+
+    for (const candidate of carnivores) {
+        if (candidate === carnivore) continue;
+        if (candidate.sex === carnivore.sex) continue;
+        if (candidate.mate !== null || carnivore.mate !== null) continue;
+        if (
+            candidate.physical.generation !==
+            carnivore.physical.generation
+        ) continue;
+
+        const distance = Math.hypot(
+            candidate.x - carnivore.x,
+            candidate.y - carnivore.y
+        );
+
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestMate = candidate;
+        }
+    }
+
+    if (closestMate !== null) {
+        carnivore.mate = closestMate;
+        closestMate.mate = carnivore;
+    }
+}
+
+function isCarnivoreReproductionHighest(carnivore) {
+    return (
+        carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
+        carnivore.reproduce >= carnivore.hunger &&
+        carnivore.reproduce >= carnivore.thirst
+    );
+}
+
+function reproduceCarnivores(parentA, parentB) {
+    if (!carnivores.includes(parentA)) return;
+    if (!carnivores.includes(parentB)) return;
+    if (parentA.mate !== parentB || parentB.mate !== parentA) return;
+
+    const bothPursuing =
+        isCarnivoreReproductionHighest(parentA) &&
+        isCarnivoreReproductionHighest(parentB);
+
+    const babyCount = bothPursuing ? 2 : 1;
+    const generation =
+        Math.max(
+            parentA.physical.generation,
+            parentB.physical.generation
+        ) + 1;
+
+    const babySize = (parentA.size + parentB.size) / 2;
+    const babySpeed = (parentA.speed + parentB.speed) / 2;
+    const centerX = (parentA.x + parentB.x) / 2;
+    const centerY = (parentA.y + parentB.y) / 2;
+
+    for (let i = 0; i < babyCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 15;
+
+        const babyX = Math.max(
+            0,
+            Math.min(WORLD_WIDTH, centerX + Math.cos(angle) * distance)
+        );
+        const babyY = Math.max(
+            0,
+            Math.min(WORLD_HEIGHT, centerY + Math.sin(angle) * distance)
+        );
+
+        carnivores.push(
+            createCarnivore(
+                babyX,
+                babyY,
+                generation,
+                true,
+                babySize,
+                babySpeed
+            )
+        );
+    }
+
+    parentA.physical.children += babyCount;
+    parentB.physical.children += babyCount;
+    parentA.reproduce = 0;
+    parentB.reproduce = 0;
+    parentA.mate = null;
+    parentB.mate = null;
+}
+
+// ======================
 // UPDATE CARNIVORES
 // ======================
 
 function updateCarnivores(deltaTime) {
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
+
         carnivore.hunger = Math.min(
             100,
             carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
@@ -1383,8 +1521,24 @@ function updateCarnivores(deltaTime) {
             carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
         );
 
+        carnivore.reproduce = Math.min(
+            100,
+            carnivore.reproduce + CARNIVORE_REPRODUCE_RATE * deltaTime
+        );
+
+        if (
+            carnivore.mate !== null &&
+            !carnivores.includes(carnivore.mate)
+        ) {
+            carnivore.mate = null;
+        }
+
         // Carnivores die if they go too long without food or water.
         if (carnivore.hunger >= 100 || carnivore.thirst >= 100) {
+            if (carnivore.mate !== null) {
+                carnivore.mate.mate = null;
+            }
+
             carnivores.splice(i, 1);
             continue;
         }
@@ -1392,12 +1546,31 @@ function updateCarnivores(deltaTime) {
         const isThirsty = carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD;
         const isHungry = carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
 
+        const prioritizeThirst =
+            isThirsty &&
+            carnivore.thirst >= carnivore.hunger &&
+            carnivore.thirst >= carnivore.reproduce;
+
+        const prioritizeHunger =
+            isHungry &&
+            carnivore.hunger >= carnivore.thirst &&
+            carnivore.hunger >= carnivore.reproduce &&
+            !prioritizeThirst;
+
+        const prioritizeReproduction =
+            carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
+            carnivore.reproduce >= carnivore.hunger &&
+            carnivore.reproduce >= carnivore.thirst &&
+            !prioritizeThirst &&
+            !prioritizeHunger;
+
         let targetX = null;
         let targetY = null;
 
-        // Thirst takes priority over hunting.
-        if (isThirsty) {
+        // Find water when thirst is the highest urgent need.
+        if (prioritizeThirst) {
             carnivore.target = null;
+            carnivore.mate = null;
 
             if (carnivore.targetPond && !ponds.includes(carnivore.targetPond)) {
                 carnivore.targetPond = null;
@@ -1443,8 +1616,8 @@ function updateCarnivores(deltaTime) {
             carnivore.targetPond = null;
         }
 
-        // Find prey only when not thirsty.
-        if (!isThirsty && isHungry) {
+        // Hunt when hunger is the highest urgent need.
+        if (prioritizeHunger) {
             if (carnivore.target && !herbivores.includes(carnivore.target)) {
                 carnivore.target = null;
             }
@@ -1453,9 +1626,10 @@ function updateCarnivores(deltaTime) {
                 let closestDistance = CARNIVORE_HUNGER_RADIUS;
 
                 for (const herbivore of herbivores) {
-                    const dx = herbivore.x - carnivore.x;
-                    const dy = herbivore.y - carnivore.y;
-                    const distance = Math.hypot(dx, dy);
+                    const distance = Math.hypot(
+                        herbivore.x - carnivore.x,
+                        herbivore.y - carnivore.y
+                    );
 
                     if (distance < closestDistance) {
                         closestDistance = distance;
@@ -1463,12 +1637,11 @@ function updateCarnivores(deltaTime) {
                     }
                 }
             }
-        } else if (!isThirsty) {
+        } else {
             carnivore.target = null;
         }
 
-        // Chase and eat the selected herbivore.
-        if (!isThirsty && carnivore.target !== null) {
+        if (prioritizeHunger && carnivore.target !== null) {
             const dx = carnivore.target.x - carnivore.x;
             const dy = carnivore.target.y - carnivore.y;
             const distance = Math.hypot(dx, dy);
@@ -1491,7 +1664,27 @@ function updateCarnivores(deltaTime) {
             }
         }
 
-        // Move toward water or prey, otherwise wander.
+        // Find and approach a mate when reproduction is the top priority.
+        if (prioritizeReproduction) {
+            if (carnivore.mate === null) {
+                findCarnivoreMate(carnivore);
+            }
+
+            if (carnivore.mate !== null) {
+                const dx = carnivore.mate.x - carnivore.x;
+                const dy = carnivore.mate.y - carnivore.y;
+                const distance = Math.hypot(dx, dy);
+
+                if (distance <= CARNIVORE_MATE_DISTANCE) {
+                    reproduceCarnivores(carnivore, carnivore.mate);
+                } else {
+                    targetX = carnivore.mate.x;
+                    targetY = carnivore.mate.y;
+                }
+            }
+        }
+
+        // Move toward the current target, otherwise wander.
         if (targetX !== null && targetY !== null) {
             const dx = targetX - carnivore.x;
             const dy = targetY - carnivore.y;
