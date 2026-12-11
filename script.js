@@ -300,6 +300,24 @@ const CARNIVORE_MATE_RADIUS = 1000;
 const CARNIVORE_MATE_DISTANCE = 20;
 
 // ======================
+// HERBIVORE SOUND EFFECTS
+// ======================
+
+function playHerbivoreSound(filename, x, y) {
+    const left = -cameraX;
+    const top = -cameraY;
+    const right = left + canvas.width / ZOOM;
+    const bottom = top + canvas.height / ZOOM;
+
+    // Only play sounds for herbivores currently visible on screen.
+    if (x < left || x > right || y < top || y > bottom) return;
+
+    const sound = new Audio(filename);
+    sound.volume = 0.5;
+    sound.play().catch(() => {});
+}
+
+// ======================
 // POINTER LOCK
 // ======================
 
@@ -1587,6 +1605,8 @@ function reproduceCarnivores(parentA, parentB) {
 
     parentA.physical.children += babyCount;
     parentB.physical.children += babyCount;
+
+    playHerbivoreSound("reproduce.mp3", parentA.x, parentA.y);
     parentA.reproduce = 0;
     parentB.reproduce = 0;
     parentA.mate = null;
@@ -1724,6 +1744,12 @@ function updateCarnivores(deltaTime) {
                 const preyIndex = herbivores.indexOf(carnivore.target);
 
                 if (preyIndex !== -1) {
+                    const eatenHerbivore = herbivores[preyIndex];
+                    playHerbivoreSound(
+                        "die.mp3",
+                        eatenHerbivore.x,
+                        eatenHerbivore.y
+                    );
                     herbivores.splice(preyIndex, 1);
                     carnivore.hunger = Math.max(
                         0,
@@ -1866,6 +1892,16 @@ function drawCarnivores() {
 
         ctx.closePath();
         ctx.fill();
+
+        // Name label
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(
+            carnivore.name,
+            carnivore.x,
+            carnivore.y - carnivore.size - 5
+        );
     }
 }
 
@@ -2103,6 +2139,8 @@ function reproduceHerbivores(parentA, parentB) {
     parentA.physical.children += babyCount;
     parentB.physical.children += babyCount;
 
+    playHerbivoreSound("reproduce.mp3", parentA.x, parentA.y);
+
     // Add caretaking to both parents when they first have children.
     if (parentA.needs.caretaking === undefined) {
         parentA.needs.caretaking = 0;
@@ -2304,6 +2342,7 @@ function updateHerbivores(deltaTime) {
                 herbivoreSidebar.classList.remove("open");
             }
 
+            playHerbivoreSound("die.mp3", herbivore.x, herbivore.y);
             herbivores.splice(i, 1);
             continue;
         }
@@ -2506,6 +2545,7 @@ function updateHerbivores(deltaTime) {
                     if (flowerIndex !== -1) {
                         flower.eatable = false;
                         flowers.splice(flowerIndex, 1);
+                        playHerbivoreSound("eat.mp3", herbivore.x, herbivore.y);
                     }
 
                     if (flower.type === "blue") {
