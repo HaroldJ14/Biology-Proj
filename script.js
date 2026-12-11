@@ -218,13 +218,36 @@ const worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
 const DAY_LENGTH = 180; // 3 real-time minutes
 
 let timeOfDay = 8; // Start at 8 AM
+let currentDay = 1;
+
+const dayDisplay = document.getElementById("dayDisplay");
+const timeDisplay = document.getElementById("timeDisplay");
+const timePanel = document.getElementById("timePanel");
+const toggleTime = document.getElementById("toggleTime");
+
+toggleTime.addEventListener("click", () => {
+    timePanel.classList.toggle("open");
+    toggleTime.textContent = timePanel.classList.contains("open")
+        ? "Time ▲"
+        : "Time ▼";
+});
 
 function updateTime(deltaTime) {
     timeOfDay += (24 / DAY_LENGTH) * deltaTime;
 
     if (timeOfDay >= 24) {
         timeOfDay -= 24;
+        currentDay++;
     }
+
+    const hours24 = Math.floor(timeOfDay);
+    const minutes = Math.floor((timeOfDay - hours24) * 60);
+    const period = hours24 >= 12 ? "PM" : "AM";
+    const hours12 = hours24 % 12 || 12;
+
+    dayDisplay.textContent = currentDay;
+    timeDisplay.textContent =
+        hours12 + ":" + String(minutes).padStart(2, "0") + " " + period;
 }
 
 // ======================
