@@ -269,3 +269,34 @@ html, body {
 #startSimulation:active {
     transform: translateY(0);
 }
+
+
+/* SETTINGS MENU */
+#openSettings {
+    display: block; margin: 14px auto 0; padding: 12px 30px;
+    border: 1px solid rgba(255,255,255,.55); border-radius: 9px;
+    background: rgba(255,255,255,.12); color: white; font-size: 16px; cursor: pointer;
+}
+#openSettings:hover { background: rgba(255,255,255,.22); }
+#settingsPanel {
+    position: fixed; inset: 0; z-index: 1001; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(5,12,15,.96); color: white; font-family: Arial,sans-serif;
+}
+#settingsPanel.open { display: flex; }
+#settingsContent { width: min(90%,560px); padding: 38px; box-sizing: border-box; }
+#settingsContent h2 { margin: 0 0 28px; font-size: 38px; }
+.settingOption {
+    display: flex; align-items: flex-start; gap: 14px; padding: 18px;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+    background: rgba(255,255,255,.07); cursor: pointer;
+}
+.settingOption input { width: 20px; height: 20px; margin-top: 2px; accent-color: #55b875; cursor: pointer; }
+.settingOption strong,.settingOption small { display: block; }
+.settingOption strong { margin-bottom: 8px; font-size: 17px; }
+.settingOption small { color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.5; }
+#closeSettings {
+    display: block; margin: 24px auto 0; padding: 12px 32px;
+    border: 2px solid #b8f0c1; border-radius: 9px; background: #398b52;
+    color: white; font-size: 16px; font-weight: bold; cursor: pointer;
+}
