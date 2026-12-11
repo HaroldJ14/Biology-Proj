@@ -3555,7 +3555,15 @@ function updatePopulationChart(deltaTime) {
    let radius=waterBrushSize/2;
    for(const p of waterStrokePoints)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y)+waterBrushSize/2);
    const pond={x:center.x,y:center.y,radius,points,holes:[],depth:waterDepth};
-   ponds.push(pond);lowerTerrainForNewPond(pond);terrainNeedsRefresh=true;pondSpatialGrid=buildSpatialGrid(ponds);
+   ponds.push(pond);
+
+   // Clear any flowers whose centers are covered by the newly painted water.
+   for(let i=flowers.length-1;i>=0;i--){
+     const flower=flowers[i];
+     if(isPointInsidePolygon(flower.x,flower.y,points))flowers.splice(i,1);
+   }
+
+   lowerTerrainForNewPond(pond);terrainNeedsRefresh=true;pondSpatialGrid=buildSpatialGrid(ponds);
  }
  function removeWaterStroke(path){
    const erase=buildWaterStrokePolygon(path,waterBrushSize/2);
