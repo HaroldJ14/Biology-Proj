@@ -372,6 +372,16 @@ function playHerbivoreSound(filename, x, y) {
 // POINTER LOCK
 // ======================
 
+let simulationStarted = false;
+
+const mainMenu = document.getElementById("mainMenu");
+const startSimulationButton = document.getElementById("startSimulation");
+
+startSimulationButton.addEventListener("click", () => {
+    simulationStarted = true;
+    mainMenu.style.display = "none";
+});
+
 const enterButton = document.getElementById("enterWorld");
 
 enterButton.addEventListener("click", () => {
@@ -3237,6 +3247,12 @@ function animate(time) {
             : (time - lastFrameTime) / 1000;
 
         lastFrameTime = time;
+
+        // Keep the world visible behind the main menu without advancing the simulation.
+        if (!simulationStarted) {
+            drawWorld(time);
+            return;
+        }
 
         updateFlowers(deltaTime);
         updateSeeds(deltaTime);
