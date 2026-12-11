@@ -2341,8 +2341,7 @@ function reproduceHerbivores(parentA, parentB) {
     }
 
     // Count all offspring, including twins.
-    parentA.physical.children += babyCount;
-    parentB.physical.children += babyCount;
+
 
     playHerbivoreSound("Reproduce.wav", parentA.x, parentA.y);
 
