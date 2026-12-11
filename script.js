@@ -120,10 +120,10 @@ function updateHerbivoreSidebar() {
     }
 
     document.getElementById("herbivoreName").textContent =
-        isCarnivore ? "Carnivore" : creature.name;
+        creature.name;
 
     document.getElementById("herbivoreSex").textContent =
-        isCarnivore ? "Predator" : creature.sex;
+        creature.sex;
 
     document.getElementById("herbivoreX").textContent =
         Math.round(creature.x);
@@ -1374,6 +1374,7 @@ function createCarnivore(
             children: 0
         },
 
+        name: generateName(),
         sex: Math.random() < 0.5 ? "male" : "female",
         reproduce: isBaby ? 0 : Math.random() * 30,
         mate: null,
