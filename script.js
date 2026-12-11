@@ -1509,33 +1509,35 @@ function isCarnivoreReproductionHighest(carnivore) {
 
 
 function getCarnivorePriorities(carnivore) {
-    // The order also decides ties: thirst, hunger, reproduce.
-    const candidates = [
-        {
-            name: "prioritizeThirst",
-            value: carnivore.thirst,
-            eligible: carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD
-        },
-        {
-            name: "prioritizeHunger",
-            value: carnivore.hunger,
-            eligible: carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD
-        },
-        {
-            name: "prioritizeReproduction",
-            value: carnivore.reproduce,
-            eligible: carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD
-        }
-    ];
+    // Check in priority order. Strict > preserves the original tie behavior.
+    let highestValue = -Infinity;
+    let chosen = null;
 
-    candidates.sort((a, b) => b.value - a.value);
-
-    const chosen = candidates.find(candidate => candidate.eligible)?.name;
+    if (
+        carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD &&
+        carnivore.thirst > highestValue
+    ) {
+        highestValue = carnivore.thirst;
+        chosen = "thirst";
+    }
+    if (
+        carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD &&
+        carnivore.hunger > highestValue
+    ) {
+        highestValue = carnivore.hunger;
+        chosen = "hunger";
+    }
+    if (
+        carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
+        carnivore.reproduce > highestValue
+    ) {
+        chosen = "reproduction";
+    }
 
     return {
-        prioritizeThirst: chosen === "prioritizeThirst",
-        prioritizeHunger: chosen === "prioritizeHunger",
-        prioritizeReproduction: chosen === "prioritizeReproduction"
+        prioritizeThirst: chosen === "thirst",
+        prioritizeHunger: chosen === "hunger",
+        prioritizeReproduction: chosen === "reproduction"
     };
 }
 
@@ -1598,8 +1600,9 @@ function reproduceCarnivores(parentA, parentB) {
 // ======================
 
 function updateCarnivores(deltaTime) {
+    // The carnivore grid was already built at the start of this frame
+    // in updateHerbivores. Only herbivores need rebuilding after moving. 
     herbivoreSpatialGrid = buildSpatialGrid(herbivores);
-    carnivoreSpatialGrid = buildSpatialGrid(carnivores);
 
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
@@ -1826,7 +1829,22 @@ function updateCarnivores(deltaTime) {
 // ======================
 
 function drawCarnivores() {
+    const left = -cameraX - 30;
+    const top = -cameraY - 30;
+    const right = left + canvas.width / ZOOM + 60;
+    const bottom = top + canvas.height / ZOOM + 60;
+
     for (const carnivore of carnivores) {
+        const margin = carnivore.size + 10;
+        if (
+            carnivore.x < left - margin ||
+            carnivore.x > right + margin ||
+            carnivore.y < top - margin ||
+            carnivore.y > bottom + margin
+        ) {
+            continue;
+        }
+
         ctx.fillStyle = carnivore.sex === "female"
             ? "#FF9F43"
             : CARNIVORE_COLOR;
@@ -1915,45 +1933,42 @@ function getHerbivorePriorities(herbivore) {
     const needs = herbivore.needs;
     const sleepThreshold = herbivore.sleeping ? 25 : 75;
 
-    // The order also decides ties: flee, sleep, thirst, hunger, reproduce.
-    const candidates = [
-        {
-            name: "prioritizeFlee",
-            value: needs.fleePredators,
-            eligible: needs.fleePredators > 0
-        },
-        {
-            name: "prioritizeSleep",
-            value: needs.sleep,
-            eligible: needs.sleep >= sleepThreshold
-        },
-        {
-            name: "prioritizeThirst",
-            value: needs.thirsty,
-            eligible: needs.thirsty >= HERBIVORE_THIRST_THRESHOLD
-        },
-        {
-            name: "prioritizeHunger",
-            value: needs.hungry,
-            eligible: needs.hungry >= HERBIVORE_HUNGER_THRESHOLD
-        },
-        {
-            name: "prioritizeReproduction",
-            value: needs.reproduce,
-            eligible: needs.reproduce > 0
-        }
-    ];
+    // Check in priority order. Strict > preserves the original tie behavior.
+    let highestValue = -Infinity;
+    let chosen = null;
 
-    candidates.sort((a, b) => b.value - a.value);
-
-    const chosen = candidates.find(candidate => candidate.eligible)?.name;
+    if (needs.fleePredators > 0 && needs.fleePredators > highestValue) {
+        highestValue = needs.fleePredators;
+        chosen = "flee";
+    }
+    if (needs.sleep >= sleepThreshold && needs.sleep > highestValue) {
+        highestValue = needs.sleep;
+        chosen = "sleep";
+    }
+    if (
+        needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
+        needs.thirsty > highestValue
+    ) {
+        highestValue = needs.thirsty;
+        chosen = "thirst";
+    }
+    if (
+        needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
+        needs.hungry > highestValue
+    ) {
+        highestValue = needs.hungry;
+        chosen = "hunger";
+    }
+    if (needs.reproduce > 0 && needs.reproduce > highestValue) {
+        chosen = "reproduction";
+    }
 
     return {
-        prioritizeFlee: chosen === "prioritizeFlee",
-        prioritizeSleep: chosen === "prioritizeSleep",
-        prioritizeThirst: chosen === "prioritizeThirst",
-        prioritizeHunger: chosen === "prioritizeHunger",
-        prioritizeReproduction: chosen === "prioritizeReproduction"
+        prioritizeFlee: chosen === "flee",
+        prioritizeSleep: chosen === "sleep",
+        prioritizeThirst: chosen === "thirst",
+        prioritizeHunger: chosen === "hunger",
+        prioritizeReproduction: chosen === "reproduction"
     };
 }
 
@@ -2129,7 +2144,22 @@ function generateHerbivores() {
 // ======================
 
 function drawHerbivores() {
+    const left = -cameraX - 30;
+    const top = -cameraY - 30;
+    const right = left + canvas.width / ZOOM + 60;
+    const bottom = top + canvas.height / ZOOM + 60;
+
     for (const herbivore of herbivores) {
+        const margin = herbivore.size + 20;
+        if (
+            herbivore.x < left - margin ||
+            herbivore.x > right + margin ||
+            herbivore.y < top - margin ||
+            herbivore.y > bottom + margin
+        ) {
+            continue;
+        }
+
         ctx.fillStyle = herbivore.sleeping
             ? "#555577"
             : herbivore.sex === "male"
