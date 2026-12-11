@@ -264,6 +264,8 @@ const PINK_FLOWER_HUNGER_REDUCTION = 100;
 const PINK_FLOWER_THIRST_REDUCTION = 25;
 
 const HERBIVORE_REPRODUCE_RATE = 1;
+const HERBIVORE_MATURITY_AGE = 30;
+const HERBIVORE_MATE_SEARCH_INTERVAL = 1;
 const HERBIVORE_MATE_RADIUS = 1000;
 const HERBIVORE_MATE_DISTANCE = 20;
 
@@ -1880,6 +1882,8 @@ function findMate(herbivore) {
         if (candidate === herbivore) continue;
         if (candidate.sex === herbivore.sex) continue;
         if (candidate.mate !== null || herbivore.mate !== null) continue;
+        if (candidate.physical.age < HERBIVORE_MATURITY_AGE) continue;
+        if (herbivore.physical.age < HERBIVORE_MATURITY_AGE) continue;
         if (
             candidate.physical.generation !==
             herbivore.physical.generation
@@ -1988,7 +1992,8 @@ function createHerbivore(
 
         physical: {
             generation: generation,
-            children: 0
+            children: 0,
+            age: isBaby ? 0 : HERBIVORE_MATURITY_AGE
         },
 
         direction: Math.random() * Math.PI * 2,
@@ -2171,6 +2176,8 @@ function updateHerbivores(deltaTime) {
         // UPDATE NEEDS
         // ======================
 
+        herbivore.physical.age += deltaTime;
+
         const isNight =
             timeOfDay >= 18 || timeOfDay < 6;
 
@@ -2202,11 +2209,13 @@ function updateHerbivores(deltaTime) {
                 HERBIVORE_THIRST_RATE * needRate * deltaTime
         );
 
-        herbivore.needs.reproduce = Math.min(
-            100,
-            herbivore.needs.reproduce +
-                HERBIVORE_REPRODUCE_RATE * deltaTime
-        );
+        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE) {
+            herbivore.needs.reproduce = Math.min(
+                100,
+                herbivore.needs.reproduce +
+                    HERBIVORE_REPRODUCE_RATE * deltaTime
+            );
+        }
 
         // Detect nearby carnivores and trigger a fear response.
         let nearestCarnivore = null;
@@ -2512,8 +2521,12 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         } else if (prioritizeReproduction) {
-            if (herbivore.mate === null) {
+            if (
+                herbivore.mate === null &&
+                herbivore.mateSearchTimer <= 0
+            ) {
                 findMate(herbivore);
+                herbivore.mateSearchTimer = HERBIVORE_MATE_SEARCH_INTERVAL;
             }
 
             if (herbivore.mate !== null) {
