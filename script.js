@@ -217,6 +217,9 @@ const HERBIVORE_THIRST_RATE = 0.5;
 const HERBIVORE_DRINK_DISTANCE = 14;
 const HERBIVORE_THIRST_REDUCTION = 70;
 
+const HERBIVORE_FLEE_RADIUS = 300;
+const HERBIVORE_FLEE_DISTANCE = 450;
+
 const BLUE_FLOWER_THIRST_REDUCTION = 65;
 const BLUE_FLOWER_HUNGER_REDUCTION = 75;
 
@@ -1593,31 +1596,40 @@ function getHerbivorePriorities(herbivore) {
         needs.fleePredators
     );
 
+    const prioritizeFlee =
+        needs.fleePredators > 0 &&
+        needs.fleePredators === highestNeed;
+
     const sleepThreshold = herbivore.sleeping ? 25 : 75;
 
     const prioritizeSleep =
         needs.sleep >= sleepThreshold &&
-        needs.sleep === highestNeed;
+        needs.sleep === highestNeed &&
+        !prioritizeFlee;
 
     const prioritizeThirst =
         needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
         needs.thirsty === highestNeed &&
-        !prioritizeSleep;
+        !prioritizeSleep &&
+        !prioritizeFlee;
 
     const prioritizeHunger =
         needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
         needs.hungry === highestNeed &&
         !prioritizeSleep &&
-        !prioritizeThirst;
+        !prioritizeThirst &&
+        !prioritizeFlee;
 
     const prioritizeReproduction =
         needs.reproduce === highestNeed &&
         highestNeed > 0 &&
         !prioritizeSleep &&
         !prioritizeThirst &&
-        !prioritizeHunger;
+        !prioritizeHunger &&
+        !prioritizeFlee;
 
     return {
+        prioritizeFlee,
         prioritizeSleep,
         prioritizeThirst,
         prioritizeHunger,
@@ -1875,6 +1887,24 @@ function updateHerbivores(deltaTime) {
                 HERBIVORE_REPRODUCE_RATE * deltaTime
         );
 
+        // Detect nearby carnivores and trigger a fear response.
+        let nearestCarnivore = null;
+        let nearestCarnivoreDistance = HERBIVORE_FLEE_RADIUS;
+
+        for (const carnivore of carnivores) {
+            const distance = Math.hypot(
+                carnivore.x - herbivore.x,
+                carnivore.y - herbivore.y
+            );
+
+            if (distance < nearestCarnivoreDistance) {
+                nearestCarnivoreDistance = distance;
+                nearestCarnivore = carnivore;
+            }
+        }
+
+        herbivore.needs.fleePredators = nearestCarnivore ? 100 : 0;
+
         // ======================
         // CHECK MATE
         // ======================
@@ -1931,6 +1961,7 @@ function updateHerbivores(deltaTime) {
 
         const priorities = getHerbivorePriorities(herbivore);
 
+        const prioritizeFlee = priorities.prioritizeFlee;
         const prioritizeSleep = priorities.prioritizeSleep;
         const prioritizeThirst = priorities.prioritizeThirst;
         const prioritizeHunger = priorities.prioritizeHunger;
@@ -1940,10 +1971,24 @@ function updateHerbivores(deltaTime) {
         let targetY = null;
 
         // ======================
+        // FLEE FROM PREDATORS
+        // ======================
+
+        if (prioritizeFlee && nearestCarnivore) {
+            const dx = herbivore.x - nearestCarnivore.x;
+            const dy = herbivore.y - nearestCarnivore.y;
+            const distance = Math.hypot(dx, dy) || 1;
+
+            targetX = herbivore.x + (dx / distance) * HERBIVORE_FLEE_DISTANCE;
+            targetY = herbivore.y + (dy / distance) * HERBIVORE_FLEE_DISTANCE;
+            herbivore.sleeping = false;
+            herbivore.mate = null;
+
+        // ======================
         // SLEEP
         // ======================
 
-        if (prioritizeSleep) {
+        } else if (prioritizeSleep) {
             herbivore.sleeping = true;
 
             herbivore.needs.sleep = Math.max(
