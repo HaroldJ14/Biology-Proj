@@ -28,6 +28,23 @@ html, body {
     cursor: pointer;
 }
 
+#backToMenu {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 20;
+    padding: 12px 18px;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 9px;
+    background: rgba(20,30,35,.92);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+#backToMenu:hover { background: rgba(55,85,65,.96); }
+
+
 #zoomControls {
     position: fixed;
     bottom: 20px;
