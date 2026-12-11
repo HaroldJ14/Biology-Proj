@@ -2241,22 +2241,43 @@ function drawCarnivores() {
                     ? "#FF9F43"
                     : CARNIVORE_COLOR;
 
+        // Rounded triangular body
+        const trianglePoints = [
+            { x: carnivore.x, y: carnivore.y - carnivore.size },
+            { x: carnivore.x - carnivore.size, y: carnivore.y + carnivore.size },
+            { x: carnivore.x + carnivore.size, y: carnivore.y + carnivore.size }
+        ];
+
+        const cornerCut = 0.18;
         ctx.beginPath();
 
-        ctx.moveTo(
-            carnivore.x,
-            carnivore.y - carnivore.size
-        );
+        for (let i = 0; i < trianglePoints.length; i++) {
+            const previous = trianglePoints[
+                (i - 1 + trianglePoints.length) % trianglePoints.length
+            ];
+            const current = trianglePoints[i];
+            const next = trianglePoints[
+                (i + 1) % trianglePoints.length
+            ];
 
-        ctx.lineTo(
-            carnivore.x - carnivore.size,
-            carnivore.y + carnivore.size
-        );
+            const startX = current.x + (previous.x - current.x) * cornerCut;
+            const startY = current.y + (previous.y - current.y) * cornerCut;
+            const endX = current.x + (next.x - current.x) * cornerCut;
+            const endY = current.y + (next.y - current.y) * cornerCut;
 
-        ctx.lineTo(
-            carnivore.x + carnivore.size,
-            carnivore.y + carnivore.size
-        );
+            if (i === 0) {
+                ctx.moveTo(startX, startY);
+            } else {
+                ctx.lineTo(startX, startY);
+            }
+
+            ctx.quadraticCurveTo(
+                current.x,
+                current.y,
+                endX,
+                endY
+            );
+        }
 
         ctx.closePath();
         ctx.fill();
