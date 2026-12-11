@@ -301,6 +301,9 @@ const CARNIVORE_TURN_AMOUNT = 2.4;
 
 const CARNIVORE_REPRODUCE_RATE = 0.25;
 const CARNIVORE_REPRODUCE_THRESHOLD = 75;
+const CARNIVORE_MATURITY_AGE = 30;
+const CARNIVORE_REPRODUCE_COOLDOWN = 120;
+const CARNIVORE_MATE_SEARCH_INTERVAL = 1;
 const CARNIVORE_MATE_RADIUS = 1000;
 const CARNIVORE_MATE_DISTANCE = 20;
 
@@ -1440,7 +1443,8 @@ function createCarnivore(
 
         physical: {
             generation: generation,
-            children: 0
+            children: 0,
+            age: isBaby ? 0 : CARNIVORE_MATURITY_AGE
         },
 
         name: generateName(),
@@ -1456,6 +1460,7 @@ function createCarnivore(
         pondSearchTimer: 0,
         preySearchTimer: 0,
         mateSearchTimer: 0,
+        reproduceCooldown: 0,
 
         hunger: Math.random() * 30,
         thirst: Math.random() * 30,
@@ -1499,6 +1504,9 @@ function findCarnivoreMate(carnivore) {
         if (candidate === carnivore) continue;
         if (candidate.sex === carnivore.sex) continue;
         if (candidate.mate !== null || carnivore.mate !== null) continue;
+        if (candidate.physical.age < CARNIVORE_MATURITY_AGE) continue;
+        if (carnivore.physical.age < CARNIVORE_MATURITY_AGE) continue;
+        if (candidate.reproduceCooldown > 0 || carnivore.reproduceCooldown > 0) continue;
         if (
             candidate.physical.generation !==
             carnivore.physical.generation
@@ -1523,6 +1531,8 @@ function findCarnivoreMate(carnivore) {
 
 function isCarnivoreReproductionHighest(carnivore) {
     return (
+        carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
+        carnivore.reproduceCooldown <= 0 &&
         carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
         carnivore.reproduce >= carnivore.hunger &&
         carnivore.reproduce >= carnivore.thirst
@@ -1558,6 +1568,8 @@ function getCarnivorePriorities(carnivore) {
         chosen = "hunger";
     }
     if (
+        carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
+        carnivore.reproduceCooldown <= 0 &&
         carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
         carnivore.reproduce > highestValue
     ) {
@@ -1576,6 +1588,9 @@ function reproduceCarnivores(parentA, parentB) {
     if (!carnivores.includes(parentA)) return;
     if (!carnivores.includes(parentB)) return;
     if (parentA.mate !== parentB || parentB.mate !== parentA) return;
+    if (parentA.physical.age < CARNIVORE_MATURITY_AGE) return;
+    if (parentB.physical.age < CARNIVORE_MATURITY_AGE) return;
+    if (parentA.reproduceCooldown > 0 || parentB.reproduceCooldown > 0) return;
 
     const bothPursuing =
         isCarnivoreReproductionHighest(parentA) &&
@@ -1623,6 +1638,8 @@ function reproduceCarnivores(parentA, parentB) {
 
     parentA.reproduce = 0;
     parentB.reproduce = 0;
+    parentA.reproduceCooldown = CARNIVORE_REPRODUCE_COOLDOWN;
+    parentB.reproduceCooldown = CARNIVORE_REPRODUCE_COOLDOWN;
     parentA.mate = null;
     parentB.mate = null;
 }
@@ -1638,6 +1655,12 @@ function updateCarnivores(deltaTime) {
 
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
+
+        carnivore.physical.age += deltaTime;
+        carnivore.reproduceCooldown = Math.max(
+            0,
+            carnivore.reproduceCooldown - deltaTime
+        );
 
         const isNight = timeOfDay >= 18 || timeOfDay < 6;
 
@@ -1665,10 +1688,15 @@ function updateCarnivores(deltaTime) {
             carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
         );
 
-        carnivore.reproduce = Math.min(
-            100,
-            carnivore.reproduce + CARNIVORE_REPRODUCE_RATE * deltaTime
-        );
+        if (
+            carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
+            carnivore.reproduceCooldown <= 0
+        ) {
+            carnivore.reproduce = Math.min(
+                100,
+                carnivore.reproduce + CARNIVORE_REPRODUCE_RATE * deltaTime
+            );
+        }
 
         if (
             carnivore.mate !== null &&
@@ -1847,6 +1875,14 @@ function updateCarnivores(deltaTime) {
 
         // Find and approach a mate when reproduction is the top priority.
         if (prioritizeReproduction) {
+            if (
+                carnivore.mate === null &&
+                carnivore.mateSearchTimer <= 0
+            ) {
+                findCarnivoreMate(carnivore);
+                carnivore.mateSearchTimer = CARNIVORE_MATE_SEARCH_INTERVAL;
+            }
+
             if (carnivore.mate !== null) {
                 const dx = carnivore.mate.x - carnivore.x;
                 const dy = carnivore.mate.y - carnivore.y;
