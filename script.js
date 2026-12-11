@@ -1910,6 +1910,10 @@ function findMate(herbivore) {
         if (candidate === herbivore) continue;
         if (candidate.sex === herbivore.sex) continue;
         if (candidate.mate !== null || herbivore.mate !== null) continue;
+        if (
+            candidate.physical.generation !==
+            herbivore.physical.generation
+        ) continue;
 
         const dx = candidate.x - herbivore.x;
         const dy = candidate.y - herbivore.y;
@@ -1918,11 +1922,6 @@ function findMate(herbivore) {
         if (distance < closestDistance) {
             closestDistance = distance;
             closestMate = candidate;
-
-            if (
-                candidate.physical.generation !==
-                herbivore.physical.generation
-            ) continue;
         }
     }
 
