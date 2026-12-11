@@ -18,6 +18,18 @@
     <div id="ecosystem">
 
       <button id="enterWorld">Enter Ecosystem</button>
+      <div id="editorControls">
+        <button id="toggleImmersiveMode">Immersive Mode</button>
+        <button id="toggleTerrainMode">Terrain Mode</button>
+        <div id="editorPanel">
+          <div class="editorHeading"><strong id="editorTitle">Immersive Mode</strong><button id="closeEditor">×</button></div>
+          <label id="editorActionLabel">Action<select id="editorAction"><option value="place">Place</option><option value="move">Move</option><option value="remove">Remove</option></select></label>
+          <label id="editorTargetLabel">Object<select id="editorTarget"><option value="flower">Flowers</option><option value="herbivore">Herbivores</option><option value="carnivore">Carnivores</option></select></label>
+          <label id="terrainActionLabel" style="display:none;">Terrain tool<select id="terrainAction"><option value="raise">Raise terrain</option><option value="lower">Lower terrain</option></select></label>
+          <label id="terrainBrushLabel" style="display:none;">Brush size<input id="terrainBrush" type="range" min="100" max="2500" step="50" value="600"><span id="terrainBrushValue">600</span></label>
+          <p id="editorHelp">Choose an object and action, then click or drag on the world.</p>
+        </div>
+      </div>
 
       <div id="timePanel">
           <button id="toggleTime">
