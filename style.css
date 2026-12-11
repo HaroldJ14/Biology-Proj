@@ -314,3 +314,6 @@ html, body {
 #editorPanel input[type=range]{display:block;width:100%;margin-top:8px}
 #editorHelp{margin:12px 0 0;color:rgba(255,255,255,.72);font-size:12px;line-height:1.45}
 body.editor-active #world{cursor:crosshair}
+
+#editorControls>button{white-space:nowrap}
+@media(max-width:700px){#editorControls{left:10px;right:10px;top:70px;flex-wrap:wrap}#editorControls>button{font-size:12px;padding:8px 10px}#editorPanel{top:42px}}
