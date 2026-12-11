@@ -158,7 +158,9 @@ function updateHerbivoreSidebar() {
         creature.physical.generation;
 
     document.getElementById("herbivoreChildren").textContent =
-        creature.physical.children;
+        creature.physical.children.length > 0
+            ? creature.physical.children.join(", ")
+            : "None";
 
     const caretakingRow =
         document.getElementById("caretakingRow");
@@ -1514,7 +1516,7 @@ function createCarnivore(
 
         physical: {
             generation: generation,
-            children: 0,
+            children: [],
             age: isBaby ? 0 : CARNIVORE_MATURITY_AGE
         },
 
@@ -1692,16 +1694,18 @@ function reproduceCarnivores(parentA, parentB) {
             Math.min(WORLD_HEIGHT, centerY + Math.sin(angle) * distance)
         );
 
-        carnivores.push(
-            createCarnivore(
-                babyX,
-                babyY,
-                generation,
-                true,
-                babySize,
-                babySpeed
-            )
+        const baby = createCarnivore(
+            babyX,
+            babyY,
+            generation,
+            true,
+            babySize,
+            babySpeed
         );
+
+        carnivores.push(baby);
+        parentA.physical.children.push(baby.name);
+        parentB.physical.children.push(baby.name);
     }
 
     parentA.physical.children += babyCount;
@@ -2324,16 +2328,18 @@ function reproduceHerbivores(parentA, parentB) {
             )
         );
 
-        herbivores.push(
-            createHerbivore(
-                babyX,
-                babyY,
-                generation,
-                true,
-                babySize,
-                babySpeed
-            )
+        const baby = createHerbivore(
+            babyX,
+            babyY,
+            generation,
+            true,
+            babySize,
+            babySpeed
         );
+
+        herbivores.push(baby);
+        parentA.physical.children.push(baby.name);
+        parentB.physical.children.push(baby.name);
     }
 
     // Count all offspring, including twins.
