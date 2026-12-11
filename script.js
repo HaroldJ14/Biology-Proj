@@ -1060,7 +1060,7 @@ function releaseSeeds(flower) {
 function generateFlowers() {
     flowers = [];
 
-    const flowerCount = 5000;
+    const flowerCount = 7500;
 
     const spacing = 250;
     const flowerGrid = new Map();
