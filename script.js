@@ -165,7 +165,7 @@ function updateHerbivoreSidebar() {
         (isCarnivore ? creature.reproduce : creature.needs.reproduce).toFixed(1);
 
     document.getElementById("herbivoreSleep").textContent =
-        isCarnivore ? "N/A" : creature.needs.sleep.toFixed(1);
+        isCarnivore ? creature.sleep.toFixed(1) : creature.needs.sleep.toFixed(1);
 
     document.getElementById("herbivoreFear").textContent =
         isCarnivore ? "N/A" : creature.needs.fleePredators.toFixed(1);
