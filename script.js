@@ -161,10 +161,8 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreThirst").textContent =
         (isCarnivore ? creature.thirst : creature.needs.thirsty).toFixed(1);
 
-    document.getElementById("herbivore").textContent =
-        isCarnivore
-            ? creature..toFixed(1)
-            : creature.needs..toFixed(1);
+    document.getElementById("herbivoreReproduce").textContent =
+        (isCarnivore ? creature.reproduce : creature.needs.reproduce).toFixed(1);
 
     document.getElementById("herbivoreSleep").textContent =
         isCarnivore ? "N/A" : creature.needs.sleep.toFixed(1);
