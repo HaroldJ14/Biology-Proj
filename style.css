@@ -334,4 +334,15 @@ html, body {
 body.editor-active #world{cursor:crosshair}
 
 #editorControls>button{white-space:nowrap}
-@media(max-width:700px){#editorControls{left:10px;right:10px;top:70px;flex-wrap:wrap}#editorControls>button{font-size:12px;padding:8px 10px}#editorPanel{top:42px}}
+@media(max-width:700px){#editorControls{left:10px;right:10px;top:70px;flex-wrap:wrap}#editorControls>button{font-size:12px;padding:8px 10px}}
+
+/* CONSISTENT BUTTON FINISH */
+button:not(#closeHerbivoreSidebar):not(#closeEditor) {
+    border: 2px solid #17251d;
+    box-shadow: inset 0 1px rgba(255,255,255,.10), 0 2px 0 rgba(0,0,0,.35);
+}
+
+button:not(#closeHerbivoreSidebar):not(#closeEditor):focus-visible {
+    outline: 2px solid #c5e8ce;
+    outline-offset: 3px;
+}
