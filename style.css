@@ -269,9 +269,9 @@ html, body {
 
 #startSimulation {
     padding: 15px 34px;
-    border: 2px solid #b8f0c1;
+    border: 2px solid rgb(0, 255, 0);
     border-radius: 10px;
-    background: #398b52;
+    background: rgb(0, 200, 0);
     color: white;
     font-size: 18px;
     font-weight: bold;
