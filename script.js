@@ -263,6 +263,7 @@ const PINK_FLOWER_THIRST_REDUCTION = 25;
 
 const HERBIVORE_REPRODUCE_RATE = 0.25;
 const HERBIVORE_MATURITY_AGE = 30;
+const HERBIVORE_REPRODUCE_COOLDOWN = 120;
 const HERBIVORE_MATE_SEARCH_INTERVAL = 1;
 const HERBIVORE_MATE_RADIUS = 500;
 const HERBIVORE_MATE_DISTANCE = 20;
@@ -2054,6 +2055,7 @@ function findMate(herbivore) {
         if (candidate.mate !== null || herbivore.mate !== null) continue;
         if (candidate.physical.age < HERBIVORE_MATURITY_AGE) continue;
         if (herbivore.physical.age < HERBIVORE_MATURITY_AGE) continue;
+        if (candidate.reproduceCooldown > 0 || herbivore.reproduceCooldown > 0) continue;
         if (
             candidate.physical.generation !==
             herbivore.physical.generation
@@ -2111,7 +2113,12 @@ function getHerbivorePriorities(herbivore) {
         highestValue = needs.hungry;
         chosen = "hunger";
     }
-    if (needs.reproduce > 0 && needs.reproduce > highestValue) {
+    if (
+        herbivore.physical.age >= HERBIVORE_MATURITY_AGE &&
+        herbivore.reproduceCooldown <= 0 &&
+        needs.reproduce > 0 &&
+        needs.reproduce > highestValue
+    ) {
         chosen = "reproduction";
     }
 
@@ -2186,6 +2193,7 @@ function createHerbivore(
 
         mate: null,
         mateSearchTimer: 0,
+        reproduceCooldown: 0,
         sleeping: false
     };
 }
@@ -2200,6 +2208,9 @@ function reproduceHerbivores(parentA, parentB) {
 
     if (parentA.mate !== parentB) return;
     if (parentB.mate !== parentA) return;
+    if (parentA.physical.age < HERBIVORE_MATURITY_AGE) return;
+    if (parentB.physical.age < HERBIVORE_MATURITY_AGE) return;
+    if (parentA.reproduceCooldown > 0 || parentB.reproduceCooldown > 0) return;
 
     // Check whether both parents were pursuing reproduction.
     const bothPursuing =
@@ -2271,6 +2282,8 @@ function reproduceHerbivores(parentA, parentB) {
     // Reset reproduction and release the pair.
     parentA.needs.reproduce = 0;
     parentB.needs.reproduce = 0;
+    parentA.reproduceCooldown = HERBIVORE_REPRODUCE_COOLDOWN;
+    parentB.reproduceCooldown = HERBIVORE_REPRODUCE_COOLDOWN;
 
     parentA.mate = null;
     parentB.mate = null;
@@ -2361,6 +2374,10 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         herbivore.physical.age += deltaTime;
+        herbivore.reproduceCooldown = Math.max(
+            0,
+            herbivore.reproduceCooldown - deltaTime
+        );
 
         const isNight =
             timeOfDay >= 18 || timeOfDay < 6;
@@ -2393,7 +2410,10 @@ function updateHerbivores(deltaTime) {
                 HERBIVORE_THIRST_RATE * needRate * deltaTime
         );
 
-        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE) {
+        if (
+            herbivore.physical.age >= HERBIVORE_MATURITY_AGE &&
+            herbivore.reproduceCooldown <= 0
+        ) {
             herbivore.needs.reproduce = Math.min(
                 100,
                 herbivore.needs.reproduce +
