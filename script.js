@@ -161,10 +161,10 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreThirst").textContent =
         (isCarnivore ? creature.thirst : creature.needs.thirsty).toFixed(1);
 
-    document.getElementById("herbivoreReproduce").textContent =
+    document.getElementById("herbivore").textContent =
         isCarnivore
-            ? creature.reproduce.toFixed(1)
-            : creature.needs.reproduce.toFixed(1);
+            ? creature..toFixed(1)
+            : creature.needs..toFixed(1);
 
     document.getElementById("herbivoreSleep").textContent =
         isCarnivore ? "N/A" : creature.needs.sleep.toFixed(1);
@@ -263,7 +263,7 @@ const BLUE_FLOWER_HUNGER_REDUCTION = 75;
 const PINK_FLOWER_HUNGER_REDUCTION = 100;
 const PINK_FLOWER_THIRST_REDUCTION = 25;
 
-const HERBIVORE_REPRODUCE_RATE = 1;
+const HERBIVORE_REPRODUCE_RATE = 0.25;
 const HERBIVORE_MATURITY_AGE = 30;
 const HERBIVORE_MATE_SEARCH_INTERVAL = 1;
 const HERBIVORE_MATE_RADIUS = 1000;
