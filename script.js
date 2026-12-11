@@ -3393,10 +3393,16 @@ function updatePopulationChart(deltaTime) {
  // ======================
  // SANDBOX EDITOR
  // ======================
- let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false;
+ let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, lastWaterPaint=null;
  const editorPanel=document.getElementById("editorPanel");
  const immersiveButton=document.getElementById("toggleImmersiveMode");
  const terrainButton=document.getElementById("toggleTerrainMode");
+ const waterButton=document.getElementById("toggleWaterMode");
+ const waterAction=document.getElementById("waterAction");
+ const waterBrush=document.getElementById("waterBrush");
+ const waterBrushValue=document.getElementById("waterBrushValue");
+ const waterDepthInput=document.getElementById("waterDepth");
+ const waterDepthValue=document.getElementById("waterDepthValue");
  const editorAction=document.getElementById("editorAction");
  const editorTarget=document.getElementById("editorTarget");
  const terrainAction=document.getElementById("terrainAction");
@@ -3411,6 +3417,7 @@ function updatePopulationChart(deltaTime) {
    editorPanel.classList.toggle("open",mode!=="off");
    immersiveButton.classList.toggle("active",mode==="immersive");
    terrainButton.classList.toggle("active",mode==="terrain");
+   waterButton.classList.toggle("active",mode==="water");
    document.body.classList.toggle("editor-active",mode!=="off");
    if(mode==="off") return;
    editorTitle.textContent=mode==="immersive"?"Immersive Mode":"Terrain Mode";
@@ -3418,14 +3425,20 @@ function updatePopulationChart(deltaTime) {
    document.getElementById("editorTargetLabel").style.display=mode==="immersive"?"block":"none";
    document.getElementById("terrainActionLabel").style.display=mode==="terrain"?"block":"none";
    document.getElementById("terrainBrushLabel").style.display=mode==="terrain"?"block":"none";
-   editorHelp.textContent=mode==="immersive"?"Place: click. Move: drag an object. Remove: click an object.":"Click or drag to sculpt the ground. Raise builds hills; Lower carves the land down.";
+   document.getElementById("waterActionLabel").style.display=mode==="water"?"block":"none";
+   document.getElementById("waterBrushLabel").style.display=mode==="water"?"block":"none";
+   document.getElementById("waterDepthLabel").style.display=mode==="water"?"block":"none";
+   editorHelp.textContent=mode==="immersive"?"Place: click. Move: drag an object. Remove: click an object.":mode==="terrain"?"Click or drag to sculpt the ground. Raise builds hills; Lower carves the land down.":"Paint ponds by clicking or dragging. Switch to Remove Water to erase ponds.";
  }
  immersiveButton.addEventListener("click",()=>setEditorMode(editorMode==="immersive"?"off":"immersive"));
  terrainButton.addEventListener("click",()=>setEditorMode(editorMode==="terrain"?"off":"terrain"));
+ waterButton.addEventListener("click",()=>setEditorMode(editorMode==="water"?"off":"water"));
  document.getElementById("closeEditor").addEventListener("click",()=>setEditorMode("off"));
  editorAction.addEventListener("change",()=>editorDragging=null);
  editorTarget.addEventListener("change",()=>editorDragging=null);
  terrainBrush.addEventListener("input",()=>{terrainBrushSize=Number(terrainBrush.value);terrainBrushValue.textContent=terrainBrushSize;});
+ waterBrush.addEventListener("input",()=>{waterBrushSize=Number(waterBrush.value);waterBrushValue.textContent=waterBrushSize;});
+ waterDepthInput.addEventListener("input",()=>{waterDepth=Number(waterDepthInput.value);waterDepthValue.textContent=waterDepth;});
 
  function getEditorWorldPosition(event){
    const rect=canvas.getBoundingClientRect();
@@ -3467,6 +3480,66 @@ function updatePopulationChart(deltaTime) {
    else if(editorTarget.value==="herbivore"){item.targetFlower=null;item.targetPond=null;item.mate=null;}
    else{item.target=null;item.targetPond=null;item.mate=null;}
  }
+
+ function lowerTerrainForNewPond(pond){
+   const falloffDistance=pond.radius*2;
+   const minMultiplier=0.16-(waterDepth-1)*0.025;
+   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+   for(const point of pond.points){minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);}
+   const startX=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
+   const endX=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
+   const startY=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
+   const endY=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
+   for(let y=startY;y<=endY;y++)for(let x=startX;x<=endX;x++){
+     const wx=x/(elevationColumns-1)*WORLD_WIDTH,wy=y/(elevationRows-1)*WORLD_HEIGHT;
+     const inside=isPointInsidePolygon(wx,wy,pond.points);
+     let edge=Infinity;
+     for(let i=0;i<pond.points.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.points[i],pond.points[(i+1)%pond.points.length]));
+     if(!inside&&edge>falloffDistance)continue;
+     const progress=inside?0:edge/falloffDistance;
+     const multiplier=minMultiplier+(1-minMultiplier)*progress;
+     elevationMap[y][x]*=multiplier;
+   }
+ }
+ function createEditorPond(x,y){
+   const radius=waterBrushSize;
+   const points=[];
+   const sides=12;
+   for(let i=0;i<sides;i++){
+     const angle=(Math.PI*2/sides)*i+(Math.random()-.5)*.22;
+     const r=radius*(.72+Math.random()*.28);
+     points.push({x:Math.max(0,Math.min(WORLD_WIDTH,x+Math.cos(angle)*r)),y:Math.max(0,Math.min(WORLD_HEIGHT,y+Math.sin(angle)*r))});
+   }
+   const pond={x,y,radius,points,depth:waterDepth};
+   ponds.push(pond);
+   lowerTerrainForNewPond(pond);
+   terrainNeedsRefresh=true;
+   pondSpatialGrid=buildSpatialGrid(ponds);
+   lastWaterPaint={x,y};
+ }
+ function removeEditorPond(x,y){
+   let found=-1,best=Infinity;
+   for(let i=0;i<ponds.length;i++){
+     const pond=ponds[i];
+     const distance=isPointInsidePolygon(x,y,pond.points)?0:Math.hypot(pond.x-x,pond.y-y);
+     const limit=pond.radius+waterBrushSize*.35;
+     if(distance<=limit&&distance<best){best=distance;found=i;}
+   }
+   if(found!==-1){ponds.splice(found,1);pondSpatialGrid=buildSpatialGrid(ponds);}
+   lastWaterPaint={x,y};
+ }
+ function applyWaterTool(position){
+   if(waterAction.value==="add"){
+     const spacing=waterBrushSize*.8;
+     if(lastWaterPaint&&Math.hypot(position.x-lastWaterPaint.x,position.y-lastWaterPaint.y)<spacing)return;
+     createEditorPond(position.x,position.y);
+   }else{
+     const spacing=waterBrushSize*.35;
+     if(lastWaterPaint&&Math.hypot(position.x-lastWaterPaint.x,position.y-lastWaterPaint.y)<spacing)return;
+     removeEditorPond(position.x,position.y);
+   }
+ }
+
  function sculptTerrain(p){
    const sx=WORLD_WIDTH/(elevationColumns-1),sy=WORLD_HEIGHT/(elevationRows-1);
    const cx=p.x/sx,cy=p.y/sy,rx=terrainBrushSize/sx,ry=terrainBrushSize/sy;
@@ -3490,6 +3563,7 @@ function updatePopulationChart(deltaTime) {
    if(editorMode==="off"||!simulationStarted)return;
    event.preventDefault();editorPointerDown=true;canvas.setPointerCapture(event.pointerId);
    const p=getEditorWorldPosition(event);
+   if(editorMode==="water"){lastWaterPaint=null;applyWaterTool(p);return;}
    if(editorMode==="terrain"){sculptTerrain(p);return;}
    if(editorAction.value==="place"){placeEditorObject(p);return;}
    const item=findEditorObject(p.x,p.y);if(!item)return;
@@ -3498,10 +3572,11 @@ function updatePopulationChart(deltaTime) {
  canvas.addEventListener("pointermove",event=>{
    if(editorMode==="off"||!editorPointerDown)return;
    const p=getEditorWorldPosition(event);
-   if(editorMode==="terrain")sculptTerrain(p);
+   if(editorMode==="water")applyWaterTool(p);
+   else if(editorMode==="terrain")sculptTerrain(p);
    else if(editorAction.value==="move"&&editorDragging)moveEditorObject(editorDragging,p);
  });
- function endEditorPointer(){editorPointerDown=false;editorDragging=null;finishTerrainStroke();}
+ function endEditorPointer(){editorPointerDown=false;editorDragging=null;lastWaterPaint=null;finishTerrainStroke();}
  canvas.addEventListener("pointerup",endEditorPointer);
  canvas.addEventListener("pointercancel",endEditorPointer);
  window.addEventListener("blur",endEditorPointer);
