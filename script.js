@@ -1606,7 +1606,6 @@ function reproduceCarnivores(parentA, parentB) {
     parentA.physical.children += babyCount;
     parentB.physical.children += babyCount;
 
-    playHerbivoreSound("reproduce.mp3", parentA.x, parentA.y);
     parentA.reproduce = 0;
     parentB.reproduce = 0;
     parentA.mate = null;
