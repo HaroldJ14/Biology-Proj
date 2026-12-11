@@ -241,6 +241,13 @@ const CARNIVORE_HUNGER_THRESHOLD = 35;
 const CARNIVORE_HUNGER_RADIUS = 900;
 const CARNIVORE_EAT_DISTANCE = 22;
 const CARNIVORE_HUNGER_REDUCTION = 75;
+
+const CARNIVORE_THIRST_RATE = 0.3;
+const CARNIVORE_THIRST_THRESHOLD = 35;
+const CARNIVORE_THIRST_RADIUS = 900;
+const CARNIVORE_DRINK_DISTANCE = 14;
+const CARNIVORE_THIRST_REDUCTION = 70;
+
 const CARNIVORE_TURN_INTERVAL = 3;
 const CARNIVORE_TURN_AMOUNT = 2.4;
 
@@ -1300,8 +1307,11 @@ function createCarnivore(x, y) {
         turnTimer: Math.random() * 3,
 
         target: null,
+        targetPond: null,
+        pondSearchTimer: 0,
 
-        hunger: Math.random() * 30
+        hunger: Math.random() * 30,
+        thirst: Math.random() * 30
     };
 }
 
@@ -1324,21 +1334,73 @@ function generateCarnivores() {
 
 function updateCarnivores(deltaTime) {
     for (const carnivore of carnivores) {
-        // Increase hunger over time.
         carnivore.hunger = Math.min(
             100,
             carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
         );
 
-        const isHungry =
-            carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
+        carnivore.thirst = Math.min(
+            100,
+            carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
+        );
 
-        // Find the closest herbivore when hungry.
-        if (isHungry) {
-            if (
-                carnivore.target !== null &&
-                !herbivores.includes(carnivore.target)
-            ) {
+        const isThirsty = carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD;
+        const isHungry = carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
+
+        let targetX = null;
+        let targetY = null;
+
+        // Thirst takes priority over hunting.
+        if (isThirsty) {
+            carnivore.target = null;
+
+            if (carnivore.targetPond && !ponds.includes(carnivore.targetPond)) {
+                carnivore.targetPond = null;
+            }
+
+            carnivore.pondSearchTimer -= deltaTime;
+
+            if (!carnivore.targetPond && carnivore.pondSearchTimer <= 0) {
+                carnivore.targetPond = findNearestPond(
+                    carnivore.x,
+                    carnivore.y,
+                    CARNIVORE_THIRST_RADIUS
+                );
+                carnivore.pondSearchTimer = 0.5;
+            }
+
+            if (carnivore.targetPond) {
+                const pondPoint = getClosestPondPoint(
+                    carnivore.x,
+                    carnivore.y,
+                    carnivore.targetPond
+                );
+
+                if (pondPoint) {
+                    const dx = pondPoint.x - carnivore.x;
+                    const dy = pondPoint.y - carnivore.y;
+                    const distance = Math.hypot(dx, dy);
+
+                    if (distance <= CARNIVORE_DRINK_DISTANCE) {
+                        carnivore.thirst = Math.max(
+                            0,
+                            carnivore.thirst - CARNIVORE_THIRST_REDUCTION
+                        );
+                        carnivore.targetPond = null;
+                        carnivore.pondSearchTimer = 0.5;
+                    } else {
+                        targetX = pondPoint.x;
+                        targetY = pondPoint.y;
+                    }
+                }
+            }
+        } else {
+            carnivore.targetPond = null;
+        }
+
+        // Find prey only when not thirsty.
+        if (!isThirsty && isHungry) {
+            if (carnivore.target && !herbivores.includes(carnivore.target)) {
                 carnivore.target = null;
             }
 
@@ -1356,12 +1418,12 @@ function updateCarnivores(deltaTime) {
                     }
                 }
             }
-        } else {
+        } else if (!isThirsty) {
             carnivore.target = null;
         }
 
-        // Chase the target, or wander if there is no target.
-        if (carnivore.target !== null) {
+        // Chase and eat the selected herbivore.
+        if (!isThirsty && carnivore.target !== null) {
             const dx = carnivore.target.x - carnivore.x;
             const dy = carnivore.target.y - carnivore.y;
             const distance = Math.hypot(dx, dy);
@@ -1379,13 +1441,20 @@ function updateCarnivores(deltaTime) {
 
                 carnivore.target = null;
             } else if (distance > 0) {
+                targetX = carnivore.target.x;
+                targetY = carnivore.target.y;
+            }
+        }
+
+        // Move toward water or prey, otherwise wander.
+        if (targetX !== null && targetY !== null) {
+            const dx = targetX - carnivore.x;
+            const dy = targetY - carnivore.y;
+            const distance = Math.hypot(dx, dy);
+
+            if (distance > 0) {
                 carnivore.direction = Math.atan2(dy, dx);
-
-                const movement = Math.min(
-                    carnivore.speed * deltaTime,
-                    distance
-                );
-
+                const movement = Math.min(carnivore.speed * deltaTime, distance);
                 carnivore.x += Math.cos(carnivore.direction) * movement;
                 carnivore.y += Math.sin(carnivore.direction) * movement;
             }
@@ -1395,14 +1464,12 @@ function updateCarnivores(deltaTime) {
             if (carnivore.turnTimer <= 0) {
                 carnivore.direction +=
                     (Math.random() - 0.5) * CARNIVORE_TURN_AMOUNT * 2;
-
                 carnivore.turnTimer =
                     Math.random() * CARNIVORE_TURN_INTERVAL + 1;
             }
 
             carnivore.x +=
                 Math.cos(carnivore.direction) * carnivore.speed * deltaTime;
-
             carnivore.y +=
                 Math.sin(carnivore.direction) * carnivore.speed * deltaTime;
         }
@@ -1412,17 +1479,14 @@ function updateCarnivores(deltaTime) {
             carnivore.x = 0;
             carnivore.direction = Math.PI - carnivore.direction;
         }
-
         if (carnivore.x > WORLD_WIDTH) {
             carnivore.x = WORLD_WIDTH;
             carnivore.direction = Math.PI - carnivore.direction;
         }
-
         if (carnivore.y < 0) {
             carnivore.y = 0;
             carnivore.direction = -carnivore.direction;
         }
-
         if (carnivore.y > WORLD_HEIGHT) {
             carnivore.y = WORLD_HEIGHT;
             carnivore.direction = -carnivore.direction;
