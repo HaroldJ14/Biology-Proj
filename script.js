@@ -2318,7 +2318,7 @@ function updateHerbivores(deltaTime) {
         if (isNight) {
             herbivore.needs.sleep = Math.min(
                 100,
-                herbivore.needs.sleep + 0.8 * deltaTime
+                herbivore.needs.sleep + 2 * deltaTime
             );
         } else {
             herbivore.needs.sleep = Math.max(
