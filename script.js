@@ -81,6 +81,14 @@ function selectHerbivore(event) {
 
     if (!closestCreature) return;
 
+    // Clicking the currently followed creature stops following it.
+    if (selectedHerbivore === closestCreature) {
+        selectedHerbivore = null;
+        selectedCreatureType = null;
+        herbivoreSidebar.classList.remove("open");
+        return;
+    }
+
     selectedHerbivore = closestCreature;
     selectedCreatureType = closestType;
 
@@ -95,6 +103,15 @@ closeHerbivoreSidebar.addEventListener("click", () => {
     herbivoreSidebar.classList.remove("open");
     selectedHerbivore = null;
     selectedCreatureType = null;
+});
+
+// Escape stops camera following and closes the creature sidebar.
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !selectedHerbivore) return;
+
+    selectedHerbivore = null;
+    selectedCreatureType = null;
+    herbivoreSidebar.classList.remove("open");
 });
 
 // ======================
@@ -363,6 +380,27 @@ function clampCamera() {
 
     cameraX = Math.max(minCameraX, Math.min(0, cameraX));
     cameraY = Math.max(minCameraY, Math.min(0, cameraY));
+}
+
+// Keep the selected creature centered in the camera.
+function followSelectedCreature() {
+    if (!selectedHerbivore) return;
+
+    const stillExists = selectedCreatureType === "carnivore"
+        ? carnivores.includes(selectedHerbivore)
+        : herbivores.includes(selectedHerbivore);
+
+    if (!stillExists) {
+        selectedHerbivore = null;
+        selectedCreatureType = null;
+        herbivoreSidebar.classList.remove("open");
+        return;
+    }
+
+    cameraX = canvas.width / (2 * ZOOM) - selectedHerbivore.x;
+    cameraY = canvas.height / (2 * ZOOM) - selectedHerbivore.y;
+
+    clampCamera();
 }
 
 document.addEventListener("mousemove", (event) => {
@@ -3148,6 +3186,7 @@ function animate(time) {
         updateHerbivores(deltaTime);
         updateCarnivores(deltaTime);
         updateHerbivoreSidebar();
+        followSelectedCreature();
 
         drawWorld(time);
 
