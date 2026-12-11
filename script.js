@@ -1570,7 +1570,6 @@ function updateCarnivores(deltaTime) {
         // Find water when thirst is the highest urgent need.
         if (prioritizeThirst) {
             carnivore.target = null;
-            carnivore.mate = null;
 
             if (carnivore.targetPond && !ponds.includes(carnivore.targetPond)) {
                 carnivore.targetPond = null;
