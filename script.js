@@ -1276,14 +1276,8 @@ function generateName() {
 // CREATE HERBIVORE
 // ======================
 
-function createHerbivore(
-    x,
-    y,
-    generation = 1,
-    isBaby = false,
-    inheritedSize = Math.round((Math.random() * (25 - 10) + 10) * 100) / 100,
-    inheritedSpeed = Math.round((Math.random() * (95 - 30) + 30) * 100) / 100
-) {
+function createHerbivore(x, y, generation = 1, isBaby = false, inheritedSize = null, inheritedSpeed = null) {
+
     let finalSize = inheritedSize;
 let finalSpeed = inheritedSpeed;
 
@@ -1298,8 +1292,8 @@ if (finalSpeed === null) {
         x: x,
         y: y,
 
-        size: inheritedSize,
-        speed: inheritedSpeed,
+        size: finalSize,
+        speed: finalSpeed,
 
         physical: {
             generation: generation,
