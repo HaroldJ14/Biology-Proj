@@ -1740,7 +1740,7 @@ function getCarnivorePriorities(carnivore) {
     }
     if (
         carnivore.sleep > 0 &&
-        carnivore.sleep >= (carnivore.sleeping ? 25 : 0) &&
+        carnivore.sleep >= (carnivore.sleeping ? 25 : CARNIVORE_SLEEP_THRESHOLD) &&
         carnivore.sleep > highestValue
     ) {
         highestValue = carnivore.sleep;
@@ -2336,7 +2336,7 @@ function updateCaretaking(creature, species) {
 
 function getHerbivorePriorities(herbivore) {
     const needs = herbivore.needs;
-    const sleepThreshold = herbivore.sleeping ? 25 : 0;
+    const sleepThreshold = herbivore.sleeping ? 25 : 75;
 
     // Check in priority order. Strict > preserves the original tie behavior.
     let highestValue = -Infinity;
