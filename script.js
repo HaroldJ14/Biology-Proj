@@ -3028,7 +3028,7 @@ populationCanvas.height = 150;
 
 const populationCtx = populationCanvas.getContext("2d");
 
-const POPULATION_SAMPLE_INTERVAL = 5;
+const POPULATION_SAMPLE_INTERVAL = 0.25;
 const POPULATION_HISTORY_LENGTH = 120;
 
 let populationTimer = 0;
