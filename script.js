@@ -235,7 +235,7 @@ function mutateGeneticColor(parentA, parentB = null) {
     return {
         h: hue,
         s: Math.min(90, parentSaturation + increase),
-        l: Math.max(86, Math.min(100, lightness + (Math.random() - 0.5) * 4))
+        l: Math.max(86, Math.min(96, lightness - (2 + Math.random() * 4)))
     };
 }
 
@@ -244,7 +244,7 @@ function colorToCSS(color) {
 }
 
 function getColorHueDistance(a, b) {
-    if (!a || !b) return 0;
+    if (!a || !b || a.s < 5 || b.s < 5) return 0;
     const difference = Math.abs(a.h - b.h) % 360;
     return Math.min(difference, 360 - difference);
 }
