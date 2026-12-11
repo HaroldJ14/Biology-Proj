@@ -234,7 +234,8 @@ const HERBIVORE_MATE_DISTANCE = 20;
 // CARNIVORE SETTINGS
 // ======================
 
-const CARNIVORE_COUNT = 10;
+const CARNIVORE_MIN_COUNT = 145;
+const CARNIVORE_MAX_COUNT = 200;
 const CARNIVORE_SIZE = 12;
 const CARNIVORE_SPEED = 65;
 const CARNIVORE_COLOR = "#FF2222";
@@ -1321,7 +1322,11 @@ function createCarnivore(x, y) {
 function generateCarnivores() {
     carnivores = [];
 
-    for (let i = 0; i < CARNIVORE_COUNT; i++) {
+    const carnivoreCount = Math.floor(
+        Math.random() * (CARNIVORE_MAX_COUNT - CARNIVORE_MIN_COUNT + 1)
+    ) + CARNIVORE_MIN_COUNT;
+
+    for (let i = 0; i < carnivoreCount; i++) {
         carnivores.push(
             createCarnivore(
                 Math.random() * WORLD_WIDTH,
@@ -1336,7 +1341,8 @@ function generateCarnivores() {
 // ======================
 
 function updateCarnivores(deltaTime) {
-    for (const carnivore of carnivores) {
+    for (let i = carnivores.length - 1; i >= 0; i--) {
+        const carnivore = carnivores[i];
         carnivore.hunger = Math.min(
             100,
             carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
@@ -1346,6 +1352,12 @@ function updateCarnivores(deltaTime) {
             100,
             carnivore.thirst + CARNIVORE_THIRST_RATE * deltaTime
         );
+
+        // Carnivores die if they go too long without food or water.
+        if (carnivore.hunger >= 100 || carnivore.thirst >= 100) {
+            carnivores.splice(i, 1);
+            continue;
+        }
 
         const isThirsty = carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD;
         const isHungry = carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD;
