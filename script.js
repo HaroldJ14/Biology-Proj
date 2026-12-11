@@ -1847,6 +1847,20 @@ function updateCarnivores(deltaTime) {
         if (prioritizeThirst) {
             carnivore.target = null;
 
+            // Search for a nearby pond when thirsty and no pond is selected.
+            if (
+                !carnivore.targetPond &&
+                carnivore.pondSearchTimer <= 0
+            ) {
+                carnivore.targetPond = findNearestPond(
+                    carnivore.x,
+                    carnivore.y,
+                    CARNIVORE_THIRST_RADIUS
+                );
+
+                carnivore.pondSearchTimer = 0.5;
+            }
+
             if (carnivore.targetPond) {
                 const pondPoint = getClosestPondPoint(
                     carnivore.x,
