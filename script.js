@@ -1284,6 +1284,16 @@ function createHerbivore(
     inheritedSize = Math.round((Math.random() * (25 - 10) + 10) * 100) / 100,
     inheritedSpeed = Math.round((Math.random() * (95 - 30) + 30) * 100) / 100
 ) {
+    let finalSize = inheritedSize;
+let finalSpeed = inheritedSpeed;
+
+if (finalSize === null) {
+    finalSize = Math.round((Math.random() * 15 + 10) * 100) / 100;
+}
+
+if (finalSpeed === null) {
+    finalSpeed = Math.round((Math.random() * 65 + 30) * 100) / 100;
+}
     return {
         x: x,
         y: y,
