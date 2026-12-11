@@ -467,8 +467,10 @@ function playHerbivoreSound(filename, x, y) {
 // ======================
 
 let simulationStarted = false;
+let simulationPaused = false;
 
 const mainMenu = document.getElementById("mainMenu");
+const backToMenuButton = document.getElementById("backToMenu");
 const startSimulationButton = document.getElementById("startSimulation");
 const openSettingsButton = document.getElementById("openSettings");
 const closeSettingsButton = document.getElementById("closeSettings");
@@ -483,8 +485,19 @@ geneticVariationToggle.addEventListener("change", () => {
 
 startSimulationButton.addEventListener("click", () => {
     simulationStarted = true;
+    simulationPaused = false;
     settingsPanel.classList.remove("open");
     mainMenu.style.display = "none";
+    startSimulationButton.textContent = "Resume Simulation";
+});
+
+backToMenuButton.addEventListener("click", () => {
+    if (!simulationStarted) return;
+    simulationPaused = true;
+    setEditorMode("off");
+    if (document.pointerLockElement) document.exitPointerLock();
+    mainMenu.style.display = "flex";
+    startSimulationButton.textContent = "Resume Simulation";
 });
 
 const enterButton = document.getElementById("enterWorld");
@@ -3395,15 +3408,17 @@ function updatePopulationChart(deltaTime) {
  // SANDBOX EDITOR
  // ======================
  let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, lastWaterPaint=null;
- let immersiveModeEnabled=true;
+ let immersiveModeEnabled=document.getElementById("immersiveModeToggle").checked;
  const editorPanel=document.getElementById("editorPanel");
  const immersiveButton=document.getElementById("toggleImmersiveMode");
  const immersiveModeToggle=document.getElementById("immersiveModeToggle");
- immersiveModeToggle.addEventListener("change",()=>{
+ function applyImmersiveModeSetting(){
    immersiveModeEnabled=immersiveModeToggle.checked;
-   immersiveButton.style.display=immersiveModeEnabled?"":"none";
+   immersiveButton.hidden=!immersiveModeEnabled;
    if(!immersiveModeEnabled&&editorMode==="immersive")setEditorMode("off");
- });
+ }
+ immersiveModeToggle.addEventListener("change",applyImmersiveModeSetting);
+ applyImmersiveModeSetting();
  const terrainButton=document.getElementById("toggleTerrainMode");
  const waterButton=document.getElementById("toggleWaterMode");
  const waterAction=document.getElementById("waterAction");
@@ -3623,7 +3638,7 @@ function animate(time) {
         lastFrameTime = time;
 
         // Keep the world visible behind the main menu without advancing the simulation.
-        if (!simulationStarted) {
+        if (!simulationStarted || simulationPaused) {
             drawWorld(time);
             return;
         }
