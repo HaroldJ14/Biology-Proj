@@ -2532,16 +2532,24 @@ function updateHerbivores(deltaTime) {
             }
         }
 
-        // Fear rises as a carnivore gets closer and fades with distance.
-        herbivore.needs.fleePredators = nearestCarnivore
-            ? Math.max(
+        // Predator fear fades while sleeping, like carnivore chase.
+        // While awake, fear reflects the nearest carnivore's distance.
+        if (herbivore.sleeping) {
+            herbivore.needs.fleePredators = Math.max(
                 0,
-                Math.min(
-                    100,
-                    (1 - nearestCarnivoreDistance / HERBIVORE_FLEE_RADIUS) * 100
+                herbivore.needs.fleePredators - 15 * deltaTime
+            );
+        } else {
+            herbivore.needs.fleePredators = nearestCarnivore
+                ? Math.max(
+                    0,
+                    Math.min(
+                        100,
+                        (1 - nearestCarnivoreDistance / HERBIVORE_FLEE_RADIUS) * 100
+                    )
                 )
-            )
-            : 0;
+                : 0;
+        }
 
         // ======================
         // CHECK MATE
