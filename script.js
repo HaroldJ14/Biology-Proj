@@ -4104,33 +4104,48 @@ async function refreshSaveSlots(){
  for(let slot=1;slot<=SAVE_SLOT_COUNT;slot++){
   const record=await readSaveSlot(slot),card=document.createElement("div");
   card.className="saveSlot";
-  const title=document.createElement("strong");title.textContent="Save "+slot;card.appendChild(title);
+  const title=document.createElement("strong");
+  title.textContent=record?(record.name||"Save "+slot):"Save "+slot;
+  card.appendChild(title);
   const details=document.createElement("small");
   details.textContent=record?"Saved "+new Date(record.savedAt).toLocaleString():"Empty slot";card.appendChild(details);
   if(record){
    const load=document.createElement("button");load.textContent="Load";
    load.addEventListener("click",async()=>{
-    try{const latest=await readSaveSlot(slot);if(!latest)return;restoreWorldSnapshot(latest.data);saveStatusElement.textContent="Loaded Save "+slot+".";}
+    try{const latest=await readSaveSlot(slot);if(!latest)return;restoreWorldSnapshot(latest.data);saveStatusElement.textContent="Loaded "+(latest.name||"Save "+slot)+".";}
     catch(error){saveStatusElement.textContent="Couldn't load: "+error.message;}
    });card.appendChild(load);
    const save=document.createElement("button");save.textContent="Save";
    save.addEventListener("click",async()=>{
-    try{await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});saveStatusElement.textContent="Updated Save "+slot+"!";await refreshSaveSlots();}
+    try{await writeSaveSlot(slot,{...record,savedAt:Date.now(),data:createWorldSnapshot()});saveStatusElement.textContent="Updated "+(record.name||"Save "+slot)+"!";await refreshSaveSlots();}
     catch(error){saveStatusElement.textContent="Couldn't save: "+error.message;}
    });card.appendChild(save);
+   const rename=document.createElement("button");rename.textContent="Rename";
+   rename.addEventListener("click",async()=>{
+    const newName=prompt("Enter a name for this world:",record.name||"Save "+slot);
+    if(newName===null)return;
+    const trimmedName=newName.trim().slice(0,30);
+    if(!trimmedName){saveStatusElement.textContent="Please enter a name.";return;}
+    try{await writeSaveSlot(slot,{...record,name:trimmedName});saveStatusElement.textContent="Renamed world to "+trimmedName+".";await refreshSaveSlots();}
+    catch(error){saveStatusElement.textContent="Couldn't rename: "+error.message;}
+   });card.appendChild(rename);
    const del=document.createElement("button");del.className="deleteSave";del.textContent="Delete";
    del.addEventListener("click",async()=>{
-    if(!confirm("Delete Save "+slot+"? This cannot be undone."))return;
-    try{await removeSaveSlot(slot);saveStatusElement.textContent="Deleted Save "+slot+".";await refreshSaveSlots();}
+    if(!confirm("Delete "+(record.name||"Save "+slot)+"? This cannot be undone."))return;
+    try{await removeSaveSlot(slot);saveStatusElement.textContent="Deleted "+(record.name||"Save "+slot)+".";await refreshSaveSlots();}
     catch(error){saveStatusElement.textContent="Couldn't delete: "+error.message;}
    });card.appendChild(del);
   }else{
    const create=document.createElement("button");create.textContent="Create New";
    create.addEventListener("click",async()=>{
+    const enteredName=prompt("Name your new world:","My World");
+    if(enteredName===null)return;
+    const name=enteredName.trim().slice(0,30);
+    if(!name){saveStatusElement.textContent="Please enter a name.";return;}
     try{
      generateFreshWorld();
-     await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});
-     saveStatusElement.textContent="Created a brand-new world in Save "+slot+"!";
+     await writeSaveSlot(slot,{name,savedAt:Date.now(),data:createWorldSnapshot()});
+     saveStatusElement.textContent="Created "+name+"!";
      await refreshSaveSlots();
     }
     catch(error){saveStatusElement.textContent="Couldn't create: "+error.message;}
