@@ -243,24 +243,44 @@ function createWhiteGeneticColor() {
 
 function mutateGeneticColor(parentA, parentB = null) {
     if (!parentA) return createWhiteGeneticColor();
+
     let baseHue = parentA.h;
+
     if (parentB) {
         const a = parentA.h * Math.PI / 180;
         const b = parentB.h * Math.PI / 180;
         const x = Math.cos(a) + Math.cos(b);
         const y = Math.sin(a) + Math.sin(b);
-        baseHue = Math.hypot(x,y) < 0.001
+
+        baseHue = Math.hypot(x, y) < 0.001
             ? Math.random() * 360
-            : (Math.atan2(y,x) * 180 / Math.PI + 360) % 360;
+            : (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
-    const hue = (baseHue + (Math.random() - 0.5) * 28 + 360) % 360;
-    const parentSaturation = parentB ? (parentA.s + parentB.s) / 2 : parentA.s;
-    const increase = parentSaturation === 0 ? 8 + Math.random() * 8 : 2 + Math.random() * 6;
-    const brightestParent = parentB ? Math.max(parentA.l, parentB.l) : parentA.l;
+
+    const parentSaturation = parentB
+        ? (parentA.s + parentB.s) / 2
+        : parentA.s;
+
+    // White and nearly-white parents have no meaningful visible hue,
+    // so give their offspring a completely random starting hue.
+    const hue = parentSaturation < 5
+        ? Math.random() * 360
+        : (baseHue + (Math.random() - 0.5) * 28 + 360) % 360;
+
+    // Saturation can increase OR decrease, so colors do not drift
+    // toward becoming more vivid in every generation.
+    const saturationChange = parentSaturation < 5
+        ? 10 + Math.random() * 20
+        : (Math.random() - 0.5) * 16;
+
+    const brightestParent = parentB
+        ? Math.max(parentA.l, parentB.l)
+        : parentA.l;
+
     return {
         h: hue,
-        s: Math.min(90, parentSaturation + increase),
-        l: Math.min(100, brightestParent + Math.random() * 2)
+        s: Math.max(0, Math.min(100, parentSaturation + saturationChange)),
+        l: Math.max(70, Math.min(100, brightestParent + (Math.random() - 0.5) * 4))
     };
 }
 
