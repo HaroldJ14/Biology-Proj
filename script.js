@@ -525,9 +525,12 @@ const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
 const titleStartMusic = new Audio("Title%20-%20Start.wav");
 const titleLoopMusic = new Audio("Title%20-%20Loop.wav");
+const pauseMenuMusic = new Audio("Pause.wav");
 titleStartMusic.preload = "auto";
 titleLoopMusic.preload = "auto";
+pauseMenuMusic.preload = "auto";
 titleLoopMusic.loop = true;
+pauseMenuMusic.loop = true;
 
 let titleMusicStarted = false;
 let musicModeEnabled = true;
@@ -540,8 +543,21 @@ function updateMusicControls() {
     toggleMusicButton.setAttribute("aria-pressed", String(musicModeEnabled));
 }
 
+function startPauseMusic() {
+    if (!musicModeEnabled) return;
+    stopTitleMusic();
+    pauseMenuMusic.currentTime = 0;
+    pauseMenuMusic.play().catch(() => {});
+}
+
+function stopPauseMusic() {
+    pauseMenuMusic.pause();
+    pauseMenuMusic.currentTime = 0;
+}
+
 function startTitleLoop() {
     if (!musicModeEnabled) return;
+    stopPauseMusic();
     titleStartMusic.pause();
     titleStartMusic.currentTime = 0;
     titleLoopMusic.currentTime = 0;
@@ -551,6 +567,7 @@ function startTitleLoop() {
 
 function startTitleMusic() {
     if (!musicModeEnabled || titleMusicStarted || simulationStarted) return;
+    stopPauseMusic();
     titleMusicStarted = true;
     titleLoopMusic.pause();
     titleLoopMusic.currentTime = 0;
@@ -572,6 +589,9 @@ function setMusicMode(enabled) {
     musicModeEnabled = Boolean(enabled);
     if (!musicModeEnabled) {
         stopTitleMusic();
+        stopPauseMusic();
+    } else if (simulationStarted && simulationPaused) {
+        startPauseMusic();
     } else if (!simulationStarted) {
         startTitleMusic();
     }
@@ -739,6 +759,7 @@ updateYourModeInputs();
 
 startSimulationButton.addEventListener("click", () => {
     stopTitleMusic();
+    stopPauseMusic();
     if (!simulationStarted && yourModeToggle.checked) {
         seeds = [];
         generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
@@ -780,8 +801,9 @@ startSimulationButton.addEventListener("click", () => {
 
 backToMenuButton.addEventListener("click", () => {
     if (!simulationStarted) return;
-    if (musicModeEnabled) startTitleLoop();
-    else stopTitleMusic();
+    stopTitleMusic();
+    if (musicModeEnabled) startPauseMusic();
+    else stopPauseMusic();
     document.body.classList.remove("simulation-running");
     simulationPaused = true;
     setEditorMode("off");
