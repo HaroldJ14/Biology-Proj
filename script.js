@@ -2334,8 +2334,14 @@ function updateCarnivores(deltaTime) {
 
                 if (preyIndex !== -1) {
                     const eatenHerbivore = herbivores[preyIndex];
+                    // Play the prey's death sound and the carnivore's eating sound together.
                     playHerbivoreSound(
                         "https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Die.wav",
+                        eatenHerbivore.x,
+                        eatenHerbivore.y
+                    );
+                    playHerbivoreSound(
+                        "https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Eat.wav",
                         eatenHerbivore.x,
                         eatenHerbivore.y
                     );
