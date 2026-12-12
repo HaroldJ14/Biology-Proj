@@ -1973,54 +1973,39 @@ function findCarnivoreMate(carnivore) {
 }
 
 function isCarnivoreReproductionHighest(carnivore) {
-    return (
-        carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
-        carnivore.reproduceCooldown <= 0 &&
-        carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
-        carnivore.reproduce >= carnivore.hunger &&
-        carnivore.reproduce >= carnivore.thirst
-    );
+    return getCarnivorePriorities(carnivore).prioritizeReproduction;
 }
 
 
 
 function getCarnivorePriorities(carnivore) {
-    // Check in priority order. Strict > preserves the original tie behavior.
+    // Every available need competes by its current numerical value.
+    // Strict > preserves the existing tie order.
     let highestValue = -Infinity;
     let chosen = null;
 
-    if (carnivore.caretaking > 0 && carnivore.caretaking > highestValue) {
+    if (carnivore.caretaking > highestValue) {
         highestValue = carnivore.caretaking;
         chosen = "caretaking";
     }
-    if (
-        carnivore.sleep > 0 &&
-        carnivore.sleep >= (carnivore.sleeping ? 25 : CARNIVORE_SLEEP_THRESHOLD) &&
-        carnivore.sleep > highestValue
-    ) {
+    if (carnivore.sleep > highestValue) {
         highestValue = carnivore.sleep;
         chosen = "sleep";
     }
-    if (
-        carnivore.thirst >= CARNIVORE_THIRST_THRESHOLD &&
-        carnivore.thirst > highestValue
-    ) {
+    if (carnivore.thirst > highestValue) {
         highestValue = carnivore.thirst;
         chosen = "thirst";
     }
-    if (
-        carnivore.hunger >= CARNIVORE_HUNGER_THRESHOLD &&
-        carnivore.hunger > highestValue
-    ) {
+    if (carnivore.hunger > highestValue) {
         highestValue = carnivore.hunger;
         chosen = "hunger";
     }
     if (
         carnivore.physical.age >= CARNIVORE_MATURITY_AGE &&
         carnivore.reproduceCooldown <= 0 &&
-        carnivore.reproduce >= CARNIVORE_REPRODUCE_THRESHOLD &&
         carnivore.reproduce > highestValue
     ) {
+        highestValue = carnivore.reproduce;
         chosen = "reproduction";
     }
 
@@ -2650,44 +2635,38 @@ function updateCaretaking(creature, species) {
 
 function getHerbivorePriorities(herbivore) {
     const needs = herbivore.needs;
-    const sleepThreshold = herbivore.sleeping ? 15 : 45;
 
-    // Check in priority order. Strict > preserves the original tie behavior.
+    // Every available need competes by its current numerical value.
+    // Strict > preserves the existing tie order.
     let highestValue = -Infinity;
     let chosen = null;
 
-    if (needs.fleePredators > 0 && needs.fleePredators > highestValue) {
+    if (needs.fleePredators > highestValue) {
         highestValue = needs.fleePredators;
         chosen = "flee";
     }
-    if (herbivore.caretaking > 0 && herbivore.caretaking > highestValue) {
+    if (herbivore.caretaking > highestValue) {
         highestValue = herbivore.caretaking;
         chosen = "caretaking";
     }
-    if (needs.sleep > 0 && needs.sleep >= sleepThreshold && needs.sleep > highestValue) {
+    if (needs.sleep > highestValue) {
         highestValue = needs.sleep;
         chosen = "sleep";
     }
-    if (
-        needs.thirsty >= HERBIVORE_THIRST_THRESHOLD &&
-        needs.thirsty > highestValue
-    ) {
+    if (needs.thirsty > highestValue) {
         highestValue = needs.thirsty;
         chosen = "thirst";
     }
-    if (
-        needs.hungry >= HERBIVORE_HUNGER_THRESHOLD &&
-        needs.hungry > highestValue
-    ) {
+    if (needs.hungry > highestValue) {
         highestValue = needs.hungry;
         chosen = "hunger";
     }
     if (
         herbivore.physical.age >= HERBIVORE_MATURITY_AGE &&
         herbivore.reproduceCooldown <= 0 &&
-        needs.reproduce > 0 &&
         needs.reproduce > highestValue
     ) {
+        highestValue = needs.reproduce;
         chosen = "reproduction";
     }
 
