@@ -2590,8 +2590,8 @@ function findMate(herbivore) {
 
 
 
-const CARETAKING_DISTANCE = 300;
-const CARETAKING_MAX_DISTANCE = 1500;
+const CARETAKING_DISTANCE = 50;
+const CARETAKING_MAX_DISTANCE = 500;
 
 function updateCaretaking(creature, species) {
     let targetChild = null;
