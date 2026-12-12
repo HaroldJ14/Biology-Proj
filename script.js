@@ -612,6 +612,10 @@ startSimulationButton.addEventListener("click", () => {
     geneticVariationToggle.disabled = true;
     document.getElementById("geneticVariationHelp").textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
+    creativeModeToggle.disabled = true;
+    creativeModeHelp.textContent =
+        "Locked for this simulation. Restart the page to choose a different setting.";
+    setEditorMode("off");
     settingsPanel.classList.remove("open");
     mainMenu.style.display = "none";
     startSimulationButton.textContent = "Resume Simulation";
@@ -3648,31 +3652,28 @@ function updatePopulationChart(deltaTime) {
  // SANDBOX EDITOR
  // ======================
  let editorMode="off", editorDragging=null, editorPointerDown=false, terrainBrushSize=600, terrainNeedsRefresh=false, waterBrushSize=500, waterDepth=3, waterStrokePoints=null;
- let immersiveModeEnabled=document.getElementById("immersiveModeToggle").checked;
- let terrainModeEnabled=document.getElementById("terrainModeToggle").checked;
- let waterModeEnabled=document.getElementById("waterModeToggle").checked;
+ let creativeModeEnabled=false;
  const editorPanel=document.getElementById("editorPanel");
  const immersiveButton=document.getElementById("toggleImmersiveMode");
- const immersiveModeToggle=document.getElementById("immersiveModeToggle");
- const terrainModeToggle=document.getElementById("terrainModeToggle");
- const waterModeToggle=document.getElementById("waterModeToggle");
+ const creativeModeToggle=document.getElementById("creativeModeToggle");
+ const creativeModeHelp=document.getElementById("creativeModeHelp");
  const terrainButton=document.getElementById("toggleTerrainMode");
  const waterButton=document.getElementById("toggleWaterMode");
- function applyEditorModeSettings(){
-   immersiveModeEnabled=immersiveModeToggle.checked;
-   terrainModeEnabled=terrainModeToggle.checked;
-   waterModeEnabled=waterModeToggle.checked;
-   immersiveButton.hidden=!immersiveModeEnabled;
-   terrainButton.hidden=!terrainModeEnabled;
-   waterButton.hidden=!waterModeEnabled;
-   if((!immersiveModeEnabled&&editorMode==="immersive")||
-      (!terrainModeEnabled&&editorMode==="terrain")||
-      (!waterModeEnabled&&editorMode==="water"))setEditorMode("off");
+ function applyCreativeModeSettings(){
+   creativeModeEnabled=creativeModeToggle.checked;
+   immersiveButton.hidden=!creativeModeEnabled;
+   terrainButton.hidden=!creativeModeEnabled;
+   waterButton.hidden=!creativeModeEnabled;
+   if(!creativeModeEnabled) setEditorMode("off");
  }
- immersiveModeToggle.addEventListener("change",applyEditorModeSettings);
- terrainModeToggle.addEventListener("change",applyEditorModeSettings);
- waterModeToggle.addEventListener("change",applyEditorModeSettings);
- applyEditorModeSettings();
+ creativeModeToggle.addEventListener("change",()=>{
+   if(simulationStarted){
+     creativeModeToggle.checked=creativeModeEnabled;
+     return;
+   }
+   applyCreativeModeSettings();
+ });
+ applyCreativeModeSettings();
  const waterAction=document.getElementById("waterAction");
  const waterBrush=document.getElementById("waterBrush");
  const waterBrushValue=document.getElementById("waterBrushValue");
@@ -3687,9 +3688,7 @@ function updatePopulationChart(deltaTime) {
  const editorHelp=document.getElementById("editorHelp");
 
  function setEditorMode(mode){
-   if((mode==="immersive"&&!immersiveModeEnabled)||
-      (mode==="terrain"&&!terrainModeEnabled)||
-      (mode==="water"&&!waterModeEnabled))return;
+   if(mode!=="off"&&!creativeModeEnabled)return;
    editorMode=mode; editorDragging=null; editorPointerDown=false;
    if(document.pointerLockElement) document.exitPointerLock();
    editorPanel.classList.toggle("open",mode!=="off");
@@ -3698,7 +3697,7 @@ function updatePopulationChart(deltaTime) {
    waterButton.classList.toggle("active",mode==="water");
    document.body.classList.toggle("editor-active",mode!=="off");
    if(mode==="off") return;
-   editorTitle.textContent=mode==="immersive"?"Immersive Mode":"Terrain Mode";
+   editorTitle.textContent=mode==="immersive"?"Immersive Mode":mode==="terrain"?"Terrain Mode":"Water Mode";
    document.getElementById("editorActionLabel").style.display=mode==="immersive"?"block":"none";
    document.getElementById("editorTargetLabel").style.display=mode==="immersive"?"block":"none";
    document.getElementById("terrainActionLabel").style.display=mode==="terrain"?"block":"none";
