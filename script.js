@@ -537,6 +537,10 @@ let currentDay = 1;
 
 const dayDisplay = document.getElementById("dayDisplay");
 const timeDisplay = document.getElementById("timeDisplay");
+const weatherDisplay = document.getElementById("weatherDisplay");
+let isRaining = false;
+let rainRemaining = 0;
+let weatherTimer = 0;
 const timePanel = document.getElementById("timePanel");
 const toggleTime = document.getElementById("toggleTime");
 
@@ -546,6 +550,48 @@ toggleTime.addEventListener("click", () => {
         ? "Time ▲"
         : "Time ▼";
 });
+
+function updateWeather(deltaTime) {
+    if (!weatherModeEnabled) {
+        isRaining = false;
+        rainRemaining = 0;
+        weatherTimer = 0;
+        weatherDisplay.textContent = "Off";
+        return;
+    }
+
+    if (isRaining) {
+        rainRemaining -= deltaTime;
+        if (rainRemaining <= 0) {
+            isRaining = false;
+            weatherTimer = 110 + Math.random() * 80;
+        }
+    } else {
+        weatherTimer -= deltaTime;
+        if (weatherTimer <= 0) {
+            isRaining = true;
+            rainRemaining = 18 + Math.random() * 17;
+        }
+    }
+
+    weatherDisplay.textContent = isRaining ? "Raining" : "Clear";
+}
+
+function drawRainOverlay(time) {
+    if (!isRaining) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(155, 205, 255, 0.48)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 105; i++) {
+        const x = (i * 97 + time * 0.34) % canvas.width;
+        const y = (i * 53 + time * 1.05) % canvas.height;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 5, y + 14);
+    }
+    ctx.stroke();
+    ctx.restore();
+}
 
 function updateTime(deltaTime) {
     timeOfDay += (24 / DAY_LENGTH) * deltaTime;
@@ -979,6 +1025,15 @@ startSimulationButton.addEventListener("click", () => {
     creativeModeToggle.disabled = true;
     creativeModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
+    weatherModeToggle.disabled = true;
+    weatherModeHelp.textContent =
+        "Locked for this simulation. Restart the page to choose a different setting.";
+    if (!simulationStarted) {
+        isRaining = false;
+        rainRemaining = 0;
+        weatherTimer = 70 + Math.random() * 70;
+        weatherDisplay.textContent = weatherModeEnabled ? "Clear" : "Off";
+    }
     yourModeToggle.checked = false;
     yourModeToggle.disabled = true;
     yourFlowerCountInput.disabled = true;
@@ -1835,8 +1890,8 @@ function drawChunks() {
 // DRAW FLOWER
 // ======================
 
-function drawFlower(x, y, elevation, phase, type, color = null) {
-    const size = 1;
+function drawFlower(x, y, elevation, phase, type, color = null, thirst = 0) {
+    const size = Math.max(0.65, 1 - thirst / 300);
     let red, green, blue;
 
     if (phase === "born" || phase === "overripe") {
@@ -1875,6 +1930,17 @@ function drawFlower(x, y, elevation, phase, type, color = null) {
 // GENERATE FLOWERS
 // ======================
 
+function isNearPondWater(x, y) {
+    const nearbyPonds = getNearbySpatialItems(pondSpatialGrid, x, y, 500);
+    for (const pond of nearbyPonds) {
+        const dx = x - pond.x;
+        const dy = y - pond.y;
+        const waterReach = pond.radius + 150;
+        if (dx * dx + dy * dy <= waterReach * waterReach) return true;
+    }
+    return false;
+}
+
 function createFlower(x, y, inheritedColor = null) {
     const gridX = Math.min(
         elevationColumns - 1,
@@ -1900,6 +1966,8 @@ function createFlower(x, y, inheritedColor = null) {
         phase: "born",
         age: 0,
         growthSpeed: Math.random() * 0.5 + 0.75,
+        thirst: 0,
+        hasNearbyWater: isNearPondWater(x, y),
         eatable: false
     };
 }
@@ -2053,7 +2121,18 @@ function updateFlowers(deltaTime) {
     for (let i = flowers.length - 1; i >= 0; i--) {
         const flower = flowers[i];
 
-        flower.age += deltaTime * flower.growthSpeed;
+        if (!weatherModeEnabled) {
+            flower.thirst = 0;
+        } else if (isRaining) {
+            flower.thirst = Math.max(0, flower.thirst - deltaTime * 5);
+        } else if (flower.hasNearbyWater) {
+            flower.thirst = Math.max(0, flower.thirst - deltaTime * 1.5);
+        } else {
+            flower.thirst = Math.min(100, flower.thirst + deltaTime * 0.4);
+        }
+
+        const hydrationGrowth = Math.max(0.25, 1 - flower.thirst / 120);
+        flower.age += deltaTime * flower.growthSpeed * hydrationGrowth;
 
         if (flower.age < FLOWER_BORN_DURATION) {
             flower.phase = "born";
@@ -2160,7 +2239,8 @@ function drawFlowers() {
             flower.elevation,
             flower.phase,
             flower.type,
-            flower.color
+            flower.color,
+            flower.thirst
         );
     }
 }
@@ -3927,6 +4007,7 @@ function drawWorld(time) {
     ctx.restore();
 
     drawDayNightOverlay();
+    drawRainOverlay(time);
 }
 
 // ======================
@@ -4080,6 +4161,16 @@ function updatePopulationChart(deltaTime) {
  const immersiveButton=document.getElementById("toggleImmersiveMode");
  const creativeModeToggle=document.getElementById("creativeModeToggle");
  const creativeModeHelp=document.getElementById("creativeModeHelp");
+ const weatherModeToggle=document.getElementById("weatherModeToggle");
+ const weatherModeHelp=document.getElementById("weatherModeHelp");
+ let weatherModeEnabled=false;
+ weatherModeToggle.addEventListener("change",()=>{
+   if(simulationStarted){
+     weatherModeToggle.checked=weatherModeEnabled;
+     return;
+   }
+   weatherModeEnabled=weatherModeToggle.checked;
+ });
  const terrainButton=document.getElementById("toggleTerrainMode");
  const waterButton=document.getElementById("toggleWaterMode");
  function applyCreativeModeSettings(){
@@ -4445,6 +4536,10 @@ function generateFreshWorld(){
  creativeModeToggle.disabled=false;
  creativeModeHelp.textContent=
   "Unlock Immersive Mode, Terrain Mode, and Water Mode. This can only be changed before starting.";
+ weatherModeToggle.disabled=false;
+ weatherModeHelp.textContent="Enable occasional rain and plant thirst. Plants get water from nearby ponds or rainfall. This can only be changed before starting.";
+ isRaining=false;rainRemaining=0;weatherTimer=0;
+ weatherDisplay.textContent=weatherModeEnabled?"Clear":"Off";
  yourModeToggle.disabled=false;
  yourModeHelp.textContent="Choose the starting populations for your world. This can only be changed before starting.";
  updateYourModeInputs();
@@ -4464,7 +4559,8 @@ function createWorldSnapshot(){
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
   creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
   encyclopediaRecords:[...encyclopediaRecords.values()].filter(record=>record.status!=="Alive"),
-  nextEncyclopediaId,simulationSpeed
+  nextEncyclopediaId,simulationSpeed,
+  weatherModeEnabled,isRaining,rainRemaining,weatherTimer
  });
 }
 function restoreWorldSnapshot(snapshot){
@@ -4475,6 +4571,12 @@ function restoreWorldSnapshot(snapshot){
  for(const record of snapshot.encyclopediaRecords||[])encyclopediaRecords.set(record.id,record);
  nextEncyclopediaId=snapshot.nextEncyclopediaId||1;
  setSimulationSpeed(snapshot.simulationSpeed||1);
+ weatherModeEnabled=Boolean(snapshot.weatherModeEnabled);
+ weatherModeToggle.checked=weatherModeEnabled;
+ isRaining=Boolean(snapshot.isRaining)&&weatherModeEnabled;
+ rainRemaining=snapshot.rainRemaining||0;
+ weatherTimer=snapshot.weatherTimer??(70+Math.random()*70);
+ weatherDisplay.textContent=!weatherModeEnabled?"Off":isRaining?"Raining":"Clear";
  syncCreatureEncyclopedia();
  elevationMap.splice(0,elevationMap.length,...snapshot.elevation.map(row=>row.slice()));
  timeOfDay=snapshot.timeOfDay;currentDay=snapshot.currentDay;
@@ -4505,6 +4607,8 @@ function restoreWorldSnapshot(snapshot){
  document.getElementById("geneticVariationHelp").textContent="Locked for this simulation. Restart the page to choose a different setting.";
  creativeModeToggle.disabled=true;
  creativeModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
+ weatherModeToggle.disabled=true;
+ weatherModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
  yourModeToggle.checked=false;
  yourModeToggle.disabled=true;
  yourFlowerCountInput.disabled=true;
@@ -4596,6 +4700,7 @@ requestAnimationFrame(animate);
 
         const simulationDeltaTime = deltaTime * simulationSpeed;
 
+        updateWeather(simulationDeltaTime);
         updateFlowers(simulationDeltaTime);
         updateSeeds(simulationDeltaTime);
         updateHerbivores(simulationDeltaTime);
