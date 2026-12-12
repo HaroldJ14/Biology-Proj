@@ -1692,10 +1692,17 @@ function updateFlowers(deltaTime) {
             flower.phase = "overripe";
 
         } else {
-            releaseSeeds(flower);
+            // Flowers can only release seeds during daytime (6 AM–6 PM).
+            const isDaytime = timeOfDay >= 6 && timeOfDay < 18;
 
-            flowers.splice(i, 1);
-            continue;
+            if (isDaytime) {
+                releaseSeeds(flower);
+                flowers.splice(i, 1);
+                continue;
+            }
+
+            // Keep overripe flowers until daytime so they can reproduce then.
+            flower.phase = "overripe";
         }
 
         flower.eatable = flower.phase === "ready";
