@@ -874,6 +874,34 @@ function getNearbySpatialItems(grid, x, y, radius) {
     return nearby;
 }
 
+function getSpatialItemsInBounds(grid, left, top, right, bottom) {
+    const visible = [];
+    const minX = Math.floor(left / SPATIAL_CELL_SIZE);
+    const maxX = Math.floor(right / SPATIAL_CELL_SIZE);
+    const minY = Math.floor(top / SPATIAL_CELL_SIZE);
+    const maxY = Math.floor(bottom / SPATIAL_CELL_SIZE);
+
+    for (let cellY = minY; cellY <= maxY; cellY++) {
+        for (let cellX = minX; cellX <= maxX; cellX++) {
+            const cell = grid.get(`${cellX},${cellY}`);
+            if (!cell) continue;
+
+            for (const item of cell) {
+                if (
+                    item.x >= left &&
+                    item.x <= right &&
+                    item.y >= top &&
+                    item.y <= bottom
+                ) {
+                    visible.push(item);
+                }
+            }
+        }
+    }
+
+    return visible;
+}
+
 // ======================
 // GENERATE PONDS
 // ======================
@@ -1686,7 +1714,11 @@ function drawFlowers() {
     const right = left + canvas.width / ZOOM + 60;
     const bottom = top + canvas.height / ZOOM + 60;
 
-    for (const flower of flowers) {
+    const visibleFlowers = getSpatialItemsInBounds(
+        flowerSpatialGrid, left, top, right, bottom
+    );
+
+    for (const flower of visibleFlowers) {
         if (
             flower.x < left ||
             flower.x > right ||
@@ -2385,7 +2417,11 @@ function drawCarnivores() {
     const right = left + canvas.width / ZOOM + 60;
     const bottom = top + canvas.height / ZOOM + 60;
 
-    for (const carnivore of carnivores) {
+    const visibleCarnivores = getSpatialItemsInBounds(
+        carnivoreSpatialGrid, left - 50, top - 50, right + 50, bottom + 50
+    );
+
+    for (const carnivore of visibleCarnivores) {
         const margin = carnivore.size + 10;
         if (
             carnivore.x < left - margin ||
@@ -2785,7 +2821,11 @@ function drawHerbivores() {
     const right = left + canvas.width / ZOOM + 60;
     const bottom = top + canvas.height / ZOOM + 60;
 
-    for (const herbivore of herbivores) {
+    const visibleHerbivores = getSpatialItemsInBounds(
+        herbivoreSpatialGrid, left - 50, top - 50, right + 50, bottom + 50
+    );
+
+    for (const herbivore of visibleHerbivores) {
         const margin = herbivore.size + 20;
         if (
             herbivore.x < left - margin ||
