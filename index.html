@@ -60,6 +60,16 @@
 
 <canvas id="world"></canvas>
 
+      <div id="geneticLivePanel">
+          <strong>Genetic Variation</strong>
+          <canvas id="geneticLiveColorWheel" width="240" height="240"></canvas>
+          <div class="geneticWheelLegend">
+              <span><i class="flowerDot"></i> Flowers</span>
+              <span><i class="herbivoreDot"></i> Herbivores</span>
+              <span><i class="carnivoreDot"></i> Carnivores</span>
+          </div>
+      </div>
+
       <div id="mainMenu">
           <div id="mainMenuContent">
               <p class="menuEyebrow">A LIVING WORLD</p>
@@ -80,7 +90,7 @@
               </label>
               <div id="geneticWheelSection" style="display:none;">
                   <h3>Genetic Color Wheel</h3>
-                  <p>Choose the starting color. Dots show each individual's color.</p>
+                  <p>Choose the starting genetic color.</p>
                   <canvas id="geneticColorWheel" width="240" height="240"></canvas>
                   <div class="geneticWheelLegend">
                       <span><i class="flowerDot"></i> Flowers</span>
