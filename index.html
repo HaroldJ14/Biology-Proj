@@ -49,6 +49,25 @@
         </div>
       </div>
 
+      <button id="openEncyclopedia">Creature Encyclopedia</button>
+      <aside id="creatureEncyclopedia" aria-label="Creature Encyclopedia">
+        <div class="encyclopediaHeader">
+          <div><small>FIELD GUIDE</small><h2>Creature Encyclopedia</h2></div>
+          <button id="closeEncyclopedia" aria-label="Close encyclopedia">×</button>
+        </div>
+        <input id="encyclopediaSearch" type="search" placeholder="Search creatures by name..." aria-label="Search creatures">
+        <div class="encyclopediaFilters">
+          <button data-species="all" class="active">All</button>
+          <button data-species="herbivore">Herbivores</button>
+          <button data-species="carnivore">Carnivores</button>
+        </div>
+        <div class="encyclopediaBody">
+          <div id="encyclopediaList" aria-label="Creature list"></div>
+          <section id="encyclopediaDetails"><p>Select a creature to inspect its profile.</p></section>
+        </div>
+        <p id="encyclopediaCount" aria-live="polite"></p>
+      </aside>
+
       <div id="timePanel">
           <button id="toggleTime">
               Time ▼
