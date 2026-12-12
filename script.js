@@ -4089,7 +4089,7 @@ function restoreWorldSnapshot(snapshot){
  zoomSlider.value=ZOOM;zoomValue.textContent=ZOOM.toFixed(2)+"×";clampCamera();
  selectedHerbivore=null;selectedCreatureType=null;herbivoreSidebar.classList.remove("open");
  recordPopulation();drawPopulationChart();updateTime(0);
- simulationStarted=true;simulationPaused=true;
+ simulationStarted=true;simulationPaused=false;
  geneticLivePanel.style.display=geneticVariationMode?"block":"none";
  if(geneticVariationMode)drawGeneticColorWheel(geneticLiveColorWheel,false);
  geneticVariationToggle.disabled=true;
