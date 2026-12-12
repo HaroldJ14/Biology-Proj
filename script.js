@@ -3590,7 +3590,7 @@ togglePopulation.addEventListener("click", () => {
 
 function recordPopulation() {
     const herbivoresNow = herbivores.length;
-    const flowersNow = flowers.length;
+    const flowersNow = flowers.length + seeds.length;
 
     const carnivoresNow =
         typeof carnivores !== "undefined" ? carnivores.length : 0;
