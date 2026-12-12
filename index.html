@@ -128,12 +128,12 @@
     <hr>
 
     <h3>Needs</h3>
-    <p>Hunger: <span id="herbivoreHunger"></span></p>
-    <p>Thirst: <span id="herbivoreThirst"></span></p>
-    <p>Reproduction: <span id="herbivoreReproduce"></span></p>
-    <p>Sleep: <span id="herbivoreSleep"></span></p>
-    <p>Predator Fear: <span id="herbivoreFear"></span></p>
-    <p>Chase: <span id="creatureChase"></span></p>
+    <div class="statBarRow"><span class="statBarLabel">Hunger</span><div class="statBar" id="herbivoreHungerBar" role="progressbar" aria-label="Hunger" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill hungerFill" id="herbivoreHungerFill"></div></div></div>
+    <div class="statBarRow"><span class="statBarLabel">Thirst</span><div class="statBar" id="herbivoreThirstBar" role="progressbar" aria-label="Thirst" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill thirstFill" id="herbivoreThirstFill"></div></div></div>
+    <div class="statBarRow"><span class="statBarLabel">Reproduction</span><div class="statBar" id="herbivoreReproduceBar" role="progressbar" aria-label="Reproduction" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill reproduceFill" id="herbivoreReproduceFill"></div></div></div>
+    <div class="statBarRow"><span class="statBarLabel">Sleep</span><div class="statBar" id="herbivoreSleepBar" role="progressbar" aria-label="Sleep" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill sleepFill" id="herbivoreSleepFill"></div></div></div>
+    <div class="statBarRow"><span class="statBarLabel">Predator Fear</span><div class="statBar" id="herbivoreFearBar" role="progressbar" aria-label="Predator fear" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill fearFill" id="herbivoreFearFill"></div></div><span class="statBarNA" id="herbivoreFearNA" hidden>N/A</span></div>
+    <div class="statBarRow"><span class="statBarLabel">Chase</span><div class="statBar" id="creatureChaseBar" role="progressbar" aria-label="Chase" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill chaseFill" id="creatureChaseFill"></div></div><span class="statBarNA" id="creatureChaseNA" hidden>N/A</span></div>
 
     <hr>
 
@@ -141,9 +141,7 @@
     <p>Mate: <span id="herbivoreMate"></span></p>
     <p>Generation: <span id="herbivoreGeneration">1</span></p>
     <p>Children: <span id="herbivoreChildren">0</span></p>
-    <p id="caretakingRow" style="display: none;">
-    Caretaking: <span id="herbivoreCaretaking">0</span>
-    </p>
+    <div id="caretakingRow" class="statBarRow" style="display: none;"><span class="statBarLabel">Caretaking</span><div class="statBar" id="herbivoreCaretakingBar" role="progressbar" aria-label="Caretaking" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill caretakingFill" id="herbivoreCaretakingFill"></div></div></div>
         
 </aside>
 
@@ -176,7 +174,7 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="script.js?v=20261212-three-saves-1"></script>
+      <script src="script.js?v=20261212-stat-bars-1"></script>
     </div>
 </div>
 
