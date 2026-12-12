@@ -2121,6 +2121,12 @@ function updateFlowers(deltaTime) {
     for (let i = flowers.length - 1; i >= 0; i--) {
         const flower = flowers[i];
 
+        // Older world saves may not contain the newer plant hydration fields.
+        if (!Number.isFinite(flower.thirst)) flower.thirst = 0;
+        if (typeof flower.hasNearbyWater !== "boolean") {
+            flower.hasNearbyWater = isNearPondWater(flower.x, flower.y);
+        }
+
         if (!weatherModeEnabled) {
             flower.thirst = 0;
         } else if (isRaining) {
