@@ -693,6 +693,22 @@ function playHerbivoreSound(filename, x, y) {
 
 let simulationStarted = false;
 let simulationPaused = false;
+let simulationSpeed = 1;
+
+const simulationSpeedValue = document.getElementById("simulationSpeedValue");
+const simulationSpeedButtons = document.querySelectorAll("#simulationSpeedControls button");
+
+function setSimulationSpeed(speed) {
+    simulationSpeed = Number(speed);
+    simulationSpeedButtons.forEach(button => {
+        button.classList.toggle("active", Number(button.dataset.speed) === simulationSpeed);
+    });
+    simulationSpeedValue.textContent = simulationSpeed + "×";
+}
+
+simulationSpeedButtons.forEach(button => {
+    button.addEventListener("click", () => setSimulationSpeed(button.dataset.speed));
+});
 
 const mainMenu = document.getElementById("mainMenu");
 const backToMenuButton = document.getElementById("backToMenu");
@@ -4402,7 +4418,8 @@ function generateFreshWorld(){
  carnivoreSpatialGrid=buildSpatialGrid(carnivores);
  chunkCache.clear();
 
- // Reset time, population history, and camera.
+ // Reset time, population history, camera, and simulation speed.
+ setSimulationSpeed(1);
  timeOfDay=8;currentDay=1;populationTimer=0;
  populationHistory.herbivores.length=0;
  populationHistory.flowers.length=0;
@@ -4447,7 +4464,7 @@ function createWorldSnapshot(){
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
   creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
   encyclopediaRecords:[...encyclopediaRecords.values()].filter(record=>record.status!=="Alive"),
-  nextEncyclopediaId
+  nextEncyclopediaId,simulationSpeed
  });
 }
 function restoreWorldSnapshot(snapshot){
@@ -4457,6 +4474,7 @@ function restoreWorldSnapshot(snapshot){
  clearCreatureEncyclopedia();
  for(const record of snapshot.encyclopediaRecords||[])encyclopediaRecords.set(record.id,record);
  nextEncyclopediaId=snapshot.nextEncyclopediaId||1;
+ setSimulationSpeed(snapshot.simulationSpeed||1);
  syncCreatureEncyclopedia();
  elevationMap.splice(0,elevationMap.length,...snapshot.elevation.map(row=>row.slice()));
  timeOfDay=snapshot.timeOfDay;currentDay=snapshot.currentDay;
@@ -4576,10 +4594,12 @@ requestAnimationFrame(animate);
             return;
         }
 
-        updateFlowers(deltaTime);
-        updateSeeds(deltaTime);
-        updateHerbivores(deltaTime);
-        updateCarnivores(deltaTime);
+        const simulationDeltaTime = deltaTime * simulationSpeed;
+
+        updateFlowers(simulationDeltaTime);
+        updateSeeds(simulationDeltaTime);
+        updateHerbivores(simulationDeltaTime);
+        updateCarnivores(simulationDeltaTime);
         if (time - lastEncyclopediaSync >= 1000) {
             const encyclopediaChanged = syncCreatureEncyclopedia();
             if (encyclopediaChanged && encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
@@ -4589,8 +4609,8 @@ requestAnimationFrame(animate);
 
         drawWorld(time);
 
-        updatePopulationChart(deltaTime);
-        updateTime(deltaTime);
+        updatePopulationChart(simulationDeltaTime);
+        updateTime(simulationDeltaTime);
         if (geneticVariationMode && time - lastGeneticWheelDraw >= 500) {
             drawGeneticColorWheel(geneticLiveColorWheel, false);
             lastGeneticWheelDraw = time;
