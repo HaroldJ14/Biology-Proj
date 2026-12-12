@@ -294,12 +294,13 @@ function getColorHueDistance(a, b) {
 function setGeneticVariationMode(enabled) {
     geneticVariationMode = enabled;
     geneticWheelSection.style.display = enabled ? "block" : "none";
+    geneticLivePanel.style.display = enabled && simulationStarted ? "block" : "none";
     if (!enabled) return;
     for (const creature of herbivores) creature.color = createWhiteGeneticColor();
     for (const creature of carnivores) creature.color = createWhiteGeneticColor();
     for (const flower of flowers) flower.color = createWhiteGeneticColor();
     for (const seed of seeds) seed.color = createWhiteGeneticColor();
-    drawGeneticColorWheel();
+    drawGeneticColorWheel(geneticColorWheel, true);
 }
 
 const CHUNK_SIZE = 1000;
@@ -482,43 +483,50 @@ const settingsPanel = document.getElementById("settingsPanel");
 const geneticVariationToggle = document.getElementById("geneticVariationToggle");
 const geneticWheelSection = document.getElementById("geneticWheelSection");
 const geneticColorWheel = document.getElementById("geneticColorWheel");
-const geneticWheelCtx = geneticColorWheel.getContext("2d");
+const geneticLivePanel = document.getElementById("geneticLivePanel");
+const geneticLiveColorWheel = document.getElementById("geneticLiveColorWheel");
 let lastGeneticWheelDraw = 0;
 
-function drawGeneticColorWheel() {
-    if (!geneticVariationMode || !geneticWheelSection || geneticWheelSection.style.display === "none") return;
-    const canvas = geneticColorWheel;
-    const ctxWheel = geneticWheelCtx;
-    const size = canvas.width, center = size / 2, radius = center - 12;
-    const image = ctxWheel.createImageData(size, size);
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const dx = x - center, dy = y - center;
-            const distance = Math.hypot(dx, dy);
-            if (distance > radius) continue;
-            const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-            const saturation = distance / radius * 100;
-            const lightness = 92 / 100;
-            const sat = saturation / 100;
-            const chroma = (1 - Math.abs(2 * lightness - 1)) * sat;
-            const section = hue / 60;
-            const second = chroma * (1 - Math.abs(section % 2 - 1));
-            let rr=0,gg=0,bb=0;
-            if(section<1)[rr,gg,bb]=[chroma,second,0];
-            else if(section<2)[rr,gg,bb]=[second,chroma,0];
-            else if(section<3)[rr,gg,bb]=[0,chroma,second];
-            else if(section<4)[rr,gg,bb]=[0,second,chroma];
-            else if(section<5)[rr,gg,bb]=[second,0,chroma];
-            else [rr,gg,bb]=[chroma,0,second];
-            const match=lightness-chroma/2,index=(y*size+x)*4;
-            image.data[index]=Math.round((rr+match)*255);
-            image.data[index+1]=Math.round((gg+match)*255);
-            image.data[index+2]=Math.round((bb+match)*255);
-            image.data[index+3]=255;
+let geneticWheelBackground = null;
+
+function drawGeneticColorWheel(targetCanvas = geneticColorWheel, showSelected = true) {
+    if (!geneticVariationMode || !targetCanvas) return;
+    const ctxWheel = targetCanvas.getContext("2d");
+    const size = targetCanvas.width, center = size / 2, radius = center - 12;
+
+    // Build the wheel's static pixels only once, then reuse them for both panels.
+    if (!geneticWheelBackground) {
+        const image = ctxWheel.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - center, dy = y - center;
+                const distance = Math.hypot(dx, dy);
+                if (distance > radius) continue;
+                const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+                const saturation = distance / radius;
+                const lightness = 0.92;
+                const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+                const section = hue / 60;
+                const second = chroma * (1 - Math.abs(section % 2 - 1));
+                let rr=0,gg=0,bb=0;
+                if(section<1)[rr,gg,bb]=[chroma,second,0];
+                else if(section<2)[rr,gg,bb]=[second,chroma,0];
+                else if(section<3)[rr,gg,bb]=[0,chroma,second];
+                else if(section<4)[rr,gg,bb]=[0,second,chroma];
+                else if(section<5)[rr,gg,bb]=[second,0,chroma];
+                else [rr,gg,bb]=[chroma,0,second];
+                const match=lightness-chroma/2,index=(y*size+x)*4;
+                image.data[index]=Math.round((rr+match)*255);
+                image.data[index+1]=Math.round((gg+match)*255);
+                image.data[index+2]=Math.round((bb+match)*255);
+                image.data[index+3]=255;
+            }
         }
+        geneticWheelBackground = image;
     }
+
     ctxWheel.clearRect(0,0,size,size);
-    ctxWheel.putImageData(image,0,0);
+    ctxWheel.putImageData(geneticWheelBackground,0,0);
 
     function drawIndividuals(items, markerColor) {
         ctxWheel.fillStyle=markerColor;
@@ -540,12 +548,14 @@ function drawGeneticColorWheel() {
     drawIndividuals(herbivores,"#A78BFA");
     drawIndividuals(carnivores,"#EF4444");
 
-    const selectedAngle=selectedGeneticColor.h*Math.PI/180;
-    const selectedDistance=radius*selectedGeneticColor.s/100;
-    const sx=center+Math.cos(selectedAngle)*selectedDistance;
-    const sy=center+Math.sin(selectedAngle)*selectedDistance;
-    ctxWheel.beginPath();ctxWheel.arc(sx,sy,6,0,Math.PI*2);
-    ctxWheel.strokeStyle="white";ctxWheel.lineWidth=2;ctxWheel.stroke();
+    if(showSelected && !simulationStarted) {
+        const selectedAngle=selectedGeneticColor.h*Math.PI/180;
+        const selectedDistance=radius*selectedGeneticColor.s/100;
+        const sx=center+Math.cos(selectedAngle)*selectedDistance;
+        const sy=center+Math.sin(selectedAngle)*selectedDistance;
+        ctxWheel.beginPath();ctxWheel.arc(sx,sy,6,0,Math.PI*2);
+        ctxWheel.strokeStyle="white";ctxWheel.lineWidth=2;ctxWheel.stroke();
+    }
 }
 
 function selectGeneticWheelColor(event) {
@@ -569,7 +579,7 @@ function selectGeneticWheelColor(event) {
 geneticColorWheel.addEventListener("pointerdown",selectGeneticWheelColor);
 
 
-openSettingsButton.addEventListener("click", () => { settingsPanel.classList.add("open"); drawGeneticColorWheel(); });
+openSettingsButton.addEventListener("click", () => { settingsPanel.classList.add("open"); drawGeneticColorWheel(geneticColorWheel, true); });
 closeSettingsButton.addEventListener("click", () => settingsPanel.classList.remove("open"));
 geneticVariationToggle.addEventListener("change", () => {
     if (simulationStarted) {
@@ -582,6 +592,8 @@ geneticVariationToggle.addEventListener("change", () => {
 startSimulationButton.addEventListener("click", () => {
     simulationStarted = true;
     simulationPaused = false;
+    geneticLivePanel.style.display = geneticVariationMode ? "block" : "none";
+    if (geneticVariationMode) drawGeneticColorWheel(geneticLiveColorWheel, false);
     geneticVariationToggle.disabled = true;
     document.getElementById("geneticVariationHelp").textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
@@ -3801,7 +3813,7 @@ function animate(time) {
         updatePopulationChart(deltaTime);
         updateTime(deltaTime);
         if (geneticVariationMode && time - lastGeneticWheelDraw >= 500) {
-            drawGeneticColorWheel();
+            drawGeneticColorWheel(geneticLiveColorWheel, false);
             lastGeneticWheelDraw = time;
         }
 
