@@ -530,8 +530,18 @@ titleLoopMusic.preload = "auto";
 titleLoopMusic.loop = true;
 
 let titleMusicStarted = false;
+let musicModeEnabled = true;
+const musicModeToggle = document.getElementById("musicModeToggle");
+const toggleMusicButton = document.getElementById("toggleMusic");
+
+function updateMusicControls() {
+    musicModeToggle.checked = musicModeEnabled;
+    toggleMusicButton.textContent = musicModeEnabled ? "Music: On" : "Music: Off";
+    toggleMusicButton.setAttribute("aria-pressed", String(musicModeEnabled));
+}
 
 function startTitleLoop() {
+    if (!musicModeEnabled) return;
     titleStartMusic.pause();
     titleStartMusic.currentTime = 0;
     titleLoopMusic.currentTime = 0;
@@ -540,14 +550,12 @@ function startTitleLoop() {
 }
 
 function startTitleMusic() {
-    if (titleMusicStarted || simulationStarted) return;
+    if (!musicModeEnabled || titleMusicStarted || simulationStarted) return;
     titleMusicStarted = true;
     titleLoopMusic.pause();
     titleLoopMusic.currentTime = 0;
     titleStartMusic.currentTime = 0;
-    titleStartMusic.play().then(() => {
-        // The looping title track begins as soon as the intro finishes.
-    }).catch(() => {
+    titleStartMusic.play().catch(() => {
         titleMusicStarted = false;
     });
 }
@@ -557,10 +565,31 @@ function stopTitleMusic() {
     titleLoopMusic.pause();
     titleStartMusic.currentTime = 0;
     titleLoopMusic.currentTime = 0;
+    titleMusicStarted = false;
 }
 
+function setMusicMode(enabled) {
+    musicModeEnabled = Boolean(enabled);
+    if (!musicModeEnabled) {
+        stopTitleMusic();
+    } else if (!simulationStarted) {
+        startTitleMusic();
+    }
+    updateMusicControls();
+}
+
+musicModeToggle.addEventListener("change", () => {
+    setMusicMode(musicModeToggle.checked);
+});
+
+toggleMusicButton.addEventListener("click", () => {
+    setMusicMode(!musicModeEnabled);
+});
+
+updateMusicControls();
+
 titleStartMusic.addEventListener("ended", () => {
-    if (!simulationStarted) {
+    if (musicModeEnabled && !simulationStarted) {
         titleLoopMusic.currentTime = 0;
         titleLoopMusic.play().catch(() => {});
     }
@@ -727,6 +756,7 @@ startSimulationButton.addEventListener("click", () => {
     }
     simulationStarted = true;
     simulationPaused = false;
+    document.body.classList.add("simulation-running");
     geneticLivePanel.style.display = geneticVariationMode ? "block" : "none";
     if (geneticVariationMode) drawGeneticColorWheel(geneticLiveColorWheel, false);
     geneticVariationToggle.disabled = true;
@@ -750,7 +780,9 @@ startSimulationButton.addEventListener("click", () => {
 
 backToMenuButton.addEventListener("click", () => {
     if (!simulationStarted) return;
-    startTitleLoop();
+    if (musicModeEnabled) startTitleLoop();
+    else stopTitleMusic();
+    document.body.classList.remove("simulation-running");
     simulationPaused = true;
     setEditorMode("off");
     if (document.pointerLockElement) document.exitPointerLock();
@@ -4162,6 +4194,7 @@ function generateFreshWorld(){
  selectedHerbivore=null;selectedCreatureType=null;
  herbivoreSidebar.classList.remove("open");
  simulationStarted=false;simulationPaused=false;
+ document.body.classList.remove("simulation-running");
  geneticVariationToggle.disabled=false;
  document.getElementById("geneticVariationHelp").textContent=
   "Offspring inherit colors with small mutations. Animals prefer food with similar colors. This can only be changed before starting.";
@@ -4214,6 +4247,7 @@ function restoreWorldSnapshot(snapshot){
  selectedHerbivore=null;selectedCreatureType=null;herbivoreSidebar.classList.remove("open");
  recordPopulation();drawPopulationChart();updateTime(0);
  simulationStarted=true;simulationPaused=false;
+ document.body.classList.add("simulation-running");
  geneticLivePanel.style.display=geneticVariationMode?"block":"none";
  if(geneticVariationMode)drawGeneticColorWheel(geneticLiveColorWheel,false);
  geneticVariationToggle.disabled=true;
