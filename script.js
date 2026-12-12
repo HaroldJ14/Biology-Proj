@@ -523,6 +523,53 @@ const startSimulationButton = document.getElementById("startSimulation");
 const openSettingsButton = document.getElementById("openSettings");
 const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
+const titleStartMusic = new Audio("Title%20-%20Start.wav");
+const titleLoopMusic = new Audio("Title%20-%20Loop.wav");
+titleStartMusic.preload = "auto";
+titleLoopMusic.preload = "auto";
+titleLoopMusic.loop = true;
+
+let titleMusicStarted = false;
+
+function startTitleLoop() {
+    titleStartMusic.pause();
+    titleStartMusic.currentTime = 0;
+    titleLoopMusic.currentTime = 0;
+    titleLoopMusic.play().catch(() => {});
+    titleMusicStarted = true;
+}
+
+function startTitleMusic() {
+    if (titleMusicStarted || simulationStarted) return;
+    titleMusicStarted = true;
+    titleLoopMusic.pause();
+    titleLoopMusic.currentTime = 0;
+    titleStartMusic.currentTime = 0;
+    titleStartMusic.play().then(() => {
+        // The looping title track begins as soon as the intro finishes.
+    }).catch(() => {
+        titleMusicStarted = false;
+    });
+}
+
+function stopTitleMusic() {
+    titleStartMusic.pause();
+    titleLoopMusic.pause();
+    titleStartMusic.currentTime = 0;
+    titleLoopMusic.currentTime = 0;
+}
+
+titleStartMusic.addEventListener("ended", () => {
+    if (!simulationStarted) {
+        titleLoopMusic.currentTime = 0;
+        titleLoopMusic.play().catch(() => {});
+    }
+});
+
+// Browsers may block autoplay until the visitor interacts with the page.
+document.addEventListener("pointerdown", startTitleMusic, { once: true });
+document.addEventListener("keydown", startTitleMusic, { once: true });
+
 const geneticVariationToggle = document.getElementById("geneticVariationToggle");
 const yourModeToggle = document.getElementById("yourModeToggle");
 const yourModeOptions = document.getElementById("yourModeOptions");
@@ -662,6 +709,7 @@ yourModeToggle.addEventListener("change", () => {
 updateYourModeInputs();
 
 startSimulationButton.addEventListener("click", () => {
+    stopTitleMusic();
     if (!simulationStarted && yourModeToggle.checked) {
         seeds = [];
         generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
@@ -702,6 +750,7 @@ startSimulationButton.addEventListener("click", () => {
 
 backToMenuButton.addEventListener("click", () => {
     if (!simulationStarted) return;
+    startTitleLoop();
     simulationPaused = true;
     setEditorMode("off");
     if (document.pointerLockElement) document.exitPointerLock();
@@ -4140,6 +4189,7 @@ function createWorldSnapshot(){
  });
 }
 function restoreWorldSnapshot(snapshot){
+ stopTitleMusic();
  ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
  herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
  elevationMap.splice(0,elevationMap.length,...snapshot.elevation.map(row=>row.slice()));
