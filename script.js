@@ -1014,6 +1014,12 @@ startSimulationButton.addEventListener("click", () => {
         recordPopulation();
         drawPopulationChart();
     }
+    if (!simulationStarted) {
+        isRaining = false;
+        rainRemaining = 0;
+        weatherTimer = 70 + Math.random() * 70;
+        weatherDisplay.textContent = weatherModeEnabled ? "Clear" : "Off";
+    }
     simulationStarted = true;
     simulationPaused = false;
     document.body.classList.add("simulation-running");
@@ -1028,12 +1034,6 @@ startSimulationButton.addEventListener("click", () => {
     weatherModeToggle.disabled = true;
     weatherModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
-    if (!simulationStarted) {
-        isRaining = false;
-        rainRemaining = 0;
-        weatherTimer = 70 + Math.random() * 70;
-        weatherDisplay.textContent = weatherModeEnabled ? "Clear" : "Off";
-    }
     yourModeToggle.checked = false;
     yourModeToggle.disabled = true;
     yourFlowerCountInput.disabled = true;
