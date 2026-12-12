@@ -3602,7 +3602,12 @@ function drawPonds(time) {
         }
         ctx.closePath();
     }
-    for(const pond of ponds){
+    // Only inspect ponds in nearby spatial-grid cells instead of every pond.
+    const visiblePonds = getSpatialItemsInBounds(
+        pondSpatialGrid, left, top, right, bottom
+    );
+
+    for(const pond of visiblePonds){
         if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
         ctx.fillStyle="rgba(38, 152, 214, 0.9)";
 
