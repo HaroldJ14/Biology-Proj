@@ -644,13 +644,22 @@ geneticVariationToggle.addEventListener("change", () => {
     setGeneticVariationMode(geneticVariationToggle.checked);
 });
 
+function updateYourModeInputs() {
+    const enabled = yourModeToggle.checked && !simulationStarted;
+    yourFlowerCountInput.disabled = !enabled;
+    yourHerbivoreCountInput.disabled = !enabled;
+    yourCarnivoreCountInput.disabled = !enabled;
+}
+
 yourModeToggle.addEventListener("change", () => {
     if (simulationStarted) {
-        yourModeToggle.checked = true;
+        yourModeToggle.checked = false;
         return;
     }
-    yourModeOptions.style.display = yourModeToggle.checked ? "grid" : "none";
+    updateYourModeInputs();
 });
+
+updateYourModeInputs();
 
 startSimulationButton.addEventListener("click", () => {
     if (!simulationStarted && yourModeToggle.checked) {
@@ -678,6 +687,7 @@ startSimulationButton.addEventListener("click", () => {
     creativeModeToggle.disabled = true;
     creativeModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
+    yourModeToggle.checked = false;
     yourModeToggle.disabled = true;
     yourFlowerCountInput.disabled = true;
     yourHerbivoreCountInput.disabled = true;
@@ -4110,11 +4120,8 @@ function generateFreshWorld(){
  creativeModeHelp.textContent=
   "Unlock Immersive Mode, Terrain Mode, and Water Mode. This can only be changed before starting.";
  yourModeToggle.disabled=false;
- yourFlowerCountInput.disabled=false;
- yourHerbivoreCountInput.disabled=false;
- yourCarnivoreCountInput.disabled=false;
  yourModeHelp.textContent="Choose the starting populations for your world. This can only be changed before starting.";
- yourModeOptions.style.display=yourModeToggle.checked?"grid":"none";
+ updateYourModeInputs();
  geneticVariationToggle.checked=geneticVariationMode;
  geneticWheelSection.style.display=geneticVariationMode?"block":"none";
  geneticLivePanel.style.display="none";
@@ -4163,6 +4170,7 @@ function restoreWorldSnapshot(snapshot){
  document.getElementById("geneticVariationHelp").textContent="Locked for this simulation. Restart the page to choose a different setting.";
  creativeModeToggle.disabled=true;
  creativeModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
+ yourModeToggle.checked=false;
  yourModeToggle.disabled=true;
  yourFlowerCountInput.disabled=true;
  yourHerbivoreCountInput.disabled=true;
