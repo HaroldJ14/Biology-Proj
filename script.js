@@ -1387,16 +1387,17 @@ function drawFlower(x, y, elevation, phase, type, color = null) {
     const size = 1;
     let red, green, blue;
 
-    if (geneticVariationMode && color) {
+    if (phase === "born" || phase === "overripe") {
+        // Immature and overripe flowers stay gray, even in Genetic Variation Mode.
+        red = 130; green = 130; blue = 130;
+        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+    } else if (geneticVariationMode && color) {
         ctx.fillStyle = colorToCSS(color);
+    } else if (type === "blue") {
+        red = 50; green = 100; blue = 255;
+        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     } else {
-        if (phase === "born" || phase === "overripe") {
-            red = 130; green = 130; blue = 130;
-        } else if (type === "blue") {
-            red = 50; green = 100; blue = 255;
-        } else {
-            red = 255; green = 100; blue = 180;
-        }
+        red = 255; green = 100; blue = 180;
         ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     }
 
