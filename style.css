@@ -570,3 +570,51 @@ body.simulation-running #openEncyclopedia { display: block; }
     .encyclopediaBody { grid-template-columns:minmax(110px,.75fr) minmax(0,1.25fr); gap:7px; }
     #encyclopediaDetails { padding:8px; }
 }
+
+
+/* SIMULATION SPEED CONTROLS */
+#simulationSpeedControls {
+    display: none;
+    position: fixed;
+    bottom: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 11px;
+    background: rgba(0,0,0,.82);
+    color: white;
+    font: bold 11px "Playpen Sans", sans-serif;
+    z-index: 110;
+}
+body.simulation-running #simulationSpeedControls { display: flex; }
+#simulationSpeedControls button {
+    padding: 6px 9px;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 7px;
+    background: #303c50;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+}
+#simulationSpeedControls button:hover { background: #40516b; }
+#simulationSpeedControls button.active {
+    background: #398b52;
+    border-color: #b8f0c1;
+}
+#simulationSpeedValue {
+    min-width: 34px;
+    text-align: center;
+    color: #b9efc5;
+}
+@media(max-width:600px) {
+    #simulationSpeedControls { bottom: 78px; gap: 4px; padding: 7px; }
+    #simulationSpeedControls button { padding: 6px 7px; }
+    #simulationSpeedControls > span { display: none; }
+}
