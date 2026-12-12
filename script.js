@@ -2094,7 +2094,7 @@ function generateCarnivores(count = yourModeToggle.checked
 
 function findCarnivoreMate(carnivore) {
     let closestMate = null;
-    let closestDistance = CARNIVORE_MATE_RADIUS;
+    let closestDistanceSquared = CARNIVORE_MATE_RADIUS * CARNIVORE_MATE_RADIUS;
 
     const nearbyCarnivores = getNearbySpatialItems(
         carnivoreSpatialGrid, carnivore.x, carnivore.y, CARNIVORE_MATE_RADIUS
@@ -2113,13 +2113,12 @@ function findCarnivoreMate(carnivore) {
             carnivore.physical.generation
         ) continue;
 
-        const distance = Math.hypot(
-            candidate.x - carnivore.x,
-            candidate.y - carnivore.y
-        );
+        const dx = candidate.x - carnivore.x;
+        const dy = candidate.y - carnivore.y;
+        const distanceSquared = dx * dx + dy * dy;
 
-        if (distance < closestDistance) {
-            closestDistance = distance;
+        if (distanceSquared < closestDistanceSquared) {
+            closestDistanceSquared = distanceSquared;
             closestMate = candidate;
         }
     }
@@ -2727,7 +2726,7 @@ function drawCarnivores() {
 
 function findMate(herbivore) {
     let closestMate = null;
-    let closestDistance = HERBIVORE_MATE_RADIUS;
+    let closestDistanceSquared = HERBIVORE_MATE_RADIUS * HERBIVORE_MATE_RADIUS;
 
     const nearbyHerbivores = getNearbySpatialItems(
         herbivoreSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_MATE_RADIUS
@@ -2748,10 +2747,10 @@ function findMate(herbivore) {
 
         const dx = candidate.x - herbivore.x;
         const dy = candidate.y - herbivore.y;
-        const distance = Math.hypot(dx, dy);
+        const distanceSquared = dx * dx + dy * dy;
 
-        if (distance < closestDistance) {
-            closestDistance = distance;
+        if (distanceSquared < closestDistanceSquared) {
+            closestDistanceSquared = distanceSquared;
             closestMate = candidate;
         }
     }
@@ -2773,16 +2772,23 @@ const CARETAKING_MAX_DISTANCE = 500;
 
 function updateCaretaking(creature, species) {
     let targetChild = null;
-    let farthestDistance = CARETAKING_DISTANCE;
+    let farthestDistanceSquared = CARETAKING_DISTANCE * CARETAKING_DISTANCE;
 
     for (const child of creature.physical.dependents) {
         if (!species.includes(child) || child.physical.age >= 30) continue;
-        const distance = Math.hypot(child.x - creature.x, child.y - creature.y);
-        if (distance > farthestDistance) {
-            farthestDistance = distance;
+        const dx = child.x - creature.x;
+        const dy = child.y - creature.y;
+        const distanceSquared = dx * dx + dy * dy;
+
+        if (distanceSquared > farthestDistanceSquared) {
+            farthestDistanceSquared = distanceSquared;
             targetChild = child;
         }
     }
+
+    const farthestDistance = targetChild
+        ? Math.sqrt(farthestDistanceSquared)
+        : CARETAKING_DISTANCE;
 
     creature.caretaking = targetChild
         ? Math.min(100, ((farthestDistance - CARETAKING_DISTANCE) /
@@ -3156,23 +3162,27 @@ function updateHerbivores(deltaTime) {
 
         // Detect nearby carnivores and trigger a fear response.
         let nearestCarnivore = null;
-        let nearestCarnivoreDistance = HERBIVORE_FLEE_RADIUS;
+        let nearestCarnivoreDistanceSquared =
+            HERBIVORE_FLEE_RADIUS * HERBIVORE_FLEE_RADIUS;
 
         const nearbyCarnivores = getNearbySpatialItems(
             carnivoreSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_FLEE_RADIUS
         );
 
         for (const carnivore of nearbyCarnivores) {
-            const distance = Math.hypot(
-                carnivore.x - herbivore.x,
-                carnivore.y - herbivore.y
-            );
+            const dx = carnivore.x - herbivore.x;
+            const dy = carnivore.y - herbivore.y;
+            const distanceSquared = dx * dx + dy * dy;
 
-            if (distance < nearestCarnivoreDistance) {
-                nearestCarnivoreDistance = distance;
+            if (distanceSquared < nearestCarnivoreDistanceSquared) {
+                nearestCarnivoreDistanceSquared = distanceSquared;
                 nearestCarnivore = carnivore;
             }
         }
+
+        const nearestCarnivoreDistance = nearestCarnivore
+            ? Math.sqrt(nearestCarnivoreDistanceSquared)
+            : HERBIVORE_FLEE_RADIUS;
 
         // Predator fear fades while sleeping, like carnivore chase.
         // While awake, fear reflects the nearest carnivore's distance.
