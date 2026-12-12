@@ -504,9 +504,9 @@ function drawGeneticColorWheel(targetCanvas = geneticColorWheel, showSelected = 
                 if (distance > radius) continue;
                 const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
                 const saturation = distance / radius;
-                const lightness = 0.92;
-                const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+                // Blend from white at the center to a fully saturated hue at the edge.
                 const section = hue / 60;
+                const chroma = 1;
                 const second = chroma * (1 - Math.abs(section % 2 - 1));
                 let rr=0,gg=0,bb=0;
                 if(section<1)[rr,gg,bb]=[chroma,second,0];
@@ -515,10 +515,10 @@ function drawGeneticColorWheel(targetCanvas = geneticColorWheel, showSelected = 
                 else if(section<4)[rr,gg,bb]=[0,second,chroma];
                 else if(section<5)[rr,gg,bb]=[second,0,chroma];
                 else [rr,gg,bb]=[chroma,0,second];
-                const match=lightness-chroma/2,index=(y*size+x)*4;
-                image.data[index]=Math.round((rr+match)*255);
-                image.data[index+1]=Math.round((gg+match)*255);
-                image.data[index+2]=Math.round((bb+match)*255);
+                const index=(y*size+x)*4;
+                image.data[index]=Math.round((1-saturation+rr*saturation)*255);
+                image.data[index+1]=Math.round((1-saturation+gg*saturation)*255);
+                image.data[index+2]=Math.round((1-saturation+bb*saturation)*255);
                 image.data[index+3]=255;
             }
         }
