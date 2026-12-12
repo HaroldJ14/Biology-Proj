@@ -124,6 +124,7 @@ function setStatBar(id, value, maxValue = 100) {
     const bar = document.getElementById(id + "Bar");
     const fill = document.getElementById(id + "Fill");
     const na = document.getElementById(id + "NA");
+    bar.setAttribute("aria-valuemax", maxValue);
 
     if (value === null || !Number.isFinite(Number(value))) {
         bar.style.display = "none";
