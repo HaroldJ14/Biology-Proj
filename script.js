@@ -569,8 +569,7 @@ function drawGeneticColorWheel(targetCanvas = geneticColorWheel, showSelected = 
     ctxWheel.clearRect(0,0,size,size);
     ctxWheel.putImageData(geneticWheelBackground,0,0);
 
-    function drawIndividuals(items, markerColor) {
-        ctxWheel.fillStyle=markerColor;
+    function drawIndividuals(items) {
         ctxWheel.strokeStyle="rgba(15,20,30,.9)";
         ctxWheel.lineWidth=0.7;
         for(const item of items){
@@ -579,15 +578,16 @@ function drawGeneticColorWheel(targetCanvas = geneticColorWheel, showSelected = 
             const distance=radius*Math.max(0,Math.min(100,item.color.s))/100;
             const px=center+Math.cos(angle)*distance;
             const py=center+Math.sin(angle)*distance;
+            ctxWheel.fillStyle=colorToCSS(item.color);
             ctxWheel.beginPath();
             ctxWheel.arc(px,py,2.1,0,Math.PI*2);
             ctxWheel.fill();
             ctxWheel.stroke();
         }
     }
-    drawIndividuals(flowers,"#F472B6");
-    drawIndividuals(herbivores,"#A78BFA");
-    drawIndividuals(carnivores,"#EF4444");
+    drawIndividuals(flowers);
+    drawIndividuals(herbivores);
+    drawIndividuals(carnivores);
 
     if(showSelected && !simulationStarted) {
         const selectedAngle=selectedGeneticColor.h*Math.PI/180;
