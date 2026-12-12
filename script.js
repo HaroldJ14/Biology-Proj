@@ -912,6 +912,7 @@ function getSpatialItemsInBounds(grid, left, top, right, bottom) {
 
 function generatePonds() {
     ponds = [];
+    const generationGrid = new Map();
 
     const pondCount = Math.floor(Math.random() * 351) + 500;
 
@@ -927,16 +928,20 @@ function generatePonds() {
                 margin + Math.random() * (WORLD_HEIGHT - margin * 2);
 
             let overlaps = false;
+            const nearbyPonds = getNearbySpatialItems(
+                generationGrid,
+                pondX,
+                pondY,
+                pondRadius * 1.5 + 320
+            );
 
-            for (const other of ponds) {
+            for (const other of nearbyPonds) {
                 const dx = pondX - other.x;
                 const dy = pondY - other.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-
                 const minimumDistance =
                     pondRadius * 1.5 + other.radius * 1.5 + 20;
 
-                if (distance < minimumDistance) {
+                if (dx * dx + dy * dy < minimumDistance * minimumDistance) {
                     overlaps = true;
                     break;
                 }
@@ -960,13 +965,18 @@ function generatePonds() {
                 });
             }
 
-            ponds.push({
+            const pond = {
                 x: pondX,
                 y: pondY,
                 radius: pondRadius,
                 points: points
-            });
+            };
+            ponds.push(pond);
 
+            const cellKey =
+                `${Math.floor(pondX / SPATIAL_CELL_SIZE)},${Math.floor(pondY / SPATIAL_CELL_SIZE)}`;
+            if (!generationGrid.has(cellKey)) generationGrid.set(cellKey, []);
+            generationGrid.get(cellKey).push(pond);
             break;
         }
     }
@@ -1571,13 +1581,17 @@ function generateFlowers() {
 
             let tooClose = false;
 
-            for (const pond of ponds) {
+            // Only inspect ponds close enough for their exclusion zones to reach this flower.
+            const nearbyPonds = getNearbySpatialItems(
+                pondSpatialGrid, flowerX, flowerY, 300
+            );
+
+            for (const pond of nearbyPonds) {
                 const dx = flowerX - pond.x;
                 const dy = flowerY - pond.y;
+                const exclusionRadius = pond.radius * 1.5;
 
-                const distance = Math.sqrt(dx * dx + dy * dy);
-
-                if (distance < pond.radius * 1.5) {
+                if (dx * dx + dy * dy < exclusionRadius * exclusionRadius) {
                     tooClose = true;
                     break;
                 }
@@ -3397,29 +3411,24 @@ function drawPonds(time) {
     for(const pond of ponds){
         if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
         ctx.fillStyle="rgba(38, 152, 214, 0.9)";
-        if(pond.path && pond.brushRadius){
-            ctx.save();
-            ctx.strokeStyle=ctx.fillStyle;
-            ctx.lineWidth=pond.brushRadius*2;
-            ctx.lineCap="round";
-            ctx.lineJoin="round";
-            ctx.beginPath();
-            ctx.moveTo(pond.path[0].x,pond.path[0].y);
-            for(let i=1;i<pond.path.length;i++)ctx.lineTo(pond.path[i].x,pond.path[i].y);
-            if(pond.path.length===1)ctx.lineTo(pond.path[0].x+0.01,pond.path[0].y);
-            ctx.stroke();
-            ctx.restore();
-        }else{
-            tracePolygon(pond.points,pond.x,pond.y,pulse);
-            ctx.fill();
+
+        // Use the same polygon for rendering and water detection so erasing works
+        // for both generated ponds and brush-painted ponds.
+        const scale = pond.path && pond.brushRadius ? 1 : pulse;
+        tracePolygon(pond.points, pond.x, pond.y, scale);
+
+        // Even-odd filling cuts transparent holes without erasing the terrain below.
+        if (pond.holes && pond.holes.length) {
+            for (const hole of pond.holes) {
+                if (!hole.length) continue;
+                ctx.moveTo(hole[0].x, hole[0].y);
+                for (let i = 1; i < hole.length; i++) {
+                    ctx.lineTo(hole[i].x, hole[i].y);
+                }
+                ctx.closePath();
+            }
         }
-        // Keep existing cutouts working for polygon ponds.
-        if(pond.holes && pond.holes.length && !pond.path){
-            ctx.save();
-            ctx.globalCompositeOperation="destination-out";
-            for(const hole of pond.holes){ctx.beginPath();ctx.moveTo(hole[0].x,hole[0].y);for(let i=1;i<hole.length;i++)ctx.lineTo(hole[i].x,hole[i].y);ctx.closePath();ctx.fill();}
-            ctx.restore();
-        }
+        ctx.fill("evenodd");
     }
     if(waterStrokePoints&&waterStrokePoints.length){
         ctx.save();ctx.strokeStyle="rgba(38, 152, 214, 0.9)";
@@ -3882,6 +3891,11 @@ generateTerrainImage();
 generateFlowers();
 generateHerbivores();
 generateCarnivores();
+
+// Build the render grids immediately so the world is visible behind the main menu.
+flowerSpatialGrid = buildSpatialGrid(flowers);
+herbivoreSpatialGrid = buildSpatialGrid(herbivores);
+carnivoreSpatialGrid = buildSpatialGrid(carnivores);
 
 recordPopulation();
 drawPopulationChart();
