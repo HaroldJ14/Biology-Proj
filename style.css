@@ -310,6 +310,17 @@ html, body {
     background: rgba(255,255,255,.07); cursor: pointer;
 }
 .settingOption input { width: 20px; height: 20px; margin-top: 2px; accent-color: #55b875; cursor: pointer; }
+#geneticWheelSection { margin: 18px 0; text-align: center; }
+#geneticWheelSection h3 { margin: 8px 0; }
+#geneticWheelSection p { margin: 4px 0 10px; color: rgba(255,255,255,.72); font-size: 13px; }
+#geneticColorWheel { width: 220px; height: 220px; max-width: 100%; cursor: crosshair; touch-action: none; }
+.geneticWheelLegend { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; font-size:12px; }
+.geneticWheelLegend span { display:flex; align-items:center; gap:5px; }
+.geneticWheelLegend i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+.flowerDot { background:#F472B6; }
+.herbivoreDot { background:#A78BFA; }
+.carnivoreDot { background:#EF4444; }
+
 .settingOption strong,.settingOption small { display: block; }
 .settingOption strong { margin-bottom: 8px; font-size: 17px; }
 .settingOption small { color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.5; }
