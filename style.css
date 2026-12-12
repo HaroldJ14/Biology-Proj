@@ -45,6 +45,28 @@ html, body {
 }
 #backToMenu:hover { background: rgba(55,85,65,.96); }
 
+#toggleMusic {
+    display: none;
+    position: fixed;
+    top: 70px;
+    right: 20px;
+    z-index: 20;
+    padding: 10px 16px;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 9px;
+    background: rgba(20,30,35,.92);
+    color: white;
+    font-family: "Playpen Sans", sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+#toggleMusic:hover { background: rgba(55,85,65,.96); }
+body.simulation-running #toggleMusic { display: block; }
+@media(max-width:700px) {
+    #toggleMusic { top: 66px; right: 10px; padding: 8px 12px; font-size: 12px; }
+}
+
 
 #zoomControls {
     position: fixed;
