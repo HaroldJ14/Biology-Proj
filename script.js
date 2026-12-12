@@ -62,6 +62,7 @@ function clearCreatureEncyclopedia() {
 }
 
 function syncCreatureEncyclopedia() {
+    let changed = false;
     const living = [
         ...herbivores.map(creature => ({ creature, species: "herbivore" })),
         ...carnivores.map(creature => ({ creature, species: "carnivore" }))
@@ -82,15 +83,21 @@ function syncCreatureEncyclopedia() {
                 status: "Alive"
             };
             encyclopediaRecords.set(record.id, record);
+            changed = true;
         }
+        if (record.status !== "Alive") changed = true;
         record.status = "Alive";
         record.creature = creature;
         livingIds.add(record.id);
     }
 
     for (const record of encyclopediaRecords.values()) {
-        if (!livingIds.has(record.id)) record.status = "No longer living";
+        if (!livingIds.has(record.id) && record.status !== "No longer living") {
+            record.status = "No longer living";
+            changed = true;
+        }
     }
+    return changed;
 }
 
 function addEncyclopediaDetail(parent, label, value) {
@@ -127,7 +134,7 @@ function showEncyclopediaProfile(record) {
     addEncyclopediaDetail(encyclopediaDetails, "Speed", creature.speed);
     addEncyclopediaDetail(encyclopediaDetails, "Position", Math.round(creature.x) + ", " + Math.round(creature.y));
 
-    if (creature.color) {
+    if (geneticVariationMode && creature.color) {
         const codes = geneticColorToCodes(creature.color);
         addEncyclopediaDetail(encyclopediaDetails, "Genetic color", codes.hex + " / " + codes.rgb);
     }
@@ -4574,8 +4581,8 @@ requestAnimationFrame(animate);
         updateHerbivores(deltaTime);
         updateCarnivores(deltaTime);
         if (time - lastEncyclopediaSync >= 1000) {
-            syncCreatureEncyclopedia();
-            if (encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
+            const encyclopediaChanged = syncCreatureEncyclopedia();
+            if (encyclopediaChanged && encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
             lastEncyclopediaSync = time;
         }
         updateHerbivoreSidebar();
