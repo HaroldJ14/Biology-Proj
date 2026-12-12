@@ -1047,10 +1047,18 @@ let flowerSpatialGrid = new Map();
 let herbivoreSpatialGrid = new Map();
 let carnivoreSpatialGrid = new Map();
 
+// Numeric keys avoid repeatedly creating coordinate strings.
+// World cell coordinates stay far below this 100,000-cell row width.
+function getSpatialCellKey(cellX, cellY) {
+    return cellY * 100000 + cellX;
+}
+
 function buildSpatialGrid(items) {
     const grid = new Map();
     for (const item of items) {
-        const key = `${Math.floor(item.x / SPATIAL_CELL_SIZE)},${Math.floor(item.y / SPATIAL_CELL_SIZE)}`;
+        const cellX = Math.floor(item.x / SPATIAL_CELL_SIZE);
+        const cellY = Math.floor(item.y / SPATIAL_CELL_SIZE);
+        const key = getSpatialCellKey(cellX, cellY);
         if (!grid.has(key)) grid.set(key, []);
         grid.get(key).push(item);
     }
@@ -1065,7 +1073,7 @@ function getNearbySpatialItems(grid, x, y, radius) {
     const maxY = Math.floor((y + radius) / SPATIAL_CELL_SIZE);
     for (let cy = minY; cy <= maxY; cy++) {
         for (let cx = minX; cx <= maxX; cx++) {
-            const cell = grid.get(`${cx},${cy}`);
+            const cell = grid.get(getSpatialCellKey(cx, cy));
             if (cell) {
                 for (const item of cell) nearby.push(item);
             }
@@ -1083,7 +1091,7 @@ function getSpatialItemsInBounds(grid, left, top, right, bottom) {
 
     for (let cellY = minY; cellY <= maxY; cellY++) {
         for (let cellX = minX; cellX <= maxX; cellX++) {
-            const cell = grid.get(`${cellX},${cellY}`);
+            const cell = grid.get(getSpatialCellKey(cellX, cellY));
             if (!cell) continue;
 
             for (const item of cell) {
@@ -1169,8 +1177,10 @@ function generatePonds() {
             };
             ponds.push(pond);
 
-            const cellKey =
-                `${Math.floor(pondX / SPATIAL_CELL_SIZE)},${Math.floor(pondY / SPATIAL_CELL_SIZE)}`;
+            const cellKey = getSpatialCellKey(
+                Math.floor(pondX / SPATIAL_CELL_SIZE),
+                Math.floor(pondY / SPATIAL_CELL_SIZE)
+            );
             if (!generationGrid.has(cellKey)) generationGrid.set(cellKey, []);
             generationGrid.get(cellKey).push(pond);
             break;
