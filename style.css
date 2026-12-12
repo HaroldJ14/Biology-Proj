@@ -387,14 +387,14 @@ button:not(#closeHerbivoreSidebar):not(#closeEditor):focus-visible {
 #saveManager{width:min(100%,520px);margin:26px auto 0;text-align:left align-items:center;}
 #saveManager h2{margin:0 0 5px;text-align:center;font-size:22px}
 #saveManager>p{margin:5px 0 12px;color:rgba(255,255,255,.72);text-align:center;font-size:12px}
-#saveSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.saveSlot{min-width:0;padding:11px 8px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(255,255,255,.08);text-align:center}
+#saveSlots{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+.saveSlot{flex:0 1 calc((100% - 18px)/3);box-sizing:border-box;min-width:0;padding:11px 8px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(255,255,255,.08);text-align:center}
 .saveSlot strong{display:block;margin-bottom:5px;font-size:13px}
 .saveSlot small{display:block;min-height:32px;margin-bottom:8px;color:rgba(255,255,255,.68);font-size:10px;overflow-wrap:anywhere}
 .saveSlot button{width:100%;margin:3px 0;padding:6px 4px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#334b3b;color:white;font:inherit;font-size:11px;cursor:pointer}
 .saveSlot .deleteSave{background:#713b3b}
 #saveManager #saveStatus{min-height:18px;margin-top:8px}
-@media(max-width:600px){#mainMenu{overflow-y:auto;align-items:flex-start}#mainMenuContent{padding:24px 16px}#saveSlots{gap:5px}.saveSlot{padding:8px 4px}.saveSlot button{font-size:10px}}
+@media(max-width:600px){#mainMenu{overflow-y:auto;align-items:flex-start}#mainMenuContent{padding:24px 16px}#saveSlots{gap:5px}.saveSlot{flex-basis:calc((100% - 10px)/3);padding:8px 4px}.saveSlot button{font-size:10px}}
 
 
 /* CREATURE STAT BARS */
