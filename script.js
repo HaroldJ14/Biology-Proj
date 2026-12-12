@@ -3940,7 +3940,7 @@ drawPopulationChart();
 // ======================
 const SAVE_DATABASE_NAME="ecosystemSimulatorSaves";
 const SAVE_DATABASE_VERSION=1;
-const SAVE_SLOT_COUNT=3;
+const SAVE_SLOT_COUNT=5;
 const saveSlotsElement=document.getElementById("saveSlots");
 const saveStatusElement=document.getElementById("saveStatus");
 
