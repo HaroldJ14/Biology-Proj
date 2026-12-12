@@ -381,7 +381,7 @@ const SEED_SPREAD_RADIUS = 90;
 // HERBIVORE SETTINGS
 // ======================
 
-const HERBIVORE_COUNT = Math.floor(Math.random() * (250 - 150 + 1)) + 150;
+const HERBIVORE_COUNT = Math.floor(Math.random() * (2000 - 1000 + 1)) + 1000;
 const HERBIVORE_TURN_INTERVAL = 3;
 const HERBIVORE_TURN_AMOUNT = 3.6;
 
@@ -417,8 +417,8 @@ const HERBIVORE_MATE_DISTANCE = 20;
 // CARNIVORE SETTINGS
 // ======================
 
-const CARNIVORE_MIN_COUNT = 145;
-const CARNIVORE_MAX_COUNT = 200;
+const CARNIVORE_MIN_COUNT = 1000;
+const CARNIVORE_MAX_COUNT = 1700;
 const CARNIVORE_MIN_SIZE = 10;
 const CARNIVORE_MAX_SIZE = 25;
 const CARNIVORE_MIN_SPEED = 40;
