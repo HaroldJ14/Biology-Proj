@@ -665,6 +665,20 @@ function clampCamera() {
     cameraY = Math.max(minCameraY, Math.min(0, cameraY));
 }
 
+// Keep the camera centered on the same world position when the viewport changes.
+window.addEventListener("resize", () => {
+    const centerWorldX = canvas.width / (2 * ZOOM) - cameraX;
+    const centerWorldY = canvas.height / (2 * ZOOM) - cameraY;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    cameraX = canvas.width / (2 * ZOOM) - centerWorldX;
+    cameraY = canvas.height / (2 * ZOOM) - centerWorldY;
+
+    clampCamera();
+});
+
 // Smoothly move the camera toward the selected creature.
 function followSelectedCreature(deltaTime) {
     if (!selectedHerbivore) return;
@@ -3762,9 +3776,20 @@ function updatePopulationChart(deltaTime) {
  }
  function moveEditorObject(item,p){
    item.x=p.x;item.y=p.y;
-   if(editorTarget.value==="flower")updateFlowerTerrainData(item);
-   else if(editorTarget.value==="herbivore"){item.targetFlower=null;item.targetPond=null;item.mate=null;}
-   else{item.target=null;item.targetPond=null;item.mate=null;}
+   if(editorTarget.value==="flower"){
+     updateFlowerTerrainData(item);
+   }else{
+     // Break both sides of the mate relationship when moving a creature.
+     if(item.mate&&item.mate.mate===item)item.mate.mate=null;
+     item.mate=null;
+     if(editorTarget.value==="herbivore"){
+       item.targetFlower=null;
+       item.targetPond=null;
+     }else{
+       item.target=null;
+       item.targetPond=null;
+     }
+   }
  }
 
  function lowerTerrainForNewPond(pond){
