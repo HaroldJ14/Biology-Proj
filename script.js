@@ -4154,6 +4154,9 @@ function animate(time) {
 
         lastFrameTime = time;
 
+        // Camera following still works while the simulation is paused.
+        followSelectedCreature(deltaTime);
+
         // Keep the world visible behind the main menu without advancing the simulation.
         if (!simulationStarted || simulationPaused) {
             drawWorld(time);
@@ -4165,7 +4168,6 @@ function animate(time) {
         updateHerbivores(deltaTime);
         updateCarnivores(deltaTime);
         updateHerbivoreSidebar();
-        followSelectedCreature(deltaTime);
 
         drawWorld(time);
 
