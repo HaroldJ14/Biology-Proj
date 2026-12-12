@@ -321,6 +321,48 @@ html, body {
 .herbivoreDot { background:#A78BFA; }
 .carnivoreDot { background:#EF4444; }
 
+.yourModeOptions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 12px 0 20px 34px;
+    padding: 16px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    background: rgba(255,255,255,.045);
+}
+.yourModeOptions label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: white;
+    font-size: 14px;
+}
+.yourModeOptions input[type="number"] {
+    width: 112px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 7px;
+    background: rgba(255,255,255,.1);
+    color: white;
+    font: inherit;
+}
+.yourModeOptions input[type="number"]:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.yourModeOptions small {
+    color: rgba(255,255,255,.7);
+    font-size: 12px;
+    line-height: 1.45;
+}
+#settingsContent {
+    max-height: 90vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
 .settingOption strong,.settingOption small { display: block; }
 .settingOption strong { margin-bottom: 8px; font-size: 17px; }
 .settingOption small { color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.5; }
