@@ -23,6 +23,7 @@
 
       <button id="enterWorld">Enter Ecosystem</button>
       <button id="backToMenu">Back to Menu</button>
+      <button id="toggleMusic" aria-pressed="true">Music: On</button>
       <div id="editorControls">
         <button id="toggleImmersiveMode">Immersive Mode</button>
         <button id="toggleTerrainMode">Terrain Mode</button>
@@ -84,6 +85,11 @@
           <div id="settingsContent">
               <p class="menuEyebrow">SIMULATION OPTIONS</p>
               <h2>Settings</h2>
+              <label class="settingOption">
+                  <input type="checkbox" id="musicModeToggle" checked>
+                  <span><strong>Music Mode</strong>
+                  <small>Play the title music. You can also turn music off while playing.</small></span>
+              </label>
               <label class="settingOption">
                   <input type="checkbox" id="geneticVariationToggle">
                   <span><strong>Genetic Variation Mode</strong>
