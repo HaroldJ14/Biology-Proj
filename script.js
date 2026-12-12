@@ -3981,6 +3981,83 @@ async function removeSaveSlot(slot){
   tx.onabort=()=>{db.close();reject(tx.error);};
  });
 }
+function generateFreshWorld(){
+ // Generate a completely new elevation map.
+ for(let y=0;y<elevationRows;y++){
+  elevationMap[y]=[];
+  for(let x=0;x<elevationColumns;x++)elevationMap[y][x]=Math.random();
+ }
+ for(let pass=0;pass<10;pass++){
+  const newMap=[];
+  for(let y=0;y<elevationRows;y++){
+   newMap[y]=[];
+   for(let x=0;x<elevationColumns;x++){
+    let total=0,count=0;
+    for(let offsetY=-1;offsetY<=1;offsetY++){
+     for(let offsetX=-1;offsetX<=1;offsetX++){
+      const sampleX=x+offsetX,sampleY=y+offsetY;
+      if(sampleX>=0&&sampleX<elevationColumns&&sampleY>=0&&sampleY<elevationRows){
+       total+=elevationMap[sampleY][sampleX];count++;
+      }
+     }
+    }
+    newMap[y][x]=total/count;
+   }
+  }
+  for(let y=0;y<elevationRows;y++)elevationMap[y]=newMap[y];
+ }
+
+ // Rebuild every part of the ecosystem from scratch.
+ ponds=[];flowers=[];seeds=[];herbivores=[];carnivores=[];
+ pondSpatialGrid=new Map();flowerSpatialGrid=new Map();
+ herbivoreSpatialGrid=new Map();carnivoreSpatialGrid=new Map();
+ generatePonds();
+ generateMountains();
+ lowerElevationAroundPonds();
+ generateTerrainImage();
+ generateFlowers();
+ generateHerbivores();
+ generateCarnivores();
+ flowerSpatialGrid=buildSpatialGrid(flowers);
+ herbivoreSpatialGrid=buildSpatialGrid(herbivores);
+ carnivoreSpatialGrid=buildSpatialGrid(carnivores);
+ chunkCache.clear();
+
+ // Reset time, population history, and camera.
+ timeOfDay=8;currentDay=1;populationTimer=0;
+ populationHistory.herbivores.length=0;
+ populationHistory.flowers.length=0;
+ populationHistory.carnivores.length=0;
+ ZOOM=0.65;
+ cameraX=(canvas.width/ZOOM-WORLD_WIDTH)/2;
+ cameraY=(canvas.height/ZOOM-WORLD_HEIGHT)/2;
+ clampCamera();
+ zoomSlider.value=ZOOM;
+ zoomValue.textContent=ZOOM.toFixed(2)+"×";
+ recordPopulation();
+ drawPopulationChart();
+ updateTime(0);
+
+ // Return to a fresh, not-yet-started simulation.
+ selectedHerbivore=null;selectedCreatureType=null;
+ herbivoreSidebar.classList.remove("open");
+ simulationStarted=false;simulationPaused=false;
+ geneticVariationToggle.disabled=false;
+ document.getElementById("geneticVariationHelp").textContent=
+  "Offspring inherit colors with small mutations. Animals prefer food with similar colors. This can only be changed before starting.";
+ creativeModeToggle.disabled=false;
+ creativeModeHelp.textContent=
+  "Unlock Immersive Mode, Terrain Mode, and Water Mode. This can only be changed before starting.";
+ geneticVariationToggle.checked=geneticVariationMode;
+ geneticWheelSection.style.display=geneticVariationMode?"block":"none";
+ geneticLivePanel.style.display="none";
+ applyCreativeModeSettings();
+ setEditorMode("off");
+ settingsPanel.classList.remove("open");
+ mainMenu.style.display="flex";
+ startSimulationButton.textContent="Start Simulation";
+}
+
 function createWorldSnapshot(){
  return structuredClone({
   ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
@@ -4050,7 +4127,12 @@ async function refreshSaveSlots(){
   }else{
    const create=document.createElement("button");create.textContent="Create New";
    create.addEventListener("click",async()=>{
-    try{await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});saveStatusElement.textContent="Created Save "+slot+"!";await refreshSaveSlots();}
+    try{
+     generateFreshWorld();
+     await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});
+     saveStatusElement.textContent="Created a brand-new world in Save "+slot+"!";
+     await refreshSaveSlots();
+    }
     catch(error){saveStatusElement.textContent="Couldn't create: "+error.message;}
    });card.appendChild(create);
   }
