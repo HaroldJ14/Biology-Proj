@@ -524,6 +524,18 @@ const openSettingsButton = document.getElementById("openSettings");
 const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
 const geneticVariationToggle = document.getElementById("geneticVariationToggle");
+const yourModeToggle = document.getElementById("yourModeToggle");
+const yourModeOptions = document.getElementById("yourModeOptions");
+const yourModeHelp = document.getElementById("yourModeHelp");
+const yourFlowerCountInput = document.getElementById("yourFlowerCount");
+const yourHerbivoreCountInput = document.getElementById("yourHerbivoreCount");
+const yourCarnivoreCountInput = document.getElementById("yourCarnivoreCount");
+
+function getStartingPopulation(input, fallback, maximum) {
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return fallback;
+    return Math.max(0, Math.min(maximum, Math.floor(value)));
+}
 const geneticWheelSection = document.getElementById("geneticWheelSection");
 const geneticColorWheel = document.getElementById("geneticColorWheel");
 const geneticLivePanel = document.getElementById("geneticLivePanel");
@@ -632,7 +644,30 @@ geneticVariationToggle.addEventListener("change", () => {
     setGeneticVariationMode(geneticVariationToggle.checked);
 });
 
+yourModeToggle.addEventListener("change", () => {
+    if (simulationStarted) {
+        yourModeToggle.checked = true;
+        return;
+    }
+    yourModeOptions.style.display = yourModeToggle.checked ? "grid" : "none";
+});
+
 startSimulationButton.addEventListener("click", () => {
+    if (!simulationStarted && yourModeToggle.checked) {
+        seeds = [];
+        generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
+        generateHerbivores(getStartingPopulation(yourHerbivoreCountInput, HERBIVORE_COUNT, 10000));
+        generateCarnivores(getStartingPopulation(yourCarnivoreCountInput, 175, 5000));
+        flowerSpatialGrid = buildSpatialGrid(flowers);
+        herbivoreSpatialGrid = buildSpatialGrid(herbivores);
+        carnivoreSpatialGrid = buildSpatialGrid(carnivores);
+        populationHistory.herbivores.length = 0;
+        populationHistory.flowers.length = 0;
+        populationHistory.carnivores.length = 0;
+        populationTimer = 0;
+        recordPopulation();
+        drawPopulationChart();
+    }
     simulationStarted = true;
     simulationPaused = false;
     geneticLivePanel.style.display = geneticVariationMode ? "block" : "none";
@@ -642,6 +677,9 @@ startSimulationButton.addEventListener("click", () => {
         "Locked for this simulation. Restart the page to choose a different setting.";
     creativeModeToggle.disabled = true;
     creativeModeHelp.textContent =
+        "Locked for this simulation. Restart the page to choose a different setting.";
+    yourModeToggle.disabled = true;
+    yourModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
     setEditorMode("off");
     settingsPanel.classList.remove("open");
@@ -1608,10 +1646,12 @@ function releaseSeeds(flower) {
     }
 }
 
-function generateFlowers() {
+function generateFlowers(count = yourModeToggle.checked
+    ? getStartingPopulation(yourFlowerCountInput, 7500, 15000)
+    : 7500) {
     flowers = [];
 
-    const flowerCount = 7500;
+    const flowerCount = count;
 
     const spacing = 250;
     const flowerGrid = new Map();
@@ -1913,12 +1953,14 @@ function createCarnivore(
     };
 }
 
-function generateCarnivores() {
+function generateCarnivores(count = yourModeToggle.checked
+    ? getStartingPopulation(yourCarnivoreCountInput, 175, 5000)
+    : Math.floor(
+        Math.random() * (CARNIVORE_MAX_COUNT - CARNIVORE_MIN_COUNT + 1)
+    ) + CARNIVORE_MIN_COUNT) {
     carnivores = [];
 
-    const carnivoreCount = Math.floor(
-        Math.random() * (CARNIVORE_MAX_COUNT - CARNIVORE_MIN_COUNT + 1)
-    ) + CARNIVORE_MIN_COUNT;
+    const carnivoreCount = count;
 
     for (let i = 0; i < carnivoreCount; i++) {
         carnivores.push(
@@ -2850,10 +2892,12 @@ function reproduceHerbivores(parentA, parentB) {
 // GENERATE HERBIVORES
 // ======================
 
-function generateHerbivores() {
+function generateHerbivores(count = yourModeToggle.checked
+    ? getStartingPopulation(yourHerbivoreCountInput, HERBIVORE_COUNT, 10000)
+    : HERBIVORE_COUNT) {
     herbivores = [];
 
-    for (let i = 0; i < HERBIVORE_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
         herbivores.push(
             createHerbivore(
                 Math.random() * WORLD_WIDTH,
