@@ -75,6 +75,7 @@
           <div id="timeContent">
               <p>Day: <span id="dayDisplay">1</span></p>
               <p>Time: <span id="timeDisplay">8:00 AM</span></p>
+              <p>Weather: <span id="weatherDisplay">Clear</span></p>
           </div>
       </div>
 
@@ -135,6 +136,11 @@
                   <label>Starting Carnivores <input type="number" id="yourCarnivoreCount" min="0" max="5000" step="1" value="175" disabled></label>
                   <small>Turn on Your Mode to edit these starting populations. New offspring and seeds can increase the population later.</small>
               </div>
+              <label class="settingOption">
+                  <input type="checkbox" id="weatherModeToggle">
+                  <span><strong>Weather Mode</strong>
+                  <small id="weatherModeHelp">Enable occasional rain and plant thirst. Plants get water from nearby ponds or rainfall. This can only be changed before starting.</small></span>
+              </label>
               <label class="settingOption">
                   <input type="checkbox" id="creativeModeToggle">
                   <span><strong>Creative Mode</strong>
