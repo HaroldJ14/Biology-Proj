@@ -4290,7 +4290,8 @@ let lastFrameTime = 0;
 
 
 function animate(time) {
-    requestAnimationFrame(animate);
+    startTitleMusic();
+requestAnimationFrame(animate);
 
     try {
         const deltaTime = lastFrameTime === 0
