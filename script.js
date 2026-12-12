@@ -52,6 +52,15 @@ document.querySelectorAll(".encyclopediaFilters button").forEach(button => {
     });
 });
 
+function clearCreatureEncyclopedia() {
+    encyclopediaRecords.clear();
+    nextEncyclopediaId = 1;
+    selectedEncyclopediaId = null;
+    lastEncyclopediaSync = 0;
+    encyclopediaList.replaceChildren();
+    encyclopediaDetails.textContent = "Select a creature to inspect its profile.";
+}
+
 function syncCreatureEncyclopedia() {
     const living = [
         ...herbivores.map(creature => ({ creature, species: "herbivore" })),
@@ -63,19 +72,20 @@ function syncCreatureEncyclopedia() {
         const creature = item.creature;
         if (!creature.encyclopediaId) {
             creature.encyclopediaId = nextEncyclopediaId++;
-            encyclopediaRecords.set(creature.encyclopediaId, {
+        }
+        let record = encyclopediaRecords.get(creature.encyclopediaId);
+        if (!record) {
+            record = {
                 id: creature.encyclopediaId,
                 species: item.species,
                 creature,
                 status: "Alive"
-            });
+            };
+            encyclopediaRecords.set(record.id, record);
         }
-        const record = encyclopediaRecords.get(creature.encyclopediaId);
-        if (record) {
-            record.status = "Alive";
-            record.creature = creature;
-            livingIds.add(record.id);
-        }
+        record.status = "Alive";
+        record.creature = creature;
+        livingIds.add(record.id);
     }
 
     for (const record of encyclopediaRecords.values()) {
@@ -4369,6 +4379,7 @@ function generateFreshWorld(){
  }
 
  // Rebuild every part of the ecosystem from scratch.
+ clearCreatureEncyclopedia();
  ponds=[];flowers=[];seeds=[];herbivores=[];carnivores=[];
  pondSpatialGrid=new Map();flowerSpatialGrid=new Map();
  herbivoreSpatialGrid=new Map();carnivoreSpatialGrid=new Map();
@@ -4427,13 +4438,19 @@ function createWorldSnapshot(){
  return structuredClone({
   ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
-  creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer
+  creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
+  encyclopediaRecords:[...encyclopediaRecords.values()].filter(record=>record.status!=="Alive"),
+  nextEncyclopediaId
  });
 }
 function restoreWorldSnapshot(snapshot){
  stopTitleMusic();
  ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
  herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
+ clearCreatureEncyclopedia();
+ for(const record of snapshot.encyclopediaRecords||[])encyclopediaRecords.set(record.id,record);
+ nextEncyclopediaId=snapshot.nextEncyclopediaId||1;
+ syncCreatureEncyclopedia();
  elevationMap.splice(0,elevationMap.length,...snapshot.elevation.map(row=>row.slice()));
  timeOfDay=snapshot.timeOfDay;currentDay=snapshot.currentDay;
  geneticVariationMode=snapshot.geneticVariationMode;
