@@ -560,6 +560,10 @@ function selectGeneticWheelColor(event) {
         s:distance/radius*100,
         l:92
     };
+    // Apply the selected starting color to the initial populations before the simulation begins.
+    for(const individual of [...flowers,...herbivores,...carnivores,...seeds]){
+        individual.color={...selectedGeneticColor};
+    }
     drawGeneticColorWheel();
 }
 geneticColorWheel.addEventListener("pointerdown",selectGeneticWheelColor);
