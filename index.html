@@ -78,6 +78,16 @@
                   <span><strong>Genetic Variation Mode</strong>
                   <small id="geneticVariationHelp">Offspring inherit colors with small mutations. Animals prefer food with similar colors. This can only be changed before starting.</small></span>
               </label>
+              <div id="geneticWheelSection" style="display:none;">
+                  <h3>Genetic Color Wheel</h3>
+                  <p>Choose the starting color. Dots show each individual's color.</p>
+                  <canvas id="geneticColorWheel" width="240" height="240"></canvas>
+                  <div class="geneticWheelLegend">
+                      <span><i class="flowerDot"></i> Flowers</span>
+                      <span><i class="herbivoreDot"></i> Herbivores</span>
+                      <span><i class="carnivoreDot"></i> Carnivores</span>
+                  </div>
+              </div>
               <label class="settingOption">
                   <input type="checkbox" id="immersiveModeToggle" checked>
                   <span><strong>Immersive Mode</strong>
