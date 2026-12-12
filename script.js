@@ -1981,6 +1981,11 @@ function reproduceCarnivores(parentA, parentB) {
 }
 
 // ======================
+function getSizeEffectFactor(size) {
+    // 17.5 is the midpoint of the current 10–25 size range.
+    return Math.max(0.5, Math.min(1.5, size / 17.5));
+}
+
 // UPDATE CARNIVORES
 // ======================
 
@@ -2013,10 +2018,12 @@ function updateCarnivores(deltaTime) {
             );
         }
 
+        const sizeFactor = getSizeEffectFactor(carnivore.size);
+
         if (!carnivore.sleeping) {
             carnivore.hunger = Math.min(
                 100,
-                carnivore.hunger + CARNIVORE_HUNGER_RATE * deltaTime
+                carnivore.hunger + CARNIVORE_HUNGER_RATE * sizeFactor * deltaTime
             );
         }
 
@@ -2174,11 +2181,12 @@ function updateCarnivores(deltaTime) {
             let closestPrey = null;
             let closestPreyScore = Infinity;
 
+            const hungerRadius = CARNIVORE_HUNGER_RADIUS * sizeFactor;
             const nearbyPrey = getNearbySpatialItems(
                 herbivoreSpatialGrid,
                 carnivore.x,
                 carnivore.y,
-                CARNIVORE_HUNGER_RADIUS
+                hungerRadius
             );
 
             for (const candidate of nearbyPrey) {
@@ -2188,7 +2196,7 @@ function updateCarnivores(deltaTime) {
                     candidate.x - carnivore.x,
                     candidate.y - carnivore.y
                 );
-                if (distance >= CARNIVORE_HUNGER_RADIUS) continue;
+                if (distance >= hungerRadius) continue;
 
                 const colorDifference = geneticVariationMode
                     ? getColorHueDistance(carnivore.color, candidate.color)
@@ -2814,11 +2822,13 @@ function updateHerbivores(deltaTime) {
             );
         }
 
+        const sizeFactor = getSizeEffectFactor(herbivore.size);
+
         if (!herbivore.sleeping) {
             herbivore.needs.hungry = Math.min(
                 100,
                 herbivore.needs.hungry +
-                    HERBIVORE_HUNGER_RATE * needRate * deltaTime
+                    HERBIVORE_HUNGER_RATE * sizeFactor * needRate * deltaTime
             );
         }
 
@@ -3083,8 +3093,9 @@ function updateHerbivores(deltaTime) {
                 let closestFlower = null;
                 let closestScore = Infinity;
 
+                const hungerRadius = HERBIVORE_HUNGER_RADIUS * sizeFactor;
                 const nearbyFlowers = getNearbySpatialItems(
-                    flowerSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_HUNGER_RADIUS
+                    flowerSpatialGrid, herbivore.x, herbivore.y, hungerRadius
                 );
 
                 for (const flower of nearbyFlowers) {
@@ -3093,7 +3104,7 @@ function updateHerbivores(deltaTime) {
                     const dx = flower.x - herbivore.x;
                     const dy = flower.y - herbivore.y;
                     const distance = Math.hypot(dx, dy);
-                    if (distance >= HERBIVORE_HUNGER_RADIUS) continue;
+                    if (distance >= hungerRadius) continue;
 
                     const colorDifference = geneticVariationMode
                         ? getColorHueDistance(herbivore.color, flower.color)
