@@ -679,6 +679,9 @@ startSimulationButton.addEventListener("click", () => {
     creativeModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
     yourModeToggle.disabled = true;
+    yourFlowerCountInput.disabled = true;
+    yourHerbivoreCountInput.disabled = true;
+    yourCarnivoreCountInput.disabled = true;
     yourModeHelp.textContent =
         "Locked for this simulation. Restart the page to choose a different setting.";
     setEditorMode("off");
@@ -4106,6 +4109,12 @@ function generateFreshWorld(){
  creativeModeToggle.disabled=false;
  creativeModeHelp.textContent=
   "Unlock Immersive Mode, Terrain Mode, and Water Mode. This can only be changed before starting.";
+ yourModeToggle.disabled=false;
+ yourFlowerCountInput.disabled=false;
+ yourHerbivoreCountInput.disabled=false;
+ yourCarnivoreCountInput.disabled=false;
+ yourModeHelp.textContent="Choose the starting populations for your world. This can only be changed before starting.";
+ yourModeOptions.style.display=yourModeToggle.checked?"grid":"none";
  geneticVariationToggle.checked=geneticVariationMode;
  geneticWheelSection.style.display=geneticVariationMode?"block":"none";
  geneticLivePanel.style.display="none";
@@ -4154,6 +4163,11 @@ function restoreWorldSnapshot(snapshot){
  document.getElementById("geneticVariationHelp").textContent="Locked for this simulation. Restart the page to choose a different setting.";
  creativeModeToggle.disabled=true;
  creativeModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
+ yourModeToggle.disabled=true;
+ yourFlowerCountInput.disabled=true;
+ yourHerbivoreCountInput.disabled=true;
+ yourCarnivoreCountInput.disabled=true;
+ yourModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
  setEditorMode("off");mainMenu.style.display="none";
  startSimulationButton.textContent="Resume Simulation";
 }
