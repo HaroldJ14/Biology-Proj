@@ -16,6 +16,166 @@ let selectedHerbivore = null;
 let selectedCreatureType = null;
 
 // ======================
+// CREATURE ENCYCLOPEDIA
+// ======================
+
+const encyclopedia = document.getElementById("creatureEncyclopedia");
+const encyclopediaList = document.getElementById("encyclopediaList");
+const encyclopediaDetails = document.getElementById("encyclopediaDetails");
+const encyclopediaSearch = document.getElementById("encyclopediaSearch");
+const encyclopediaCount = document.getElementById("encyclopediaCount");
+const encyclopediaRecords = new Map();
+let nextEncyclopediaId = 1;
+let encyclopediaSpeciesFilter = "all";
+let selectedEncyclopediaId = null;
+let lastEncyclopediaSync = 0;
+
+document.getElementById("openEncyclopedia").addEventListener("click", () => {
+    encyclopedia.classList.add("open");
+    syncCreatureEncyclopedia();
+    renderCreatureEncyclopedia();
+});
+
+document.getElementById("closeEncyclopedia").addEventListener("click", () => {
+    encyclopedia.classList.remove("open");
+});
+
+encyclopediaSearch.addEventListener("input", renderCreatureEncyclopedia);
+
+document.querySelectorAll(".encyclopediaFilters button").forEach(button => {
+    button.addEventListener("click", () => {
+        encyclopediaSpeciesFilter = button.dataset.species;
+        document.querySelectorAll(".encyclopediaFilters button").forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+        renderCreatureEncyclopedia();
+    });
+});
+
+function syncCreatureEncyclopedia() {
+    const living = [
+        ...herbivores.map(creature => ({ creature, species: "herbivore" })),
+        ...carnivores.map(creature => ({ creature, species: "carnivore" }))
+    ];
+    const livingIds = new Set();
+
+    for (const item of living) {
+        const creature = item.creature;
+        if (!creature.encyclopediaId) {
+            creature.encyclopediaId = nextEncyclopediaId++;
+            encyclopediaRecords.set(creature.encyclopediaId, {
+                id: creature.encyclopediaId,
+                species: item.species,
+                creature,
+                status: "Alive"
+            });
+        }
+        const record = encyclopediaRecords.get(creature.encyclopediaId);
+        if (record) {
+            record.status = "Alive";
+            record.creature = creature;
+            livingIds.add(record.id);
+        }
+    }
+
+    for (const record of encyclopediaRecords.values()) {
+        if (!livingIds.has(record.id)) record.status = "No longer living";
+    }
+}
+
+function addEncyclopediaDetail(parent, label, value) {
+    const paragraph = document.createElement("p");
+    const strong = document.createElement("strong");
+    strong.textContent = label + ": ";
+    paragraph.append(strong, document.createTextNode(
+        value === undefined || value === null || value === "" ? "Unknown" : String(value)
+    ));
+    parent.appendChild(paragraph);
+}
+
+function showEncyclopediaProfile(record) {
+    selectedEncyclopediaId = record.id;
+    const creature = record.creature;
+    const physical = creature.physical;
+    encyclopediaDetails.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = creature.name;
+    encyclopediaDetails.appendChild(heading);
+
+    const species = document.createElement("p");
+    species.textContent = record.species === "herbivore" ? "Herbivore • Circle" : "Carnivore • Triangle";
+    encyclopediaDetails.appendChild(species);
+
+    addEncyclopediaDetail(encyclopediaDetails, "Record", "#" + record.id);
+    addEncyclopediaDetail(encyclopediaDetails, "Status", record.status);
+    addEncyclopediaDetail(encyclopediaDetails, "Sex", creature.sex);
+    addEncyclopediaDetail(encyclopediaDetails, "Generation", physical.generation);
+    addEncyclopediaDetail(encyclopediaDetails, "Age", (physical.age / DAY_LENGTH).toFixed(1) + " days");
+    addEncyclopediaDetail(encyclopediaDetails, "Expected lifespan", physical.lifespanDays.toFixed(1) + " days");
+    addEncyclopediaDetail(encyclopediaDetails, "Size", creature.size);
+    addEncyclopediaDetail(encyclopediaDetails, "Speed", creature.speed);
+    addEncyclopediaDetail(encyclopediaDetails, "Position", Math.round(creature.x) + ", " + Math.round(creature.y));
+
+    if (creature.color) {
+        const codes = geneticColorToCodes(creature.color);
+        addEncyclopediaDetail(encyclopediaDetails, "Genetic color", codes.hex + " / " + codes.rgb);
+    }
+
+    const familyHeading = document.createElement("h4");
+    familyHeading.textContent = "Family";
+    encyclopediaDetails.appendChild(familyHeading);
+    addEncyclopediaDetail(encyclopediaDetails, "Parents", creature.physical.parents?.join(", ") || "Unknown / original population");
+    addEncyclopediaDetail(encyclopediaDetails, "Children", physical.children.length ? physical.children.join(", ") : "None recorded");
+
+    const needsHeading = document.createElement("h4");
+    needsHeading.textContent = "Current needs";
+    encyclopediaDetails.appendChild(needsHeading);
+    if (record.species === "herbivore") {
+        addEncyclopediaDetail(encyclopediaDetails, "Hunger", creature.needs.hungry.toFixed(1) + "%");
+        addEncyclopediaDetail(encyclopediaDetails, "Thirst", creature.needs.thirsty.toFixed(1) + "%");
+        addEncyclopediaDetail(encyclopediaDetails, "Sleep", creature.needs.sleep.toFixed(1));
+    } else {
+        addEncyclopediaDetail(encyclopediaDetails, "Hunger", creature.hunger.toFixed(1) + "%");
+        addEncyclopediaDetail(encyclopediaDetails, "Thirst", creature.thirst.toFixed(1) + "%");
+        addEncyclopediaDetail(encyclopediaDetails, "Sleep", creature.sleep.toFixed(1));
+    }
+}
+
+function renderCreatureEncyclopedia() {
+    const query = encyclopediaSearch.value.trim().toLowerCase();
+    const records = [...encyclopediaRecords.values()].filter(record => {
+        const matchesSpecies = encyclopediaSpeciesFilter === "all" || record.species === encyclopediaSpeciesFilter;
+        return matchesSpecies && record.creature.name.toLowerCase().includes(query);
+    }).sort((a, b) => a.creature.name.localeCompare(b.creature.name));
+
+    encyclopediaList.replaceChildren();
+    const visibleRecords = records.slice(0, 200);
+
+    for (const record of visibleRecords) {
+        const button = document.createElement("button");
+        button.className = "encyclopediaCreature";
+        if (record.id === selectedEncyclopediaId) button.classList.add("active");
+        button.textContent = record.creature.name + " • " + (record.species === "herbivore" ? "Herbivore" : "Carnivore") + (record.status === "Alive" ? "" : " • Archived");
+        button.addEventListener("click", () => {
+            showEncyclopediaProfile(record);
+            renderCreatureEncyclopedia();
+        });
+        encyclopediaList.appendChild(button);
+    }
+
+    encyclopediaCount.textContent = records.length > 200
+        ? records.length + " records • showing first 200 (use search to narrow)"
+        : records.length + " creature records";
+
+    if (selectedEncyclopediaId === null || !encyclopediaRecords.has(selectedEncyclopediaId)) {
+        encyclopediaDetails.textContent = "Select a creature to inspect its profile.";
+    } else {
+        showEncyclopediaProfile(encyclopediaRecords.get(selectedEncyclopediaId));
+    }
+}
+
+// ======================
 // CREATURE SELECTION
 // ======================
 
@@ -2232,6 +2392,7 @@ function reproduceCarnivores(parentA, parentB) {
             mutateGeneticColor(parentA.color, parentB.color)
         );
 
+        baby.physical.parents = [parentA.name, parentB.name];
         carnivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -2998,6 +3159,7 @@ function reproduceHerbivores(parentA, parentB) {
             mutateGeneticColor(parentA.color, parentB.color)
         );
 
+        baby.physical.parents = [parentA.name, parentB.name];
         herbivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -4394,6 +4556,11 @@ requestAnimationFrame(animate);
         updateSeeds(deltaTime);
         updateHerbivores(deltaTime);
         updateCarnivores(deltaTime);
+        if (time - lastEncyclopediaSync >= 1000) {
+            syncCreatureEncyclopedia();
+            if (encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
+            lastEncyclopediaSync = time;
+        }
         updateHerbivoreSidebar();
 
         drawWorld(time);
