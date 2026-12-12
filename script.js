@@ -155,6 +155,12 @@ function updateHerbivoreSidebar() {
     document.getElementById("herbivoreSpeed").textContent =
         creature.speed;
 
+    document.getElementById("herbivoreAge").textContent =
+        (creature.physical.age / DAY_LENGTH).toFixed(1);
+
+    document.getElementById("herbivoreLifespan").textContent =
+        creature.physical.lifespanDays.toFixed(1);
+
     const geneticColorRow = document.getElementById("geneticColorRow");
     geneticColorRow.style.display =
         geneticVariationMode && creature.color ? "block" : "none";
@@ -385,6 +391,10 @@ const HERBIVORE_COUNT = Math.floor(Math.random() * (2000 - 1000 + 1)) + 1000;
 const HERBIVORE_TURN_INTERVAL = 3;
 const HERBIVORE_TURN_AMOUNT = 3.6;
 
+const HERBIVORE_MIN_SPEED = 30;
+const HERBIVORE_MAX_SPEED = 95;
+const HERBIVORE_BASE_LIFESPAN_DAYS = 30;
+
 const HERBIVORE_HUNGER_RADIUS = 500;
 const HERBIVORE_HUNGER_THRESHOLD = 35;
 const HERBIVORE_HUNGER_RATE = 0.5;
@@ -423,6 +433,7 @@ const CARNIVORE_MIN_SIZE = 10;
 const CARNIVORE_MAX_SIZE = 25;
 const CARNIVORE_MIN_SPEED = 40;
 const CARNIVORE_MAX_SPEED = 110;
+const CARNIVORE_BASE_LIFESPAN_DAYS = 30;
 const CARNIVORE_COLOR = "#FF2222";
 
 const CARNIVORE_HUNGER_RATE = 0.35;
@@ -1770,7 +1781,13 @@ function createCarnivore(
             generation: generation,
             children: [],
             dependents: [],
-            age: isBaby ? 0 : CARNIVORE_MATURITY_AGE
+            age: isBaby ? 0 : CARNIVORE_MATURITY_AGE,
+            lifespanDays: getCreatureLifespanDays(
+                inheritedSpeed,
+                CARNIVORE_MIN_SPEED,
+                CARNIVORE_MAX_SPEED,
+                CARNIVORE_BASE_LIFESPAN_DAYS
+            )
         },
 
         name: generateName(),
@@ -1986,6 +2003,16 @@ function getSizeEffectFactor(size) {
     return Math.max(0.5, Math.min(1.5, size / 17.5));
 }
 
+function getSpeedEffectFactor(speed, minimum, maximum) {
+    // Slowest = 0.75x; fastest = 1.25x; midpoint = 1x.
+    const progress = (speed - minimum) / (maximum - minimum);
+    return 0.75 + Math.max(0, Math.min(1, progress)) * 0.5;
+}
+
+function getCreatureLifespanDays(speed, minimum, maximum, baseLifespan) {
+    return baseLifespan * getSpeedEffectFactor(speed, minimum, maximum);
+}
+
 // UPDATE CARNIVORES
 // ======================
 
@@ -2023,7 +2050,12 @@ function updateCarnivores(deltaTime) {
         if (!carnivore.sleeping) {
             carnivore.hunger = Math.min(
                 100,
-                carnivore.hunger + CARNIVORE_HUNGER_RATE * sizeFactor * deltaTime
+                carnivore.hunger + CARNIVORE_HUNGER_RATE * sizeFactor *
+                    getSpeedEffectFactor(
+                        carnivore.speed,
+                        CARNIVORE_MIN_SPEED,
+                        CARNIVORE_MAX_SPEED
+                    ) * deltaTime
             );
         }
 
@@ -2052,7 +2084,12 @@ function updateCarnivores(deltaTime) {
         }
 
         // Carnivores die if they go too long without food or water.
-        if (carnivore.hunger >= 100 || carnivore.thirst >= 100) {
+        if (
+            carnivore.hunger >= 100 ||
+            carnivore.thirst >= 100 ||
+            carnivore.physical.age >=
+                carnivore.physical.lifespanDays * DAY_LENGTH
+        ) {
             if (carnivore.mate !== null) {
                 carnivore.mate.mate = null;
             }
@@ -2579,7 +2616,10 @@ function createHerbivore(
     }
     
     if (inheritedSpeed === null) {
-        inheritedSpeed = Math.round((Math.random() * 65 + 30) * 100) / 100;
+        inheritedSpeed = Math.round(
+            (Math.random() * (HERBIVORE_MAX_SPEED - HERBIVORE_MIN_SPEED) +
+                HERBIVORE_MIN_SPEED) * 100
+        ) / 100;
     }
     
     return {
@@ -2594,7 +2634,13 @@ function createHerbivore(
             generation: generation,
             children: [],
             dependents: [],
-            age: isBaby ? 0 : HERBIVORE_MATURITY_AGE
+            age: isBaby ? 0 : HERBIVORE_MATURITY_AGE,
+            lifespanDays: getCreatureLifespanDays(
+                inheritedSpeed,
+                HERBIVORE_MIN_SPEED,
+                HERBIVORE_MAX_SPEED,
+                HERBIVORE_BASE_LIFESPAN_DAYS
+            )
         },
 
         direction: Math.random() * Math.PI * 2,
@@ -2828,7 +2874,12 @@ function updateHerbivores(deltaTime) {
             herbivore.needs.hungry = Math.min(
                 100,
                 herbivore.needs.hungry +
-                    HERBIVORE_HUNGER_RATE * sizeFactor * needRate * deltaTime
+                    HERBIVORE_HUNGER_RATE * sizeFactor *
+                    getSpeedEffectFactor(
+                        herbivore.speed,
+                        HERBIVORE_MIN_SPEED,
+                        HERBIVORE_MAX_SPEED
+                    ) * needRate * deltaTime
             );
         }
 
@@ -2907,7 +2958,9 @@ function updateHerbivores(deltaTime) {
 
         if (
             herbivore.needs.hungry >= 100 ||
-            herbivore.needs.thirsty >= 100
+            herbivore.needs.thirsty >= 100 ||
+            herbivore.physical.age >=
+                herbivore.physical.lifespanDays * DAY_LENGTH
         ) {
             if (herbivore.mate !== null) {
                 herbivore.mate.mate = null;
