@@ -3929,6 +3929,130 @@ drawPopulationChart();
 // ANIMATION
 // ======================
 
+// ======================
+// THREE LOCAL WORLD SAVE SLOTS
+// ======================
+const SAVE_DATABASE_NAME="ecosystemSimulatorSaves";
+const SAVE_DATABASE_VERSION=1;
+const SAVE_SLOT_COUNT=3;
+const saveSlotsElement=document.getElementById("saveSlots");
+const saveStatusElement=document.getElementById("saveStatus");
+
+function openSaveDatabase(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(SAVE_DATABASE_NAME,SAVE_DATABASE_VERSION);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("slots"))request.result.createObjectStore("slots",{keyPath:"slot"});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+async function readSaveSlot(slot){
+ const db=await openSaveDatabase();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("slots","readonly"),request=tx.objectStore("slots").get(slot);
+  request.onsuccess=()=>resolve(request.result||null);
+  request.onerror=()=>reject(request.error);
+  tx.oncomplete=()=>db.close();
+ });
+}
+async function writeSaveSlot(slot,record){
+ const db=await openSaveDatabase();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("slots","readwrite");
+  tx.objectStore("slots").put({...record,slot});
+  tx.oncomplete=()=>{db.close();resolve();};
+  tx.onerror=()=>{db.close();reject(tx.error);};
+  tx.onabort=()=>{db.close();reject(tx.error);};
+ });
+}
+async function removeSaveSlot(slot){
+ const db=await openSaveDatabase();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("slots","readwrite");
+  tx.objectStore("slots").delete(slot);
+  tx.oncomplete=()=>{db.close();resolve();};
+  tx.onerror=()=>{db.close();reject(tx.error);};
+  tx.onabort=()=>{db.close();reject(tx.error);};
+ });
+}
+function createWorldSnapshot(){
+ return structuredClone({
+  ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
+  timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
+  creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer
+ });
+}
+function restoreWorldSnapshot(snapshot){
+ ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
+ herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
+ elevationMap.splice(0,elevationMap.length,...snapshot.elevation.map(row=>row.slice()));
+ timeOfDay=snapshot.timeOfDay;currentDay=snapshot.currentDay;
+ geneticVariationMode=snapshot.geneticVariationMode;
+ selectedGeneticColor={...snapshot.selectedGeneticColor};
+ cameraX=snapshot.cameraX;cameraY=snapshot.cameraY;ZOOM=snapshot.zoom;
+ populationHistory.herbivores=[...snapshot.populationHistory.herbivores];
+ populationHistory.flowers=[...snapshot.populationHistory.flowers];
+ populationHistory.carnivores=[...snapshot.populationHistory.carnivores];
+ populationTimer=snapshot.populationTimer;
+ geneticVariationToggle.checked=geneticVariationMode;
+ geneticWheelSection.style.display=geneticVariationMode?"block":"none";
+ creativeModeToggle.checked=snapshot.creativeModeEnabled;
+ creativeModeEnabled=false;applyCreativeModeSettings();
+ pondSpatialGrid=buildSpatialGrid(ponds);
+ flowerSpatialGrid=buildSpatialGrid(flowers);
+ herbivoreSpatialGrid=buildSpatialGrid(herbivores);
+ carnivoreSpatialGrid=buildSpatialGrid(carnivores);
+ generateTerrainImage();chunkCache.clear();
+ zoomSlider.value=ZOOM;zoomValue.textContent=ZOOM.toFixed(2)+"×";clampCamera();
+ selectedHerbivore=null;selectedCreatureType=null;herbivoreSidebar.classList.remove("open");
+ recordPopulation();drawPopulationChart();updateTime(0);
+ simulationStarted=true;simulationPaused=true;
+ geneticLivePanel.style.display=geneticVariationMode?"block":"none";
+ if(geneticVariationMode)drawGeneticColorWheel(geneticLiveColorWheel,false);
+ geneticVariationToggle.disabled=true;
+ document.getElementById("geneticVariationHelp").textContent="Locked for this simulation. Restart the page to choose a different setting.";
+ creativeModeToggle.disabled=true;
+ creativeModeHelp.textContent="Locked for this simulation. Restart the page to choose a different setting.";
+ setEditorMode("off");mainMenu.style.display="none";
+ startSimulationButton.textContent="Resume Simulation";
+}
+async function refreshSaveSlots(){
+ saveSlotsElement.innerHTML="";
+ for(let slot=1;slot<=SAVE_SLOT_COUNT;slot++){
+  const record=await readSaveSlot(slot),card=document.createElement("div");
+  card.className="saveSlot";
+  const title=document.createElement("strong");title.textContent="Save "+slot;card.appendChild(title);
+  const details=document.createElement("small");
+  details.textContent=record?"Saved "+new Date(record.savedAt).toLocaleString():"Empty slot";card.appendChild(details);
+  if(record){
+   const load=document.createElement("button");load.textContent="Load";
+   load.addEventListener("click",async()=>{
+    try{const latest=await readSaveSlot(slot);if(!latest)return;restoreWorldSnapshot(latest.data);saveStatusElement.textContent="Loaded Save "+slot+".";}
+    catch(error){saveStatusElement.textContent="Couldn't load: "+error.message;}
+   });card.appendChild(load);
+   const save=document.createElement("button");save.textContent="Save";
+   save.addEventListener("click",async()=>{
+    try{await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});saveStatusElement.textContent="Updated Save "+slot+"!";await refreshSaveSlots();}
+    catch(error){saveStatusElement.textContent="Couldn't save: "+error.message;}
+   });card.appendChild(save);
+   const del=document.createElement("button");del.className="deleteSave";del.textContent="Delete";
+   del.addEventListener("click",async()=>{
+    if(!confirm("Delete Save "+slot+"? This cannot be undone."))return;
+    try{await removeSaveSlot(slot);saveStatusElement.textContent="Deleted Save "+slot+".";await refreshSaveSlots();}
+    catch(error){saveStatusElement.textContent="Couldn't delete: "+error.message;}
+   });card.appendChild(del);
+  }else{
+   const create=document.createElement("button");create.textContent="Create New";
+   create.addEventListener("click",async()=>{
+    try{await writeSaveSlot(slot,{savedAt:Date.now(),data:createWorldSnapshot()});saveStatusElement.textContent="Created Save "+slot+"!";await refreshSaveSlots();}
+    catch(error){saveStatusElement.textContent="Couldn't create: "+error.message;}
+   });card.appendChild(create);
+  }
+  saveSlotsElement.appendChild(card);
+ }
+}
+refreshSaveSlots().catch(error=>{saveStatusElement.textContent="Save slots unavailable: "+error.message;});
+
 let lastFrameTime = 0;
 
 
