@@ -4544,7 +4544,7 @@ function generateFreshWorld(){
   "Unlock Immersive Mode, Terrain Mode, and Water Mode. This can only be changed before starting.";
  weatherModeToggle.disabled=false;
  weatherModeHelp.textContent="Enable occasional rain and plant thirst. Plants get water from nearby ponds or rainfall. This can only be changed before starting.";
- isRaining=false;rainRemaining=0;weatherTimer=0;
+ isRaining=false;rainRemaining=0;weatherTimer=weatherModeEnabled?70+Math.random()*70:0;
  weatherDisplay.textContent=weatherModeEnabled?"Clear":"Off";
  yourModeToggle.disabled=false;
  yourModeHelp.textContent="Choose the starting populations for your world. This can only be changed before starting.";
