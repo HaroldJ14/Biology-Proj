@@ -104,11 +104,11 @@
                   <span><strong>Your Mode</strong>
                   <small id="yourModeHelp">Choose the starting populations for your world. This can only be changed before starting.</small></span>
               </label>
-              <div id="yourModeOptions" style="display:none;">
-                  <label>Starting Flowers <input type="number" id="yourFlowerCount" min="0" max="15000" step="1" value="7500"></label>
-                  <label>Starting Herbivores <input type="number" id="yourHerbivoreCount" min="0" max="10000" step="1" value="2000"></label>
-                  <label>Starting Carnivores <input type="number" id="yourCarnivoreCount" min="0" max="5000" step="1" value="175"></label>
-                  <small>These are starting amounts. New offspring and seeds can increase the population later.</small>
+              <div id="yourModeOptions" class="yourModeOptions">
+                  <label>Starting Flowers <input type="number" id="yourFlowerCount" min="0" max="15000" step="1" value="7500" disabled></label>
+                  <label>Starting Herbivores <input type="number" id="yourHerbivoreCount" min="0" max="10000" step="1" value="2000" disabled></label>
+                  <label>Starting Carnivores <input type="number" id="yourCarnivoreCount" min="0" max="5000" step="1" value="175" disabled></label>
+                  <small>Turn on Your Mode to edit these starting populations. New offspring and seeds can increase the population later.</small>
               </div>
               <label class="settingOption">
                   <input type="checkbox" id="creativeModeToggle">
