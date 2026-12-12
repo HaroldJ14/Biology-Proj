@@ -223,7 +223,7 @@ const WORLD_HEIGHT = 22500;
 let geneticVariationMode = false;
 const MAX_COLOR_DIFFERENCE = 105;
 
-let selectedGeneticColor = { h: 210, s: 65, l: 92 };
+let selectedGeneticColor = { h: 0, s: 0, l: 92 };
 
 function createWhiteGeneticColor() {
     return { ...selectedGeneticColor };
@@ -248,7 +248,7 @@ function mutateGeneticColor(parentA, parentB = null) {
     return {
         h: hue,
         s: Math.min(90, parentSaturation + increase),
-        l: Math.min(98, brightestParent + Math.random() * 2)
+        l: Math.min(100, brightestParent + Math.random() * 2)
     };
 }
 
