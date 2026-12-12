@@ -223,7 +223,7 @@ const WORLD_HEIGHT = 22500;
 let geneticVariationMode = false;
 const MAX_COLOR_DIFFERENCE = 105;
 
-let selectedGeneticColor = { h: 0, s: 0, l: 92 };
+let selectedGeneticColor = { h: 0, s: 0, l: 100 };
 
 function createWhiteGeneticColor() {
     return { ...selectedGeneticColor };
@@ -252,31 +252,35 @@ function mutateGeneticColor(parentA, parentB = null) {
     };
 }
 
-function colorToCSS(color) {
-    return `hsl(${color.h} ${color.s}% ${color.l}%)`;
-}
-
-function geneticColorToCodes(color) {
-    const saturation = color.s / 100;
-    const lightness = color.l / 100;
-    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
-    const hueSection = color.h / 60;
-    const second = chroma * (1 - Math.abs(hueSection % 2 - 1));
+function geneticColorToRGB(color) {
+    const saturation = Math.max(0, Math.min(100, color.s)) / 100;
+    const hueSection = ((color.h % 360) + 360) % 360 / 60;
+    const second = 1 - Math.abs(hueSection % 2 - 1);
 
     let red = 0, green = 0, blue = 0;
 
-    if (hueSection < 1) [red, green, blue] = [chroma, second, 0];
-    else if (hueSection < 2) [red, green, blue] = [second, chroma, 0];
-    else if (hueSection < 3) [red, green, blue] = [0, chroma, second];
-    else if (hueSection < 4) [red, green, blue] = [0, second, chroma];
-    else if (hueSection < 5) [red, green, blue] = [second, 0, chroma];
-    else [red, green, blue] = [chroma, 0, second];
+    if (hueSection < 1) [red, green, blue] = [1, second, 0];
+    else if (hueSection < 2) [red, green, blue] = [second, 1, 0];
+    else if (hueSection < 3) [red, green, blue] = [0, 1, second];
+    else if (hueSection < 4) [red, green, blue] = [0, second, 1];
+    else if (hueSection < 5) [red, green, blue] = [second, 0, 1];
+    else [red, green, blue] = [1, 0, second];
 
-    const match = lightness - chroma / 2;
-    const toByte = value => Math.round((value + match) * 255);
-    const r = toByte(red);
-    const g = toByte(green);
-    const b = toByte(blue);
+    const toByte = value => Math.round((1 - saturation + value * saturation) * 255);
+    return {
+        r: toByte(red),
+        g: toByte(green),
+        b: toByte(blue)
+    };
+}
+
+function colorToCSS(color) {
+    const { r, g, b } = geneticColorToRGB(color);
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+function geneticColorToCodes(color) {
+    const { r, g, b } = geneticColorToRGB(color);
     const hex = "#" + [r, g, b]
         .map(value => value.toString(16).padStart(2, "0"))
         .join("")
@@ -568,7 +572,7 @@ function selectGeneticWheelColor(event) {
     selectedGeneticColor={
         h:(Math.atan2(y,x)*180/Math.PI+360)%360,
         s:distance/radius*100,
-        l:92
+        l:100
     };
     // Apply the selected starting color to the initial populations before the simulation begins.
     for(const individual of [...flowers,...herbivores,...carnivores,...seeds]){
