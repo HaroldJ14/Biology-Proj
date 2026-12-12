@@ -119,6 +119,25 @@ document.addEventListener("keydown", (event) => {
 // UPDATE HERBIVORE SIDEBAR
 // ======================
 
+// Update a creature stat meter. Need and caretaking values use a 0–100 scale.
+function setStatBar(id, value) {
+    const bar = document.getElementById(id + "Bar");
+    const fill = document.getElementById(id + "Fill");
+    const na = document.getElementById(id + "NA");
+
+    if (value === null || !Number.isFinite(Number(value))) {
+        bar.style.display = "none";
+        if (na) na.hidden = false;
+        return;
+    }
+
+    const amount = Math.max(0, Math.min(100, Number(value)));
+    bar.style.display = "block";
+    bar.setAttribute("aria-valuenow", amount.toFixed(1));
+    fill.style.width = amount + "%";
+    if (na) na.hidden = true;
+}
+
 function updateHerbivoreSidebar() {
     if (!selectedHerbivore) return;
 
@@ -183,31 +202,18 @@ function updateHerbivoreSidebar() {
         document.getElementById("caretakingRow");
 
     if (creature.physical.children.length > 0) {
-        caretakingRow.style.display = "block";
-
-        document.getElementById("herbivoreCaretaking").textContent =
-            creature.caretaking.toFixed(1);
+        caretakingRow.style.display = "grid";
+        setStatBar("herbivoreCaretaking", creature.caretaking);
     } else {
         caretakingRow.style.display = "none";
     }
 
-    document.getElementById("herbivoreHunger").textContent =
-        (isCarnivore ? creature.hunger : creature.needs.hungry).toFixed(1);
-
-    document.getElementById("herbivoreThirst").textContent =
-        (isCarnivore ? creature.thirst : creature.needs.thirsty).toFixed(1);
-
-    document.getElementById("herbivoreReproduce").textContent =
-        (isCarnivore ? creature.reproduce : creature.needs.reproduce).toFixed(1);
-
-    document.getElementById("herbivoreSleep").textContent =
-        isCarnivore ? creature.sleep.toFixed(1) : creature.needs.sleep.toFixed(1);
-
-    document.getElementById("herbivoreFear").textContent =
-        isCarnivore ? "N/A" : creature.needs.fleePredators.toFixed(1);
-
-    document.getElementById("creatureChase").textContent =
-        isCarnivore ? creature.chase.toFixed(1) : "N/A";
+    setStatBar("herbivoreHunger", isCarnivore ? creature.hunger : creature.needs.hungry);
+    setStatBar("herbivoreThirst", isCarnivore ? creature.thirst : creature.needs.thirsty);
+    setStatBar("herbivoreReproduce", isCarnivore ? creature.reproduce : creature.needs.reproduce);
+    setStatBar("herbivoreSleep", isCarnivore ? creature.sleep : creature.needs.sleep);
+    setStatBar("herbivoreFear", isCarnivore ? null : creature.needs.fleePredators);
+    setStatBar("creatureChase", isCarnivore ? creature.chase : null);
 
     document.getElementById("herbivoreMate").textContent =
         creature.mate
