@@ -357,3 +357,29 @@ button:not(#closeHerbivoreSidebar):not(#closeEditor):focus-visible {
     outline: 2px solid #c5e8ce;
     outline-offset: 3px;
 }
+
+
+/* LIVE GENETIC VARIATION PANEL */
+#geneticLivePanel {
+    display: none;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    width: 270px;
+    padding: 14px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px;
+    background: rgba(20,25,35,.94);
+    color: white;
+    text-align: center;
+    font-family: "Playpen Sans", sans-serif;
+}
+#geneticLivePanel strong { display:block; margin-bottom:8px; font-size:15px; }
+#geneticLiveColorWheel { display:block; width:240px; height:240px; max-width:100%; margin:auto; }
+#geneticLivePanel .geneticWheelLegend { gap:8px; font-size:11px; }
+@media(max-width:700px) {
+    #geneticLivePanel { right:10px; bottom:75px; width:220px; padding:10px; }
+    #geneticLiveColorWheel { width:196px; height:196px; }
+}
