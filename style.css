@@ -384,7 +384,7 @@ button:not(#closeHerbivoreSidebar):not(#closeEditor):focus-visible {
     #geneticLiveColorWheel { width:196px; height:196px; }
 }
 
-#saveManager{width:min(100%,520px);margin:26px auto 0;text-align:left}
+#saveManager{width:min(100%,520px);margin:26px auto 0;text-align:left align-items:center;}
 #saveManager h2{margin:0 0 5px;text-align:center;font-size:22px}
 #saveManager>p{margin:5px 0 12px;color:rgba(255,255,255,.72);text-align:center;font-size:12px}
 #saveSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
