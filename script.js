@@ -120,7 +120,7 @@ document.addEventListener("keydown", (event) => {
 // ======================
 
 // Update a creature stat meter. Need and caretaking values use a 0–100 scale.
-function setStatBar(id, value) {
+function setStatBar(id, value, maxValue = 100) {
     const bar = document.getElementById(id + "Bar");
     const fill = document.getElementById(id + "Fill");
     const na = document.getElementById(id + "NA");
@@ -131,10 +131,11 @@ function setStatBar(id, value) {
         return;
     }
 
-    const amount = Math.max(0, Math.min(100, Number(value)));
+    const amount = Math.max(0, Math.min(maxValue, Number(value)));
+    const percentage = amount / maxValue * 100;
     bar.style.display = "block";
     bar.setAttribute("aria-valuenow", amount.toFixed(1));
-    fill.style.width = amount + "%";
+    fill.style.width = percentage + "%";
     if (na) na.hidden = true;
 }
 
@@ -211,7 +212,7 @@ function updateHerbivoreSidebar() {
     setStatBar("herbivoreHunger", isCarnivore ? creature.hunger : creature.needs.hungry);
     setStatBar("herbivoreThirst", isCarnivore ? creature.thirst : creature.needs.thirsty);
     setStatBar("herbivoreReproduce", isCarnivore ? creature.reproduce : creature.needs.reproduce);
-    setStatBar("herbivoreSleep", isCarnivore ? creature.sleep : creature.needs.sleep);
+    setStatBar("herbivoreSleep", isCarnivore ? creature.sleep : creature.needs.sleep, 60);
     setStatBar("herbivoreFear", isCarnivore ? null : creature.needs.fleePredators);
     setStatBar("creatureChase", isCarnivore ? creature.chase : null);
 
@@ -474,7 +475,7 @@ const CARNIVORE_THIRST_RADIUS = 900;
 const CARNIVORE_DRINK_DISTANCE = 14;
 const CARNIVORE_THIRST_REDUCTION = 70;
 
-const CARNIVORE_SLEEP_THRESHOLD = 75;
+const CARNIVORE_SLEEP_THRESHOLD = 45;
 const CARNIVORE_SLEEP_RATE = 2;
 const CARNIVORE_SLEEP_RECOVERY = 0.8;
 const CARNIVORE_SLEEP_REST_RATE = 1.5;
@@ -2132,7 +2133,7 @@ function updateCarnivores(deltaTime) {
 
         if (isNight) {
             carnivore.sleep = Math.min(
-                100,
+                60,
                 carnivore.sleep + CARNIVORE_SLEEP_RATE * deltaTime
             );
         } else {
@@ -2648,7 +2649,7 @@ function updateCaretaking(creature, species) {
 
 function getHerbivorePriorities(herbivore) {
     const needs = herbivore.needs;
-    const sleepThreshold = herbivore.sleeping ? 25 : 75;
+    const sleepThreshold = herbivore.sleeping ? 15 : 45;
 
     // Check in priority order. Strict > preserves the original tie behavior.
     let highestValue = -Infinity;
@@ -2969,7 +2970,7 @@ function updateHerbivores(deltaTime) {
 
         if (isNight) {
             herbivore.needs.sleep = Math.min(
-                100,
+                60,
                 herbivore.needs.sleep + 2 * deltaTime
             );
         } else {
