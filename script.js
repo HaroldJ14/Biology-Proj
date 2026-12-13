@@ -1818,7 +1818,8 @@ function lowerElevationAroundPonds() {
     for (const pond of ponds) {
         const points = pond.points;
 
-        const falloffDistance = pond.radius * 2;
+        // Blend pond depressions into the surrounding landscape gradually.
+        const falloffDistance = pond.radius * 4;
         const minimumElevationMultiplier = 0.08;
 
         let minX = Infinity;
@@ -1903,12 +1904,18 @@ function lowerElevationAroundPonds() {
                 if (inside) {
                     multiplier = minimumElevationMultiplier;
                 } else {
-                    const progress =
-                        closestDistance / falloffDistance;
+                    const progress = Math.min(
+                        1,
+                        closestDistance / falloffDistance
+                    );
+
+                    // Smoothstep eases the terrain back to its original height.
+                    const smoothProgress =
+                        progress * progress * (3 - 2 * progress);
 
                     multiplier =
                         minimumElevationMultiplier +
-                        (1 - minimumElevationMultiplier) * progress;
+                        (1 - minimumElevationMultiplier) * smoothProgress;
                 }
 
                 elevationMap[y][x] *= multiplier;
