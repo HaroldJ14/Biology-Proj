@@ -4253,6 +4253,12 @@ function drawLowPolyTerrain() {
         ctx.lineTo(c.x, c.y);
         ctx.closePath();
         ctx.fill();
+
+        // Cover sub-pixel anti-aliasing seams between adjacent facets.
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 2 / ZOOM;
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.stroke();
     }
 
     for (let y = top; y <= bottom; y++) {
