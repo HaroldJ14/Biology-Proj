@@ -1346,6 +1346,36 @@ let flowers = [];
 let seeds = [];
 let herbivores = [];
 let carnivores = [];
+let nextHomeId = 1;
+
+function createCreatureHome(x, y, kind) {
+    return { id: nextHomeId++, x, y, kind, relocationTimer: 25 + Math.random() * 20 };
+}
+
+function updateCreatureHome(creature, deltaTime, nearbyGrid, isHerbivore) {
+    if (!creature.home) creature.home = createCreatureHome(creature.x, creature.y, isHerbivore ? "home" : "den");
+    creature.home.relocationTimer -= deltaTime;
+    if (creature.home.relocationTimer > 0) return;
+    creature.home.relocationTimer = 25 + Math.random() * 20;
+    const radius = isHerbivore ? 450 : 700;
+    const nearby = getNearbySpatialItems(nearbyGrid, creature.home.x, creature.home.y, radius);
+    const unsafe = isHerbivore
+        ? nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius)
+        : !nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius);
+    if (unsafe) creature.home = createCreatureHome(creature.x, creature.y, isHerbivore ? "home" : "den");
+}
+
+function moveCreatureHomeward(creature, deltaTime, speed) {
+    if (!creature.home) return false;
+    const dx = creature.home.x - creature.x, dy = creature.home.y - creature.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance <= 65) return false;
+    creature.direction = Math.atan2(dy, dx);
+    const movement = Math.min(speed * deltaTime, distance);
+    creature.x += Math.cos(creature.direction) * movement;
+    creature.y += Math.sin(creature.direction) * movement;
+    return true;
+}
 
 // ======================
 // SPATIAL PARTITIONING
