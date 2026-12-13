@@ -145,7 +145,7 @@ function showEncyclopediaProfile(record) {
     addEncyclopediaDetail(encyclopediaDetails, "Age", (physical.age / DAY_LENGTH).toFixed(1) + " days");
     addEncyclopediaDetail(encyclopediaDetails, "Expected lifespan", physical.lifespanDays.toFixed(1) + " days");
     addEncyclopediaDetail(encyclopediaDetails, "Size", creature.size);
-    addEncyclopediaDetail(encyclopediaDetails, "Speed", creature.speed);
+    addEncyclopediaDetail(encyclopediaDetails, "Speed", Number(creature.speed).toFixed(2));
     addEncyclopediaDetail(encyclopediaDetails, "Position", Math.round(creature.x) + ", " + Math.round(creature.y));
 
     if (geneticVariationMode && creature.color) {
@@ -426,7 +426,7 @@ function updateHerbivoreSidebar() {
         creature.size;
 
     document.getElementById("herbivoreSpeed").textContent =
-        creature.speed;
+        Number(creature.speed).toFixed(2);
 
     document.getElementById("herbivoreAge").textContent =
         (creature.physical.age / DAY_LENGTH).toFixed(1);
