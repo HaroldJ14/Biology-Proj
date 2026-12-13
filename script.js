@@ -2651,6 +2651,8 @@ function updateCarnivores(deltaTime) {
         const carnivore = carnivores[i];
 
         carnivore.physical.age += deltaTime;
+        if (carnivore.physical.age >= CARNIVORE_MATURITY_AGE && carnivore.home && carnivore.home.kind === "family-den") carnivore.home = createCreatureHome(carnivore.x, carnivore.y, "den");
+        updateCreatureHome(carnivore, deltaTime, herbivoreSpatialGrid, false);
         carnivore.reproduceCooldown = Math.max(
             0,
             carnivore.reproduceCooldown - deltaTime
@@ -3492,6 +3494,8 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         herbivore.physical.age += deltaTime;
+        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE && herbivore.home && herbivore.home.kind === "family-home") herbivore.home = createCreatureHome(herbivore.x, herbivore.y, "home");
+        updateCreatureHome(herbivore, deltaTime, carnivoreSpatialGrid, true);
         herbivore.reproduceCooldown = Math.max(
             0,
             herbivore.reproduceCooldown - deltaTime
