@@ -911,7 +911,7 @@ const pauseMenuMusic = new Audio("Pause.wav");
 titleStartMusic.preload = "auto";
 titleLoopMusic.preload = "auto";
 pauseMenuMusic.preload = "auto";
-titleLoopMusic.loop = true;
+titleLoopMusic.loop = false;
 pauseMenuMusic.loop = true;
 
 let titleMusicStarted = false;
@@ -997,7 +997,18 @@ titleStartMusic.addEventListener("ended", () => {
                 titleLoopMusic.currentTime = 0;
                 titleLoopMusic.play().catch(() => {});
             }
-        }, 27410);
+        }, 27329);
+    }
+});
+
+titleLoopMusic.addEventListener("ended", () => {
+    if (musicModeEnabled && !simulationStarted) {
+        setTimeout(() => {
+            if (musicModeEnabled && !simulationStarted) {
+                titleLoopMusic.currentTime = 0;
+                titleLoopMusic.play().catch(() => {});
+            }
+        }, 27329);
     }
 });
 
