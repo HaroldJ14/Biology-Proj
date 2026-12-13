@@ -2640,7 +2640,8 @@ function createCarnivore(
         sleep: Math.random() * 30,
         sleeping: false,
         chase: 0,
-        caretaking: 0
+        caretaking: 0,
+        learning: { food: [], water: [], hunting: [] }
     };
 }
 
@@ -3010,6 +3011,7 @@ function updateCarnivores(deltaTime) {
                     const distance = Math.hypot(dx, dy);
 
                     if (distance <= CARNIVORE_DRINK_DISTANCE) {
+                        rememberPattern(carnivore, "water", pondPoint.x, pondPoint.y);
                         carnivore.thirst = Math.max(
                             0,
                             carnivore.thirst - CARNIVORE_THIRST_REDUCTION
@@ -3062,7 +3064,8 @@ function updateCarnivores(deltaTime) {
                     : 0;
                 if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
 
-                const score = distance + colorDifference * 2;
+                const learningBonus = getLearningBonus(carnivore, "hunting", candidate.x, candidate.y);
+                const score = distance + colorDifference * 2 - learningBonus;
                 if (score < closestPreyScore) {
                     closestPreyScore = score;
                     closestPrey = candidate;
@@ -3086,6 +3089,7 @@ function updateCarnivores(deltaTime) {
 
                 if (preyIndex !== -1) {
                     const eatenHerbivore = herbivores[preyIndex];
+                    rememberPattern(carnivore, "hunting", eatenHerbivore.x, eatenHerbivore.y);
                     // Play the prey's death sound and the carnivore's eating sound together.
                     playHerbivoreSound(
                         "https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Die.wav",
@@ -3505,7 +3509,8 @@ function createHerbivore(
         mate: null,
         mateSearchTimer: 0,
         reproduceCooldown: 0,
-        sleeping: false
+        sleeping: false,
+        learning: { food: [], water: [], hunting: [] }
     };
 }
 
@@ -3682,6 +3687,7 @@ function updateHerbivores(deltaTime) {
 
     for (let i = herbivores.length - 1; i >= 0; i--) {
         const herbivore = herbivores[i];
+        decayLearningMemories(herbivore, deltaTime);
 
         // ======================
         // UPDATE NEEDS
@@ -3956,6 +3962,7 @@ function updateHerbivores(deltaTime) {
                     const distance = Math.hypot(dx, dy);
 
                     if (distance <= HERBIVORE_DRINK_DISTANCE) {
+                        rememberPattern(herbivore, "water", pondPoint.x, pondPoint.y);
                         herbivore.needs.thirsty = Math.max(
                             0,
                             herbivore.needs.thirsty -
@@ -4011,7 +4018,8 @@ function updateHerbivores(deltaTime) {
                         : 0;
                     if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
 
-                    const learningBonus = getLearningBonus(herbivore, "food", flower.x, flower.y);\n                    const score = distance + colorDifference * 2 - learningBonus;
+                    const learningBonus = getLearningBonus(herbivore, "food", flower.x, flower.y);
+                    const score = distance + colorDifference * 2 - learningBonus;
                     if (score < closestScore) {
                         closestScore = score;
                         closestFlower = flower;
@@ -4033,6 +4041,7 @@ function updateHerbivores(deltaTime) {
                     const flowerIndex = flowers.indexOf(flower);
 
                     if (flowerIndex !== -1) {
+                        rememberPattern(herbivore, "food", flower.x, flower.y);
                         flower.eatable = false;
                         flowers.splice(flowerIndex, 1);
                         playHerbivoreSound("https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Eat.wav", herbivore.x, herbivore.y);
