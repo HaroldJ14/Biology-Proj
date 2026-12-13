@@ -2705,7 +2705,7 @@ function updateCarnivores(deltaTime) {
             carnivore.reproduceCooldown <= 0
         ) {
             carnivore.reproduce = Math.min(
-                100,
+                75,
                 carnivore.reproduce + CARNIVORE_REPRODUCE_RATE * deltaTime
             );
         }
@@ -3559,7 +3559,7 @@ function updateHerbivores(deltaTime) {
             herbivore.reproduceCooldown <= 0
         ) {
             herbivore.needs.reproduce = Math.min(
-                100,
+                75,
                 herbivore.needs.reproduce +
                     HERBIVORE_REPRODUCE_RATE * deltaTime
             );
