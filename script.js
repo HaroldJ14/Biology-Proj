@@ -997,7 +997,7 @@ titleStartMusic.addEventListener("ended", () => {
                 titleLoopMusic.currentTime = 0;
                 titleLoopMusic.play().catch(() => {});
             }
-        }, 27329);
+        }, 27200);
     }
 });
 
@@ -1008,7 +1008,7 @@ titleLoopMusic.addEventListener("ended", () => {
                 titleLoopMusic.currentTime = 0;
                 titleLoopMusic.play().catch(() => {});
             }
-        }, 27329);
+        }, 27200);
     }
 });
 
