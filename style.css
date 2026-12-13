@@ -701,3 +701,43 @@ body.simulation-running #toggleLegend { display: block; }
     #toggleLegend { right: 10px; bottom: 15px; padding: 8px 11px; font-size: 11px; }
     #worldLegend { right: 10px; bottom: 60px; }
 }
+
+
+/* CUSTOM WORLD DIMENSIONS */
+.worldSizeOptions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 12px 0 8px;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 9px;
+    background: rgba(255,255,255,.045);
+}
+.worldSizeOptions > strong,
+.worldSizeOptions > small {
+    grid-column: 1 / -1;
+}
+.worldSizeOptions > strong {
+    font-size: 13px;
+}
+.worldSizeOptions > label {
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+}
+.worldSizeOptions input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 6px;
+    background: rgba(0,0,0,.25);
+    color: white;
+    font: inherit;
+}
+.worldSizeOptions small {
+    color: rgba(255,255,255,.68);
+    font-size: 10px;
+}
