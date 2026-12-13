@@ -488,12 +488,9 @@ let WORLD_HEIGHT = 22500;
 
 let geneticVariationMode = false;
 let lowPolyMode = false;
-const lowPolyToggle = document.getElementById("toggleLowPolyMode");
-lowPolyToggle.addEventListener("click", () => {
-    lowPolyMode = !lowPolyMode;
-    lowPolyToggle.classList.toggle("active", lowPolyMode);
-    lowPolyToggle.setAttribute("aria-pressed", String(lowPolyMode));
-    lowPolyToggle.textContent = lowPolyMode ? "Low Poly: On" : "Low Poly: Off";
+const lowPolyToggle = document.getElementById("lowPolyModeToggle");
+lowPolyToggle.addEventListener("change", () => {
+    lowPolyMode = lowPolyToggle.checked;
 });
 const MAX_COLOR_DIFFERENCE = 105;
 
@@ -4819,9 +4816,7 @@ function restoreWorldSnapshot(snapshot){
  WORLD_WIDTH=snapshot.worldWidth||40000;
   WORLD_HEIGHT=snapshot.worldHeight||22500;
   lowPolyMode=Boolean(snapshot.lowPolyMode);
-  lowPolyToggle.classList.toggle("active",lowPolyMode);
-  lowPolyToggle.setAttribute("aria-pressed",String(lowPolyMode));
-  lowPolyToggle.textContent=lowPolyMode?"Low Poly: On":"Low Poly: Off";
+  lowPolyToggle.checked=lowPolyMode;
  worldColumns=WORLD_WIDTH/CHUNK_SIZE;
  worldRows=Math.ceil(WORLD_HEIGHT/CHUNK_SIZE);
  elevationColumns=snapshot.elevation[0]?.length||Math.max(50,Math.round(WORLD_WIDTH/100));
