@@ -492,6 +492,10 @@ const lowPolyToggle = document.getElementById("lowPolyModeToggle");
 lowPolyToggle.addEventListener("change", () => {
     lowPolyMode = lowPolyToggle.checked;
 });
+// GV MODE: Carnivores prefer prey whose hue is similar to their own.
+// MAX_COLOR_DIFFERENCE is the largest allowed hue gap (in degrees).
+// CARNIVORE_COLOR_PREFERENCE_WEIGHT controls how strongly hue difference
+// affects prey choice: a larger gap increases the prey's distance score.
 const MAX_COLOR_DIFFERENCE = 105;
 const CARNIVORE_COLOR_PREFERENCE_WEIGHT = 5;
 
@@ -3101,6 +3105,10 @@ function updateCarnivores(deltaTime) {
                 );
                 if (distance >= hungerRadius) continue;
 
+                // In GV mode, reject prey that are too different in hue.
+                // For the remaining prey, add a color penalty to the distance score.
+                // Lower scores are preferred, so closer colors are favored.
+                // Outside GV mode, colorDifference is 0 and color has no effect.
                 const colorDifference = geneticVariationMode
                     ? getColorHueDistance(carnivore.color, candidate.color)
                     : 0;
