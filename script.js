@@ -4102,6 +4102,42 @@ function drawDayNightOverlay() {
 // DRAW WORLD
 // ======================
 
+function drawCreatureHomes() {
+    const left = -cameraX - 100, top = -cameraY - 100;
+    const right = left + canvas.width / ZOOM + 200, bottom = top + canvas.height / ZOOM + 200;
+    const visible = [
+        ...getSpatialItemsInBounds(herbivoreSpatialGrid, left, top, right, bottom),
+        ...getSpatialItemsInBounds(carnivoreSpatialGrid, left, top, right, bottom)
+    ];
+    const drawn = new Set();
+    for (const creature of visible) {
+        const home = creature.home;
+        if (!home || drawn.has(home.id)) continue;
+        drawn.add(home.id);
+        if (home.x < left || home.x > right || home.y < top || home.y > bottom) continue;
+        if (home.kind === "den" || home.kind === "family-den") {
+            ctx.fillStyle = "#65452F";
+            ctx.beginPath();
+            ctx.ellipse(home.x, home.y, 22, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#17120F";
+            ctx.beginPath();
+            ctx.ellipse(home.x, home.y + 1, 13, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = "#9B7548";
+            ctx.beginPath();
+            ctx.ellipse(home.x, home.y, 20, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#D5B879";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(home.x, home.y, 15, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    }
+}
+
 function drawWorld(time) {
     ctx.fillStyle = "rgb(25, 255, 85)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -4115,6 +4151,7 @@ function drawWorld(time) {
     drawPonds(time);
     drawFlowers();
     drawSeeds();
+    drawCreatureHomes();
     drawHerbivores();
     drawCarnivores();
 
