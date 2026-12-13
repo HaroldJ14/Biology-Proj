@@ -4169,6 +4169,12 @@ function drawPonds(time) {
                 ctx.lineTo(pond.x + (b.x - pond.x) * scale, pond.y + (b.y - pond.y) * scale);
                 ctx.closePath();
                 ctx.fill();
+
+                // Paint over anti-aliased seams with the same facet color.
+                ctx.lineJoin = "round";
+                ctx.lineWidth = 2 / ZOOM;
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.stroke();
             }
             ctx.restore();
         } else {
