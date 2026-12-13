@@ -2605,6 +2605,8 @@ function reproduceCarnivores(parentA, parentB) {
         );
 
         baby.physical.parents = [parentA.name, parentB.name];
+        baby.home = parentA.home || parentB.home;
+        if (baby.home) baby.home.kind = "family-den";
         carnivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -3373,6 +3375,8 @@ function reproduceHerbivores(parentA, parentB) {
         );
 
         baby.physical.parents = [parentA.name, parentB.name];
+        baby.home = parentA.home || parentB.home;
+        if (baby.home) baby.home.kind = "family-home";
         herbivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
