@@ -2505,6 +2505,77 @@ function generateName() {
 // CREATE CARNIVORE
 // ======================
 
+// ======================
+// INDIVIDUAL LEARNING
+// ======================
+
+const LEARNING_MEMORY_LIMIT = 8;
+const LEARNING_MEMORY_RADIUS = 550;
+const LEARNING_MEMORY_DECAY = 0.0008;
+
+function rememberPattern(creature, category, x, y) {
+    if (!creature.learning) {
+        creature.learning = { food: [], water: [], hunting: [] };
+    }
+
+    const memories = creature.learning[category];
+    if (!memories) return;
+
+    let closestMemory = null;
+    let closestDistance = LEARNING_MEMORY_RADIUS;
+
+    for (const memory of memories) {
+        const distance = Math.hypot(memory.x - x, memory.y - y);
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestMemory = memory;
+        }
+    }
+
+    if (closestMemory) {
+        closestMemory.strength = Math.min(5, closestMemory.strength + 0.75);
+        closestMemory.x = closestMemory.x * 0.75 + x * 0.25;
+        closestMemory.y = closestMemory.y * 0.75 + y * 0.25;
+    } else {
+        memories.push({ x, y, strength: 1 });
+        if (memories.length > LEARNING_MEMORY_LIMIT) memories.shift();
+    }
+}
+
+function getLearningBonus(creature, category, x, y) {
+    const memories = creature.learning?.[category];
+    if (!memories || memories.length === 0) return 0;
+
+    let bonus = 0;
+
+    for (const memory of memories) {
+        const distance = Math.hypot(memory.x - x, memory.y - y);
+        if (distance >= LEARNING_MEMORY_RADIUS) continue;
+
+        const familiarity = 1 - distance / LEARNING_MEMORY_RADIUS;
+        bonus = Math.max(
+            bonus,
+            memory.strength * 35 * familiarity
+        );
+    }
+
+    return bonus;
+}
+
+function decayLearningMemories(creature, deltaTime) {
+    if (!creature.learning) return;
+
+    for (const category of Object.values(creature.learning)) {
+        for (let i = category.length - 1; i >= 0; i--) {
+            category[i].strength -= LEARNING_MEMORY_DECAY * deltaTime;
+
+            if (category[i].strength <= 0.1) {
+                category.splice(i, 1);
+            }
+        }
+    }
+}
+
 function createCarnivore(
     x,
     y,
@@ -2773,6 +2844,7 @@ function updateCarnivores(deltaTime) {
 
     for (let i = carnivores.length - 1; i >= 0; i--) {
         const carnivore = carnivores[i];
+        decayLearningMemories(carnivore, deltaTime);
 
         carnivore.physical.age += deltaTime;
         carnivore.reproduceCooldown = Math.max(
@@ -3939,7 +4011,7 @@ function updateHerbivores(deltaTime) {
                         : 0;
                     if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
 
-                    const score = distance + colorDifference * 2;
+                    const learningBonus = getLearningBonus(herbivore, "food", flower.x, flower.y);\n                    const score = distance + colorDifference * 2 - learningBonus;
                     if (score < closestScore) {
                         closestScore = score;
                         closestFlower = flower;
