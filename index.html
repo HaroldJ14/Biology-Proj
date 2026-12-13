@@ -24,7 +24,6 @@
       <button id="enterWorld">Enter Ecosystem</button>
       <button id="backToMenu">Back to Menu</button>
       <button id="toggleMusic" aria-pressed="true">Music: On</button>
-      <button id="toggleLowPolyMode" aria-pressed="false">Low Poly: Off</button>
       <div id="editorControls">
         <button id="toggleImmersiveMode">Immersive Mode</button>
         <button id="toggleTerrainMode">Terrain Mode</button>
@@ -126,6 +125,11 @@
                   <input type="checkbox" id="musicModeToggle" checked>
                   <span><strong>Music Mode</strong>
                   <small>Play the title music. You can also turn music off while playing.</small></span>
+              </label>
+              <label class="settingOption">
+                  <input type="checkbox" id="lowPolyModeToggle">
+                  <span><strong>Low Poly Mode</strong>
+                  <small>Render the terrain using flat-colored triangles. You can turn this on or off at any time, including during a simulation.</small></span>
               </label>
               <label class="settingOption">
                   <input type="checkbox" id="geneticVariationToggle">
