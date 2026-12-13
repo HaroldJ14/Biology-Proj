@@ -1134,6 +1134,8 @@ function updateYourModeInputs() {
     yourFlowerCountInput.disabled = !enabled;
     yourHerbivoreCountInput.disabled = !enabled;
     yourCarnivoreCountInput.disabled = !enabled;
+    yourWorldWidthInput.disabled = !enabled;
+    yourWorldHeightInput.disabled = !enabled;
 }
 
 yourModeToggle.addEventListener("change", () => {
