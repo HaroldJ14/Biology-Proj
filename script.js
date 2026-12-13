@@ -1945,6 +1945,15 @@ terrainCanvas.height = elevationRows;
 const terrainCtx = terrainCanvas.getContext("2d");
 
 function generateTerrainImage() {
+    // Keep the terrain canvas matched to the current elevation map size.
+    if (
+        terrainCanvas.width !== elevationColumns ||
+        terrainCanvas.height !== elevationRows
+    ) {
+        terrainCanvas.width = elevationColumns;
+        terrainCanvas.height = elevationRows;
+    }
+
     const imageData = terrainCtx.createImageData(
         elevationColumns,
         elevationRows
