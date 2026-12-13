@@ -152,6 +152,7 @@
 
       <aside id="herbivoreSidebar">
     <button id="closeHerbivoreSidebar">×</button>
+    <div id="creatureSidebarDetails">
 
     <h2 id="herbivoreName">Herbivore</h2>
     <p id="herbivoreSex"></p>
@@ -184,7 +185,23 @@
     <p>Generation: <span id="herbivoreGeneration">1</span></p>
     <p>Children: <span id="herbivoreChildren">0</span></p>
     <div id="caretakingRow" class="statBarRow" style="display: none;"><span class="statBarLabel">Caretaking</span><div class="statBar" id="herbivoreCaretakingBar" role="progressbar" aria-label="Caretaking" aria-valuemin="0" aria-valuemax="100"><div class="statBarFill caretakingFill" id="herbivoreCaretakingFill"></div></div></div>
-        
+    </div>
+    <div id="flowerSidebarDetails" hidden>
+        <h2>Flower</h2>
+        <p>Position X: <span id="flowerInfoX"></span></p>
+        <p>Position Y: <span id="flowerInfoY"></span></p>
+        <p>Growth Stage: <span id="flowerInfoStage"></span></p>
+        <hr>
+        <h3>Needs</h3>
+        <div class="statBarRow">
+            <span class="statBarLabel">Thirst</span>
+            <div class="statBar" id="flowerThirstBar" role="progressbar" aria-label="Plant thirst" aria-valuemin="0" aria-valuemax="100">
+                <div class="statBarFill thirstFill" id="flowerThirstFill"></div>
+            </div>
+            <span id="flowerThirstValue">0%</span>
+        </div>
+        <p id="flowerWaterSource"></p>
+    </div>
 </aside>
 
     </div>
