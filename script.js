@@ -2645,7 +2645,7 @@ function findCarnivoreMate(carnivore) {
         const dy = candidate.y - carnivore.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
         const colorPenalty = geneticVariationMode
-            ? getGeneticColorDistance(herbivore.color, candidate.color) * 3
+            ? getGeneticColorDistance(carnivore.color, candidate.color) * 3
             : 0;
         const score = distance + colorPenalty;
 
