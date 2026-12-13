@@ -152,7 +152,13 @@
                   <label>Starting Flowers <input type="number" id="yourFlowerCount" min="0" max="15000" step="1" value="7500" disabled></label>
                   <label>Starting Herbivores <input type="number" id="yourHerbivoreCount" min="0" max="10000" step="1" value="2000" disabled></label>
                   <label>Starting Carnivores <input type="number" id="yourCarnivoreCount" min="0" max="5000" step="1" value="175" disabled></label>
-                  <small>Turn on Your Mode to edit these starting populations. New offspring and seeds can increase the population later.</small>
+                  <div class="worldSizeOptions">
+                      <strong>World Size</strong>
+                      <label>Width <input type="number" id="yourWorldWidth" min="5000" max="80000" step="2500" value="40000" disabled></label>
+                      <label>Height <input type="number" id="yourWorldHeight" min="5000" max="80000" step="2500" value="22500" disabled></label>
+                      <small>Default: 40,000 × 22,500. Choose dimensions from 5,000 to 80,000.</small>
+                  </div>
+                  <small>Turn on Your Mode to edit starting populations and world size. New offspring and seeds can increase the population later.</small>
               </div>
               <label class="settingOption">
                   <input type="checkbox" id="weatherModeToggle">
