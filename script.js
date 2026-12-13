@@ -1,3 +1,48 @@
+/*
+ * BIOLOGY ECOSYSTEM SIMULATOR — SCRIPT GUIDE
+ *
+ * This file contains the simulator's game logic, world generation, drawing,
+ * interface controls, and local save system. The comments below are a map
+ * for navigating the code; they do not change how the simulator runs.
+ *
+ * MAIN SYSTEMS
+ * - Interface: creature selection, sidebars, the encyclopedia, settings,
+ *   music controls, and the in-world legend.
+ * - Genetics: inherited creature colors, mutations, color comparisons,
+ *   and the Genetic Variation color wheel.
+ * - World and time: world dimensions, camera/zoom, day and night, weather,
+ *   elevation, terrain colors, ponds, and mountains.
+ * - Plants: flower creation, growth stages, thirst, seed production,
+ *   seed spreading, and germination.
+ * - Animals: creature creation, movement, needs, feeding, drinking,
+ *   sleeping, fleeing, reproduction, aging, and death.
+ * - Learning: each animal stores its own remembered food, water, hunting,
+ *   and danger locations; memories influence later decisions and fade.
+ * - Rendering: terrain chunks, flowers, seeds, animals, water, lighting,
+ *   and the population chart are drawn here.
+ * - Sandbox editor: Creative Mode tools for placing, moving, and removing
+ *   objects, painting water, and raising or lowering terrain.
+ * - Saving: worlds are stored locally in the browser using IndexedDB.
+ *
+ * HOW THE MAIN LOOP WORKS
+ * 1. requestAnimationFrame calls animate() for each browser frame.
+ * 2. When the simulation is running, animate() updates weather, plants,
+ *    seeds, herbivores, carnivores, the interface, and population history.
+ * 3. drawWorld() renders the current world after those updates.
+ * 4. When paused or still at the title menu, the world can still be drawn,
+ *    but creature and environment simulation updates do not advance.
+ *
+ * QUICK READING TIP
+ * Start with the large section headings (the lines made from // =====).
+ * Constants usually tune behavior; create/generate functions make things;
+ * update functions advance simulation state; draw functions render it.
+ * Event listeners connect user actions to those systems.
+ *
+ * IMPORTANT: Keep this file's behavior in sync with index.html and style.css.
+ * Add explanatory comments when extending a system, and avoid changing
+ * unrelated logic while making a focused feature update.
+ */
+
 
 const canvas = document.getElementById("world");
 
