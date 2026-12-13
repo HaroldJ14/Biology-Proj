@@ -742,3 +742,167 @@ body.simulation-running #toggleLegend { display: block; }
     color: rgba(255,255,255,.68);
     font-size: 10px;
 }
+
+
+/* ======================
+   FINAL UI POLISH
+====================== */
+
+/* Give floating panels a consistent, softly layered finish. */
+#herbivoreSidebar,
+#populationPanel,
+#timePanel,
+#worldLegend,
+#geneticLivePanel,
+#editorPanel,
+#creatureEncyclopedia {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+}
+
+#herbivoreSidebar,
+#populationPanel,
+#timePanel,
+#worldLegend,
+#geneticLivePanel,
+#editorPanel {
+    border-color: rgba(255, 255, 255, .22);
+}
+
+/* Make interactive controls feel responsive without changing their behavior. */
+button,
+input,
+select {
+    font-family: inherit;
+}
+
+button {
+    transition:
+        background-color .16s ease,
+        border-color .16s ease,
+        filter .16s ease,
+        transform .16s ease;
+}
+
+button:active {
+    filter: brightness(.92);
+}
+
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid #b8f0c1;
+    outline-offset: 3px;
+}
+
+/* Cleaner scrollbars for long creature and settings panels. */
+#herbivoreSidebar,
+#settingsContent,
+#encyclopediaList,
+#encyclopediaDetails {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(185, 239, 197, .55) rgba(255, 255, 255, .08);
+}
+
+#herbivoreSidebar::-webkit-scrollbar,
+#settingsContent::-webkit-scrollbar,
+#encyclopediaList::-webkit-scrollbar,
+#encyclopediaDetails::-webkit-scrollbar {
+    width: 8px;
+}
+
+#herbivoreSidebar::-webkit-scrollbar-thumb,
+#settingsContent::-webkit-scrollbar-thumb,
+#encyclopediaList::-webkit-scrollbar-thumb,
+#encyclopediaDetails::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgba(185, 239, 197, .5);
+    background-clip: padding-box;
+}
+
+/* Keep the HUD usable on short screens and narrow windows. */
+@media (max-height: 650px) {
+    #timePanel {
+        top: auto;
+        bottom: 92px;
+        left: 10px;
+        width: 165px;
+    }
+
+    #populationPanel {
+        top: 115px;
+        left: 10px;
+        width: min(250px, calc(100vw - 20px));
+    }
+
+    #herbivoreSidebar {
+        top: 10px;
+        right: 10px;
+        max-height: calc(100vh - 20px);
+    }
+
+    #creatureEncyclopedia {
+        top: 10px;
+        height: calc(100vh - 20px);
+    }
+}
+
+@media (max-width: 700px) {
+    #populationPanel {
+        top: 115px;
+        left: 10px;
+        width: min(210px, calc(100vw - 20px));
+    }
+
+    #populationContent {
+        padding: 8px;
+    }
+
+    #populationChart {
+        height: 110px;
+    }
+
+    #herbivoreSidebar {
+        top: 10px;
+        right: 10px;
+        width: min(280px, calc(100vw - 20px));
+        max-height: min(62vh, 520px);
+        padding: 14px;
+    }
+
+    #zoomControls {
+        bottom: 12px;
+        gap: 8px;
+        max-width: calc(100vw - 20px);
+        padding: 9px 11px;
+        font-size: 11px;
+    }
+
+    #zoomSlider {
+        width: clamp(90px, 28vw, 150px);
+    }
+
+    #timePanel {
+        top: auto;
+        bottom: 70px;
+        left: 10px;
+        width: 155px;
+    }
+
+    #simulationSpeedControls {
+        bottom: 66px;
+    }
+}
+
+/* Respect the user's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
