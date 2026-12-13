@@ -4216,16 +4216,62 @@ function drawLowPolyTerrain() {
     const top = Math.max(0, Math.floor((-cameraY) / cellHeight) - 1);
     const right = Math.min(elevationColumns - 2, Math.ceil((-cameraX + canvas.width / ZOOM) / cellWidth));
     const bottom = Math.min(elevationRows - 2, Math.ceil((-cameraY + canvas.height / ZOOM) / cellHeight));
+
+    // Stable coordinate-based randomness keeps every shared vertex aligned
+    // and prevents the terrain from flickering as the camera moves.
+    function hashGrid(x, y, salt = 0) {
+        let value = Math.imul(x + 374761393, 668265263) ^
+            Math.imul(y + 1274126177, 2246822519) ^ salt;
+        value = Math.imul(value ^ (value >>> 13), 1274126177);
+        return ((value ^ (value >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function getVertex(x, y) {
+        const edge = x === 0 || y === 0 ||
+            x === elevationColumns - 1 || y === elevationRows - 1;
+        const jitterX = edge ? 0 : (hashGrid(x, y, 11) - 0.5) * cellWidth * 0.58;
+        const jitterY = edge ? 0 : (hashGrid(x, y, 29) - 0.5) * cellHeight * 0.58;
+        return {
+            x: x * cellWidth + jitterX,
+            y: y * cellHeight + jitterY,
+            elevation: elevationMap[y][x]
+        };
+    }
+
+    function drawTriangle(a, b, c, variation) {
+        const averageElevation = (a.elevation + b.elevation + c.elevation) / 3;
+        const color = grassColor(averageElevation);
+        const shade = (variation - 0.5) * 22;
+        const red = Math.max(0, Math.min(255, Math.round(color[0] + shade)));
+        const green = Math.max(0, Math.min(255, Math.round(color[1] + shade)));
+        const blue = Math.max(0, Math.min(255, Math.round(color[2] + shade)));
+
+        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.closePath();
+        ctx.fill();
+    }
+
     for (let y = top; y <= bottom; y++) {
-        const y0=y*cellHeight,y1=(y+1)*cellHeight,row0=elevationMap[y],row1=elevationMap[y+1];
-        for(let x=left;x<=right;x++){
-            const x0=x*cellWidth,x1=(x+1)*cellWidth,a=row0[x],b=row0[x+1],c=row1[x+1],d=row1[x];
-            let color=grassColor((a+b+c)/3);
-            ctx.fillStyle=`rgb(${color[0]}, ${color[1]}, ${color[2]})`;
-            ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y1);ctx.closePath();ctx.fill();
-            color=grassColor((a+c+d)/3);
-            ctx.fillStyle=`rgb(${color[0]}, ${color[1]}, ${color[2]})`;
-            ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(x0,y1);ctx.closePath();ctx.fill();
+        for (let x = left; x <= right; x++) {
+            const a = getVertex(x, y);
+            const b = getVertex(x + 1, y);
+            const c = getVertex(x + 1, y + 1);
+            const d = getVertex(x, y + 1);
+            const variationA = hashGrid(x, y, 43);
+            const variationB = hashGrid(x, y, 71);
+
+            // Randomly alternate the diagonal so the faces don't form a grid.
+            if (hashGrid(x, y, 97) < 0.5) {
+                drawTriangle(a, b, c, variationA);
+                drawTriangle(a, c, d, variationB);
+            } else {
+                drawTriangle(a, b, d, variationA);
+                drawTriangle(b, c, d, variationB);
+            }
         }
     }
 }
