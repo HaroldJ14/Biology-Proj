@@ -479,8 +479,8 @@ function updateHerbivoreSidebar() {
 // WORLD SETTINGS
 // ======================
 
-const WORLD_WIDTH = 40000;
-const WORLD_HEIGHT = 22500;
+let WORLD_WIDTH = 40000;
+let WORLD_HEIGHT = 22500;
 
 // ======================
 // GENETIC VARIATION
@@ -598,8 +598,8 @@ const MAX_CACHED_CHUNKS = 24;
 
 let ZOOM = 0.65;
 
-const worldColumns = WORLD_WIDTH / CHUNK_SIZE;
-const worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
+let worldColumns = WORLD_WIDTH / CHUNK_SIZE;
+let worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
 
 // ======================
 // TIME OF DAY
@@ -690,8 +690,8 @@ function updateTime(deltaTime) {
 // ELEVATION SETTINGS
 // ======================
 
-const elevationColumns = 400;
-const elevationRows = 225;
+let elevationColumns = 400;
+let elevationRows = 225;
 
 const elevationMap = [];
 
@@ -940,6 +940,81 @@ const yourModeHelp = document.getElementById("yourModeHelp");
 const yourFlowerCountInput = document.getElementById("yourFlowerCount");
 const yourHerbivoreCountInput = document.getElementById("yourHerbivoreCount");
 const yourCarnivoreCountInput = document.getElementById("yourCarnivoreCount");
+const yourWorldWidthInput = document.getElementById("yourWorldWidth");
+const yourWorldHeightInput = document.getElementById("yourWorldHeight");
+
+function getWorldDimension(input, fallback) {
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return fallback;
+    return Math.max(5000, Math.min(80000, Math.round(value / 2500) * 2500));
+}
+
+function applyYourWorldSize() {
+    const width = getWorldDimension(yourWorldWidthInput, 40000);
+    const height = getWorldDimension(yourWorldHeightInput, 22500);
+
+    if (width === WORLD_WIDTH && height === WORLD_HEIGHT) return false;
+
+    WORLD_WIDTH = width;
+    WORLD_HEIGHT = height;
+    worldColumns = WORLD_WIDTH / CHUNK_SIZE;
+    worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
+    elevationColumns = Math.max(50, Math.round(WORLD_WIDTH / 100));
+    elevationRows = Math.max(50, Math.round(WORLD_HEIGHT / 100));
+
+    elevationMap.length = 0;
+    for (let y = 0; y < elevationRows; y++) {
+        elevationMap[y] = [];
+        for (let x = 0; x < elevationColumns; x++) {
+            elevationMap[y][x] = Math.random();
+        }
+    }
+
+    for (let pass = 0; pass < 10; pass++) {
+        const smoothed = [];
+        for (let y = 0; y < elevationRows; y++) {
+            smoothed[y] = [];
+            for (let x = 0; x < elevationColumns; x++) {
+                let total = 0;
+                let count = 0;
+                for (let oy = -1; oy <= 1; oy++) {
+                    for (let ox = -1; ox <= 1; ox++) {
+                        const sx = x + ox;
+                        const sy = y + oy;
+                        if (sx < 0 || sx >= elevationColumns || sy < 0 || sy >= elevationRows) continue;
+                        total += elevationMap[sy][sx];
+                        count++;
+                    }
+                }
+                smoothed[y][x] = total / count;
+            }
+        }
+        for (let y = 0; y < elevationRows; y++) elevationMap[y] = smoothed[y];
+    }
+
+    ponds = [];
+    flowers = [];
+    seeds = [];
+    herbivores = [];
+    carnivores = [];
+    nextHomeId = 1;
+    pondSpatialGrid = new Map();
+    flowerSpatialGrid = new Map();
+    seedSpatialGrid = new Map();
+    herbivoreSpatialGrid = new Map();
+    carnivoreSpatialGrid = new Map();
+
+    generatePonds();
+    generateMountains();
+    lowerElevationAroundPonds();
+    generateTerrainImage();
+    chunkCache.clear();
+
+    cameraX = (canvas.width / ZOOM - WORLD_WIDTH) / 2;
+    cameraY = (canvas.height / ZOOM - WORLD_HEIGHT) / 2;
+    clampCamera();
+    return true;
+}
 
 function getStartingPopulation(input, fallback, maximum) {
     const value = Number(input.value);
@@ -1075,6 +1150,7 @@ startSimulationButton.addEventListener("click", () => {
     stopTitleMusic();
     stopPauseMusic();
     if (!simulationStarted && yourModeToggle.checked) {
+        const worldSizeChanged = applyYourWorldSize();
         seeds = [];
         seedSpatialGrid = new Map();
         generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
@@ -1083,6 +1159,10 @@ startSimulationButton.addEventListener("click", () => {
         flowerSpatialGrid = buildSpatialGrid(flowers);
         herbivoreSpatialGrid = buildSpatialGrid(herbivores);
         carnivoreSpatialGrid = buildSpatialGrid(carnivores);
+        if (worldSizeChanged) {
+            zoomSlider.value = ZOOM;
+            zoomValue.textContent = ZOOM.toFixed(2) + "×";
+        }
         populationHistory.herbivores.length = 0;
         populationHistory.flowers.length = 0;
         populationHistory.carnivores.length = 0;
@@ -4768,6 +4848,8 @@ function generateFreshWorld(){
 function createWorldSnapshot(){
  return structuredClone({
   nextHomeId,
+  worldWidth: WORLD_WIDTH,
+  worldHeight: WORLD_HEIGHT,
   ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
   creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
@@ -4778,6 +4860,14 @@ function createWorldSnapshot(){
 }
 function restoreWorldSnapshot(snapshot){
  stopTitleMusic();
+ WORLD_WIDTH=snapshot.worldWidth||40000;
+ WORLD_HEIGHT=snapshot.worldHeight||22500;
+ worldColumns=WORLD_WIDTH/CHUNK_SIZE;
+ worldRows=Math.ceil(WORLD_HEIGHT/CHUNK_SIZE);
+ elevationColumns=snapshot.elevation[0]?.length||Math.max(50,Math.round(WORLD_WIDTH/100));
+ elevationRows=snapshot.elevation.length||Math.max(50,Math.round(WORLD_HEIGHT/100));
+ yourWorldWidthInput.value=WORLD_WIDTH;
+ yourWorldHeightInput.value=WORLD_HEIGHT;
  nextHomeId=snapshot.nextHomeId||1;
  ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
  herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
