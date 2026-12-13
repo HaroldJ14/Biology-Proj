@@ -493,6 +493,7 @@ lowPolyToggle.addEventListener("change", () => {
     lowPolyMode = lowPolyToggle.checked;
 });
 const MAX_COLOR_DIFFERENCE = 105;
+const CARNIVORE_COLOR_PREFERENCE_WEIGHT = 5;
 
 let selectedGeneticColor = { h: 0, s: 0, l: 100 };
 
@@ -3106,7 +3107,7 @@ function updateCarnivores(deltaTime) {
                 if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
 
                 const learningBonus = getLearningBonus(carnivore, "hunting", candidate.x, candidate.y);
-                const score = distance + colorDifference * 2 - learningBonus;
+                const score = distance + colorDifference * CARNIVORE_COLOR_PREFERENCE_WEIGHT - learningBonus;
                 if (score < closestPreyScore) {
                     closestPreyScore = score;
                     closestPrey = candidate;
