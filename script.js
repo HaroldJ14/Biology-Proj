@@ -1347,6 +1347,7 @@ let seeds = [];
 let herbivores = [];
 let carnivores = [];
 let nextHomeId = 1;
+let homeUpdateFrame = 0;
 
 function createCreatureHome(x, y, kind) {
     return { id: nextHomeId++, x, y, kind, relocationTimer: 25 + Math.random() * 20 };
@@ -1354,6 +1355,8 @@ function createCreatureHome(x, y, kind) {
 
 function updateCreatureHome(creature, deltaTime, nearbyGrid, isHerbivore) {
     if (!creature.home) creature.home = createCreatureHome(creature.x, creature.y, isHerbivore ? "home" : "den");
+    if (creature.home.lastUpdateFrame === homeUpdateFrame) return;
+    creature.home.lastUpdateFrame = homeUpdateFrame;
     creature.home.relocationTimer -= deltaTime;
     if (creature.home.relocationTimer > 0) return;
     creature.home.relocationTimer = 25 + Math.random() * 20;
@@ -4853,6 +4856,7 @@ requestAnimationFrame(animate);
         }
 
         const simulationDeltaTime = deltaTime * simulationSpeed;
+        homeUpdateFrame++;
 
         updateWeather(simulationDeltaTime);
         updateFlowers(simulationDeltaTime);
