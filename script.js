@@ -487,6 +487,14 @@ let WORLD_HEIGHT = 22500;
 // ======================
 
 let geneticVariationMode = false;
+let lowPolyMode = false;
+const lowPolyToggle = document.getElementById("toggleLowPolyMode");
+lowPolyToggle.addEventListener("click", () => {
+    lowPolyMode = !lowPolyMode;
+    lowPolyToggle.classList.toggle("active", lowPolyMode);
+    lowPolyToggle.setAttribute("aria-pressed", String(lowPolyMode));
+    lowPolyToggle.textContent = lowPolyMode ? "Low Poly: On" : "Low Poly: Off";
+});
 const MAX_COLOR_DIFFERENCE = 105;
 
 let selectedGeneticColor = { h: 0, s: 0, l: 100 };
@@ -1010,7 +1018,7 @@ function applyYourWorldSize() {
     seeds = [];
     herbivores = [];
     carnivores = [];
-    nextHomeId = 1;
+
     pondSpatialGrid = new Map();
     flowerSpatialGrid = new Map();
     seedSpatialGrid = new Map();
@@ -1455,40 +1463,6 @@ let flowers = [];
 let seeds = [];
 let herbivores = [];
 let carnivores = [];
-let nextHomeId = 1;
-let homeUpdateFrame = 0;
-
-function createCreatureHome(x, y, kind) {
-    return { id: nextHomeId++, x, y, kind, relocationTimer: 25 + Math.random() * 20 };
-}
-
-function updateCreatureHome(creature, deltaTime, nearbyGrid, isHerbivore) {
-    if (!creature.home) creature.home = createCreatureHome(creature.x, creature.y, isHerbivore ? "home" : "den");
-    if (creature.home.lastUpdateFrame === homeUpdateFrame) return;
-    creature.home.lastUpdateFrame = homeUpdateFrame;
-    creature.home.relocationTimer -= deltaTime;
-    if (creature.home.relocationTimer > 0) return;
-    creature.home.relocationTimer = 25 + Math.random() * 20;
-    const radius = isHerbivore ? 450 : 700;
-    const nearby = getNearbySpatialItems(nearbyGrid, creature.home.x, creature.home.y, radius);
-    const unsafe = isHerbivore
-        ? nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius)
-        : !nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius);
-    if (unsafe) Object.assign(creature.home, createCreatureHome(creature.x, creature.y, isHerbivore ? "family-home" : "family-den"));
-}
-
-function moveCreatureHomeward(creature, deltaTime, speed) {
-    if (!creature.home) return false;
-    const dx = creature.home.x - creature.x, dy = creature.home.y - creature.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance <= 65) return false;
-    creature.direction = Math.atan2(dy, dx);
-    const movement = Math.min(speed * deltaTime, distance);
-    creature.x += Math.cos(creature.direction) * movement;
-    creature.y += Math.sin(creature.direction) * movement;
-    return true;
-}
-
 // ======================
 // SPATIAL PARTITIONING
 // ======================
@@ -2553,8 +2527,6 @@ function createCarnivore(
     return {
         x: x,
         y: y,
-        home: createCreatureHome(x, y, "den"),
-        hasIndependentHome: true,
         color: inheritedColor || createWhiteGeneticColor(),
 
         size: inheritedSize,
@@ -2755,9 +2727,6 @@ function reproduceCarnivores(parentA, parentB) {
         );
 
         baby.physical.parents = [parentA.name, parentB.name];
-        baby.home = parentA.home || parentB.home;
-        if (baby.home) baby.home.kind = "family-den";
-        baby.hasIndependentHome = false;
         carnivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -2802,9 +2771,6 @@ function updateCarnivores(deltaTime) {
         const carnivore = carnivores[i];
 
         carnivore.physical.age += deltaTime;
-        if (carnivore.physical.age >= CARNIVORE_MATURITY_AGE && !carnivore.hasIndependentHome) carnivore.home = createCreatureHome(carnivore.x, carnivore.y, "den");
-            carnivore.hasIndependentHome = true;
-        updateCreatureHome(carnivore, deltaTime, herbivoreSpatialGrid, false);
         carnivore.reproduceCooldown = Math.max(
             0,
             carnivore.reproduceCooldown - deltaTime
@@ -2926,7 +2892,6 @@ function updateCarnivores(deltaTime) {
         }
 
         if (prioritizeSleep) {
-            if (moveCreatureHomeward(carnivore, deltaTime, carnivore.speed)) { carnivore.sleeping = false; continue; }
             carnivore.sleeping = true;
             carnivore.sleep = Math.max(
                 0,
@@ -3118,8 +3083,6 @@ function updateCarnivores(deltaTime) {
                 carnivore.x += Math.cos(carnivore.direction) * movement;
                 carnivore.y += Math.sin(carnivore.direction) * movement;
             }
-        } else if (carnivore.home && Math.hypot(carnivore.home.x - carnivore.x, carnivore.home.y - carnivore.y) > 1100) {
-            moveCreatureHomeward(carnivore, deltaTime, movementSpeed);
         } else {
             carnivore.turnTimer -= deltaTime;
 
@@ -3423,8 +3386,6 @@ function createHerbivore(
     return {
         x: x,
         y: y,
-        home: createCreatureHome(x, y, "home"),
-        hasIndependentHome: true,
         color: inheritedColor || createWhiteGeneticColor(),
 
           size: inheritedSize,
@@ -3537,9 +3498,6 @@ function reproduceHerbivores(parentA, parentB) {
         );
 
         baby.physical.parents = [parentA.name, parentB.name];
-        baby.home = parentA.home || parentB.home;
-        if (baby.home) baby.home.kind = "family-home";
-        baby.hasIndependentHome = false;
         herbivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -3654,9 +3612,6 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         herbivore.physical.age += deltaTime;
-        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE && !herbivore.hasIndependentHome) herbivore.home = createCreatureHome(herbivore.x, herbivore.y, "home");
-            herbivore.hasIndependentHome = true;
-        updateCreatureHome(herbivore, deltaTime, carnivoreSpatialGrid, true);
         herbivore.reproduceCooldown = Math.max(
             0,
             herbivore.reproduceCooldown - deltaTime
@@ -3875,7 +3830,6 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         } else if (prioritizeSleep) {
-            if (moveCreatureHomeward(herbivore, deltaTime, herbivore.speed)) { herbivore.sleeping = false; continue; }
             herbivore.sleeping = true;
 
             herbivore.needs.sleep = Math.max(
@@ -4098,8 +4052,6 @@ function updateHerbivores(deltaTime) {
                     Math.sin(herbivore.direction) * movement;
             }
 
-        } else if (herbivore.home && Math.hypot(herbivore.home.x - herbivore.x, herbivore.home.y - herbivore.y) > 900) {
-            moveCreatureHomeward(herbivore, deltaTime, movementSpeed);
         } else {
             // Normal wandering.
             herbivore.turnTimer -= deltaTime;
@@ -4260,53 +4212,24 @@ function drawDayNightOverlay() {
 // DRAW WORLD
 // ======================
 
-function drawCreatureHome(home, left, top, right, bottom) {
-    if (!home || drawnHomeIds.has(home.id)) return;
-    drawnHomeIds.add(home.id);
-
-    if (home.x < left || home.x > right || home.y < top || home.y > bottom) return;
-
-    if (home.kind === "den" || home.kind === "family-den") {
-        ctx.fillStyle = "#65452F";
-        ctx.beginPath();
-        ctx.ellipse(home.x, home.y, 22, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#17120F";
-        ctx.beginPath();
-        ctx.ellipse(home.x, home.y + 1, 13, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-        return;
-    }
-
-    ctx.fillStyle = "#9B7548";
-    ctx.beginPath();
-    ctx.ellipse(home.x, home.y, 20, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#D5B879";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(home.x, home.y, 15, 0, Math.PI * 2);
-    ctx.stroke();
-}
-
-function drawCreatureHomes() {
-    const left = -cameraX - 100;
-    const top = -cameraY - 100;
-    const right = left + canvas.width / ZOOM + 200;
-    const bottom = top + canvas.height / ZOOM + 200;
-    const visibleHerbivores = getSpatialItemsInBounds(
-        herbivoreSpatialGrid, left, top, right, bottom, visibleHomeHerbivoreBuffer
-    );
-    const visibleCarnivores = getSpatialItemsInBounds(
-        carnivoreSpatialGrid, left, top, right, bottom, visibleHomeCarnivoreBuffer
-    );
-
-    drawnHomeIds.clear();
-    for (const creature of visibleHerbivores) {
-        drawCreatureHome(creature.home, left, top, right, bottom);
-    }
-    for (const creature of visibleCarnivores) {
-        drawCreatureHome(creature.home, left, top, right, bottom);
+function drawLowPolyTerrain() {
+    const cellWidth = WORLD_WIDTH / (elevationColumns - 1);
+    const cellHeight = WORLD_HEIGHT / (elevationRows - 1);
+    const left = Math.max(0, Math.floor((-cameraX) / cellWidth) - 1);
+    const top = Math.max(0, Math.floor((-cameraY) / cellHeight) - 1);
+    const right = Math.min(elevationColumns - 2, Math.ceil((-cameraX + canvas.width / ZOOM) / cellWidth));
+    const bottom = Math.min(elevationRows - 2, Math.ceil((-cameraY + canvas.height / ZOOM) / cellHeight));
+    for (let y = top; y <= bottom; y++) {
+        const y0=y*cellHeight,y1=(y+1)*cellHeight,row0=elevationMap[y],row1=elevationMap[y+1];
+        for(let x=left;x<=right;x++){
+            const x0=x*cellWidth,x1=(x+1)*cellWidth,a=row0[x],b=row0[x+1],c=row1[x+1],d=row1[x];
+            let color=grassColor((a+b+c)/3);
+            ctx.fillStyle=`rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+            ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y1);ctx.closePath();ctx.fill();
+            color=grassColor((a+c+d)/3);
+            ctx.fillStyle=`rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+            ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(x0,y1);ctx.closePath();ctx.fill();
+        }
     }
 }
 
@@ -4319,11 +4242,11 @@ function drawWorld(time) {
     ctx.scale(ZOOM, ZOOM);
     ctx.translate(cameraX, cameraY);
 
-    drawChunks();
+    if(lowPolyMode) drawLowPolyTerrain();
+    else drawChunks();
     drawPonds(time);
     drawFlowers();
     drawSeeds();
-    drawCreatureHomes();
     drawHerbivores();
     drawCarnivores();
 
@@ -4817,7 +4740,7 @@ function generateFreshWorld(){
 
  // Rebuild every part of the ecosystem from scratch.
  clearCreatureEncyclopedia();
- nextHomeId=1;
+
  ponds=[];flowers=[];seeds=[];herbivores=[];carnivores=[];
  pondSpatialGrid=new Map();flowerSpatialGrid=new Map();seedSpatialGrid=new Map();
  herbivoreSpatialGrid=new Map();carnivoreSpatialGrid=new Map();
@@ -4879,9 +4802,10 @@ function generateFreshWorld(){
 
 function createWorldSnapshot(){
  return structuredClone({
-  nextHomeId,
+
   worldWidth: WORLD_WIDTH,
-  worldHeight: WORLD_HEIGHT,
+   worldHeight: WORLD_HEIGHT,
+   lowPolyMode,
   ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
   creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
@@ -4893,14 +4817,18 @@ function createWorldSnapshot(){
 function restoreWorldSnapshot(snapshot){
  stopTitleMusic();
  WORLD_WIDTH=snapshot.worldWidth||40000;
- WORLD_HEIGHT=snapshot.worldHeight||22500;
+  WORLD_HEIGHT=snapshot.worldHeight||22500;
+  lowPolyMode=Boolean(snapshot.lowPolyMode);
+  lowPolyToggle.classList.toggle("active",lowPolyMode);
+  lowPolyToggle.setAttribute("aria-pressed",String(lowPolyMode));
+  lowPolyToggle.textContent=lowPolyMode?"Low Poly: On":"Low Poly: Off";
  worldColumns=WORLD_WIDTH/CHUNK_SIZE;
  worldRows=Math.ceil(WORLD_HEIGHT/CHUNK_SIZE);
  elevationColumns=snapshot.elevation[0]?.length||Math.max(50,Math.round(WORLD_WIDTH/100));
  elevationRows=snapshot.elevation.length||Math.max(50,Math.round(WORLD_HEIGHT/100));
  yourWorldWidthInput.value=WORLD_WIDTH;
  yourWorldHeightInput.value=WORLD_HEIGHT;
- nextHomeId=snapshot.nextHomeId||1;
+
  ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
  herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
  clearCreatureEncyclopedia();
@@ -5036,7 +4964,6 @@ requestAnimationFrame(animate);
         }
 
         const simulationDeltaTime = deltaTime * simulationSpeed;
-        homeUpdateFrame++;
 
         updateWeather(simulationDeltaTime);
         updateFlowers(simulationDeltaTime);
