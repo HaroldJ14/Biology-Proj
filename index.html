@@ -19,6 +19,24 @@
 
   <body>
 
+    <div id="simulatorErrorScreen" role="alertdialog" aria-modal="true" aria-labelledby="simulatorErrorTitle" hidden>
+        <div class="errorCard">
+            <div class="errorIcon" aria-hidden="true">🌿</div>
+            <p class="errorEyebrow">ECOSYSTEM INTERRUPTED</p>
+            <h1 id="simulatorErrorTitle">Oh no! Something went wrong.</h1>
+            <p class="errorMessage">The ecosystem ran into a problem and had to pause. Your browser is still here, and you can try reloading the simulator.</p>
+            <details class="errorDetails">
+                <summary>Technical details</summary>
+                <pre id="simulatorErrorDetails">No details available.</pre>
+            </details>
+            <div class="errorActions">
+                <button id="reloadAfterError" type="button">Reload Simulator</button>
+                <button id="dismissError" type="button">Dismiss and try to continue</button>
+            </div>
+            <p class="errorFootnote">If the whole browser tab crashes, the browser's own recovery screen may still appear.</p>
+        </div>
+    </div>
+
     <div id="ecosystem">
 
       <button id="enterWorld">Enter Ecosystem</button>
