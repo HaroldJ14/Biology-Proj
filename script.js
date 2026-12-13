@@ -2408,6 +2408,7 @@ function createCarnivore(
     return {
         x: x,
         y: y,
+        home: createCreatureHome(x, y, "den"),
         color: inheritedColor || createWhiteGeneticColor(),
 
         size: inheritedSize,
@@ -3259,6 +3260,7 @@ function createHerbivore(
     return {
         x: x,
         y: y,
+        home: createCreatureHome(x, y, "home"),
         color: inheritedColor || createWhiteGeneticColor(),
 
           size: inheritedSize,
