@@ -2966,6 +2966,8 @@ function updateCarnivores(deltaTime) {
                 carnivore.x += Math.cos(carnivore.direction) * movement;
                 carnivore.y += Math.sin(carnivore.direction) * movement;
             }
+        } else if (carnivore.home && Math.hypot(carnivore.home.x - carnivore.x, carnivore.home.y - carnivore.y) > 1100) {
+            moveCreatureHomeward(carnivore, deltaTime, movementSpeed);
         } else {
             carnivore.turnTimer -= deltaTime;
 
@@ -3938,6 +3940,8 @@ function updateHerbivores(deltaTime) {
                     Math.sin(herbivore.direction) * movement;
             }
 
+        } else if (herbivore.home && Math.hypot(herbivore.home.x - herbivore.x, herbivore.home.y - herbivore.y) > 900) {
+            moveCreatureHomeward(herbivore, deltaTime, movementSpeed);
         } else {
             // Normal wandering.
             herbivore.turnTimer -= deltaTime;
