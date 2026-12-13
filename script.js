@@ -1365,7 +1365,7 @@ function updateCreatureHome(creature, deltaTime, nearbyGrid, isHerbivore) {
     const unsafe = isHerbivore
         ? nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius)
         : !nearby.some(item => Math.hypot(item.x - creature.home.x, item.y - creature.home.y) < radius);
-    if (unsafe) creature.home = createCreatureHome(creature.x, creature.y, isHerbivore ? "home" : "den");
+    if (unsafe) Object.assign(creature.home, createCreatureHome(creature.x, creature.y, isHerbivore ? "family-home" : "family-den"));
 }
 
 function moveCreatureHomeward(creature, deltaTime, speed) {
