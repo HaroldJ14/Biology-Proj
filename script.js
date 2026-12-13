@@ -14,6 +14,7 @@ const closeHerbivoreSidebar =
 
 let selectedHerbivore = null;
 let selectedCreatureType = null;
+let selectedFlower = null;
 
 // ======================
 // CREATURE ENCYCLOPEDIA
@@ -221,6 +222,35 @@ function selectHerbivore(event) {
     const worldX = screenX / ZOOM - cameraX;
     const worldY = screenY / ZOOM - cameraY;
 
+    let closestFlower = null;
+    let closestFlowerDistance = Infinity;
+    const nearbyFlowers = getSpatialItemsInBounds(
+        flowerSpatialGrid,
+        worldX - 35 / ZOOM,
+        worldY - 35 / ZOOM,
+        worldX + 35 / ZOOM,
+        worldY + 35 / ZOOM
+    );
+
+    for (const flower of nearbyFlowers) {
+        const distance = Math.hypot(flower.x - worldX, flower.y - worldY);
+        if (distance < 22 + 10 / ZOOM && distance < closestFlowerDistance) {
+            closestFlower = flower;
+            closestFlowerDistance = distance;
+        }
+    }
+
+    if (closestFlower) {
+        selectedHerbivore = null;
+        selectedCreatureType = null;
+        selectedFlower = closestFlower;
+        document.getElementById("creatureSidebarDetails").hidden = true;
+        document.getElementById("flowerSidebarDetails").hidden = false;
+        herbivoreSidebar.classList.add("open");
+        updateHerbivoreSidebar();
+        return;
+    }
+
     let closestCreature = null;
     let closestType = null;
     let closestDistance = Infinity;
@@ -267,6 +297,9 @@ function selectHerbivore(event) {
         return;
     }
 
+    selectedFlower = null;
+    document.getElementById("creatureSidebarDetails").hidden = false;
+    document.getElementById("flowerSidebarDetails").hidden = true;
     selectedHerbivore = closestCreature;
     selectedCreatureType = closestType;
 
@@ -281,14 +314,16 @@ closeHerbivoreSidebar.addEventListener("click", () => {
     herbivoreSidebar.classList.remove("open");
     selectedHerbivore = null;
     selectedCreatureType = null;
+    selectedFlower = null;
 });
 
 // Escape stops camera following and closes the creature sidebar.
 document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !selectedHerbivore) return;
+    if (event.key !== "Escape" || (!selectedHerbivore && !selectedFlower)) return;
 
     selectedHerbivore = null;
     selectedCreatureType = null;
+    selectedFlower = null;
     herbivoreSidebar.classList.remove("open");
 });
 
@@ -318,7 +353,34 @@ function setStatBar(id, value, maxValue = 100) {
 }
 
 function updateHerbivoreSidebar() {
+    if (selectedFlower) {
+        if (!flowers.includes(selectedFlower)) {
+            selectedFlower = null;
+            herbivoreSidebar.classList.remove("open");
+            return;
+        }
+
+        document.getElementById("creatureSidebarDetails").hidden = true;
+        document.getElementById("flowerSidebarDetails").hidden = false;
+        const thirst = Math.max(0, Math.min(100, selectedFlower.thirst || 0));
+        const thirstBar = document.getElementById("flowerThirstBar");
+        document.getElementById("flowerInfoX").textContent = Math.round(selectedFlower.x);
+        document.getElementById("flowerInfoY").textContent = Math.round(selectedFlower.y);
+        document.getElementById("flowerInfoStage").textContent = selectedFlower.phase;
+        document.getElementById("flowerThirstValue").textContent = Math.round(thirst) + "%";
+        document.getElementById("flowerThirstFill").style.width = thirst + "%";
+        thirstBar.setAttribute("aria-valuenow", thirst.toFixed(1));
+        document.getElementById("flowerWaterSource").textContent =
+            !weatherModeEnabled ? "Weather Mode is off." :
+            isRaining ? "Being watered by rain." :
+            selectedFlower.hasNearbyWater ? "Getting water from a nearby pond." :
+            "No nearby water. Waiting for rain.";
+        return;
+    }
+
     if (!selectedHerbivore) return;
+    document.getElementById("creatureSidebarDetails").hidden = false;
+    document.getElementById("flowerSidebarDetails").hidden = true;
 
     const creature = selectedHerbivore;
     const isCarnivore = selectedCreatureType === "carnivore";
