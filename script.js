@@ -16,6 +16,19 @@ let selectedHerbivore = null;
 let selectedCreatureType = null;
 let selectedFlower = null;
 
+const legendToggle = document.getElementById("toggleLegend");
+const worldLegend = document.getElementById("worldLegend");
+const closeLegend = document.getElementById("closeLegend");
+
+legendToggle.addEventListener("click", () => {
+    const isOpen = worldLegend.classList.toggle("open");
+    legendToggle.setAttribute("aria-expanded", String(isOpen));
+});
+closeLegend.addEventListener("click", () => {
+    worldLegend.classList.remove("open");
+    legendToggle.setAttribute("aria-expanded", "false");
+});
+
 // ======================
 // CREATURE ENCYCLOPEDIA
 // ======================
@@ -1063,6 +1076,7 @@ startSimulationButton.addEventListener("click", () => {
     stopPauseMusic();
     if (!simulationStarted && yourModeToggle.checked) {
         seeds = [];
+        seedSpatialGrid = new Map();
         generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
         generateHerbivores(getStartingPopulation(yourHerbivoreCountInput, HERBIVORE_COUNT, 10000));
         generateCarnivores(getStartingPopulation(yourCarnivoreCountInput, 175, 5000));
@@ -1387,8 +1401,18 @@ function moveCreatureHomeward(creature, deltaTime, speed) {
 const SPATIAL_CELL_SIZE = 1000;
 let pondSpatialGrid = new Map();
 let flowerSpatialGrid = new Map();
+let seedSpatialGrid = new Map();
 let herbivoreSpatialGrid = new Map();
 let carnivoreSpatialGrid = new Map();
+
+const visiblePondBuffer = [];
+const visibleFlowerBuffer = [];
+const visibleSeedBuffer = [];
+const visibleHerbivoreBuffer = [];
+const visibleCarnivoreBuffer = [];
+const visibleHomeHerbivoreBuffer = [];
+const visibleHomeCarnivoreBuffer = [];
+const drawnHomeIds = new Set();
 
 // Numeric keys avoid repeatedly creating coordinate strings.
 // World cell coordinates stay far below this 100,000-cell row width.
@@ -1396,15 +1420,35 @@ function getSpatialCellKey(cellX, cellY) {
     return cellY * 100000 + cellX;
 }
 
+function addSpatialItemToGrid(grid, item) {
+    const cellX = Math.floor(item.x / SPATIAL_CELL_SIZE);
+    const cellY = Math.floor(item.y / SPATIAL_CELL_SIZE);
+    const key = getSpatialCellKey(cellX, cellY);
+    let cell = grid.get(key);
+
+    if (!cell) {
+        cell = [];
+        grid.set(key, cell);
+    }
+
+    cell.push(item);
+}
+
+function removeSpatialItemFromGrid(grid, item) {
+    const cellX = Math.floor(item.x / SPATIAL_CELL_SIZE);
+    const cellY = Math.floor(item.y / SPATIAL_CELL_SIZE);
+    const key = getSpatialCellKey(cellX, cellY);
+    const cell = grid.get(key);
+    if (!cell) return;
+
+    const index = cell.indexOf(item);
+    if (index !== -1) cell.splice(index, 1);
+    if (cell.length === 0) grid.delete(key);
+}
+
 function buildSpatialGrid(items) {
     const grid = new Map();
-    for (const item of items) {
-        const cellX = Math.floor(item.x / SPATIAL_CELL_SIZE);
-        const cellY = Math.floor(item.y / SPATIAL_CELL_SIZE);
-        const key = getSpatialCellKey(cellX, cellY);
-        if (!grid.has(key)) grid.set(key, []);
-        grid.get(key).push(item);
-    }
+    for (const item of items) addSpatialItemToGrid(grid, item);
     return grid;
 }
 
@@ -1425,8 +1469,8 @@ function getNearbySpatialItems(grid, x, y, radius) {
     return nearby;
 }
 
-function getSpatialItemsInBounds(grid, left, top, right, bottom) {
-    const visible = [];
+function getSpatialItemsInBounds(grid, left, top, right, bottom, visible = []) {
+    visible.length = 0;
     const minX = Math.floor(left / SPATIAL_CELL_SIZE);
     const maxX = Math.floor(right / SPATIAL_CELL_SIZE);
     const minY = Math.floor(top / SPATIAL_CELL_SIZE);
@@ -2119,12 +2163,14 @@ function releaseSeeds(flower) {
 
         if (isInWater(seedX, seedY)) continue;
 
-        seeds.push({
+        const seed = {
             x: seedX,
             y: seedY,
             age: 0,
             color: flower.color ? { ...flower.color } : createWhiteGeneticColor()
-        });
+        };
+        seeds.push(seed);
+        addSpatialItemToGrid(seedSpatialGrid, seed);
     }
 }
 
@@ -2273,22 +2319,14 @@ function updateFlowers(deltaTime) {
 function drawSeeds() {
     const left = -cameraX - 30;
     const top = -cameraY - 30;
-
     const right = left + canvas.width / ZOOM + 60;
     const bottom = top + canvas.height / ZOOM + 60;
+    const visibleSeeds = getSpatialItemsInBounds(
+        seedSpatialGrid, left, top, right, bottom, visibleSeedBuffer
+    );
 
     ctx.fillStyle = "#76512F";
-
-    for (const seed of seeds) {
-        if (
-            seed.x < left ||
-            seed.x > right ||
-            seed.y < top ||
-            seed.y > bottom
-        ) {
-            continue;
-        }
-
+    for (const seed of visibleSeeds) {
         ctx.beginPath();
         ctx.arc(seed.x, seed.y, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -2303,7 +2341,7 @@ function updateSeeds(deltaTime) {
 
         if (seed.age >= SEED_GERMINATION_DURATION) {
             flowers.push(createFlower(seed.x, seed.y, seed.color));
-
+            removeSpatialItemFromGrid(seedSpatialGrid, seed);
             seeds.splice(i, 1);
         }
     }
@@ -2321,7 +2359,7 @@ function drawFlowers() {
     const bottom = top + canvas.height / ZOOM + 60;
 
     const visibleFlowers = getSpatialItemsInBounds(
-        flowerSpatialGrid, left, top, right, bottom
+        flowerSpatialGrid, left, top, right, bottom, visibleFlowerBuffer
     );
 
     for (const flower of visibleFlowers) {
@@ -3029,8 +3067,13 @@ function drawCarnivores() {
     const bottom = top + canvas.height / ZOOM + 60;
 
     const visibleCarnivores = getSpatialItemsInBounds(
-        carnivoreSpatialGrid, left - 50, top - 50, right + 50, bottom + 50
+        carnivoreSpatialGrid,
+        left - 50, top - 50, right + 50, bottom + 50,
+        visibleCarnivoreBuffer
     );
+    const showAllNames = ZOOM >= 1.25;
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
 
     for (const carnivore of visibleCarnivores) {
         const margin = carnivore.size + 10;
@@ -3092,15 +3135,10 @@ function drawCarnivores() {
         ctx.closePath();
         ctx.fill();
 
-        // Name label
-        ctx.fillStyle = "white";
-        ctx.font = "14px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(
-            carnivore.name,
-            carnivore.x,
-            carnivore.y - carnivore.size - 5
-        );
+        if (showAllNames || selectedHerbivore === carnivore) {
+            ctx.fillStyle = "white";
+            ctx.fillText(carnivore.name, carnivore.x, carnivore.y - carnivore.size - 5);
+        }
     }
 }
 
@@ -3442,8 +3480,13 @@ function drawHerbivores() {
     const bottom = top + canvas.height / ZOOM + 60;
 
     const visibleHerbivores = getSpatialItemsInBounds(
-        herbivoreSpatialGrid, left - 50, top - 50, right + 50, bottom + 50
+        herbivoreSpatialGrid,
+        left - 50, top - 50, right + 50, bottom + 50,
+        visibleHerbivoreBuffer
     );
+    const showAllNames = ZOOM >= 1.25;
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
 
     for (const herbivore of visibleHerbivores) {
         const margin = herbivore.size + 20;
@@ -3475,16 +3518,10 @@ function drawHerbivores() {
 
         ctx.fill();
 
-        // Name label
-        ctx.fillStyle = "white";
-        ctx.font = "14px Arial";
-        ctx.textAlign = "center";
-
-        ctx.fillText(
-            herbivore.name,
-            herbivore.x,
-            herbivore.y - herbivore.size - 5
-        );
+        if (showAllNames || selectedHerbivore === herbivore) {
+            ctx.fillStyle = "white";
+            ctx.fillText(herbivore.name, herbivore.x, herbivore.y - herbivore.size - 5);
+        }
     }
 }
 
@@ -4022,7 +4059,7 @@ function drawPonds(time) {
     }
     // Only inspect ponds in nearby spatial-grid cells instead of every pond.
     const visiblePonds = getSpatialItemsInBounds(
-        pondSpatialGrid, left, top, right, bottom
+        pondSpatialGrid, left, top, right, bottom, visiblePondBuffer
     );
 
     for(const pond of visiblePonds){
@@ -4111,39 +4148,53 @@ function drawDayNightOverlay() {
 // DRAW WORLD
 // ======================
 
+function drawCreatureHome(home, left, top, right, bottom) {
+    if (!home || drawnHomeIds.has(home.id)) return;
+    drawnHomeIds.add(home.id);
+
+    if (home.x < left || home.x > right || home.y < top || home.y > bottom) return;
+
+    if (home.kind === "den" || home.kind === "family-den") {
+        ctx.fillStyle = "#65452F";
+        ctx.beginPath();
+        ctx.ellipse(home.x, home.y, 22, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#17120F";
+        ctx.beginPath();
+        ctx.ellipse(home.x, home.y + 1, 13, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+    }
+
+    ctx.fillStyle = "#9B7548";
+    ctx.beginPath();
+    ctx.ellipse(home.x, home.y, 20, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#D5B879";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(home.x, home.y, 15, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
 function drawCreatureHomes() {
-    const left = -cameraX - 100, top = -cameraY - 100;
-    const right = left + canvas.width / ZOOM + 200, bottom = top + canvas.height / ZOOM + 200;
-    const visible = [
-        ...getSpatialItemsInBounds(herbivoreSpatialGrid, left, top, right, bottom),
-        ...getSpatialItemsInBounds(carnivoreSpatialGrid, left, top, right, bottom)
-    ];
-    const drawn = new Set();
-    for (const creature of visible) {
-        const home = creature.home;
-        if (!home || drawn.has(home.id)) continue;
-        drawn.add(home.id);
-        if (home.x < left || home.x > right || home.y < top || home.y > bottom) continue;
-        if (home.kind === "den" || home.kind === "family-den") {
-            ctx.fillStyle = "#65452F";
-            ctx.beginPath();
-            ctx.ellipse(home.x, home.y, 22, 14, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "#17120F";
-            ctx.beginPath();
-            ctx.ellipse(home.x, home.y + 1, 13, 9, 0, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            ctx.fillStyle = "#9B7548";
-            ctx.beginPath();
-            ctx.ellipse(home.x, home.y, 20, 13, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "#D5B879";
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(home.x, home.y, 15, 0, Math.PI * 2);
-            ctx.stroke();
-        }
+    const left = -cameraX - 100;
+    const top = -cameraY - 100;
+    const right = left + canvas.width / ZOOM + 200;
+    const bottom = top + canvas.height / ZOOM + 200;
+    const visibleHerbivores = getSpatialItemsInBounds(
+        herbivoreSpatialGrid, left, top, right, bottom, visibleHomeHerbivoreBuffer
+    );
+    const visibleCarnivores = getSpatialItemsInBounds(
+        carnivoreSpatialGrid, left, top, right, bottom, visibleHomeCarnivoreBuffer
+    );
+
+    drawnHomeIds.clear();
+    for (const creature of visibleHerbivores) {
+        drawCreatureHome(creature.home, left, top, right, bottom);
+    }
+    for (const creature of visibleCarnivores) {
+        drawCreatureHome(creature.home, left, top, right, bottom);
     }
 }
 
@@ -4656,7 +4707,7 @@ function generateFreshWorld(){
  clearCreatureEncyclopedia();
  nextHomeId=1;
  ponds=[];flowers=[];seeds=[];herbivores=[];carnivores=[];
- pondSpatialGrid=new Map();flowerSpatialGrid=new Map();
+ pondSpatialGrid=new Map();flowerSpatialGrid=new Map();seedSpatialGrid=new Map();
  herbivoreSpatialGrid=new Map();carnivoreSpatialGrid=new Map();
  generatePonds();
  generateMountains();
@@ -4756,6 +4807,7 @@ function restoreWorldSnapshot(snapshot){
  creativeModeEnabled=false;applyCreativeModeSettings();
  pondSpatialGrid=buildSpatialGrid(ponds);
  flowerSpatialGrid=buildSpatialGrid(flowers);
+ seedSpatialGrid=buildSpatialGrid(seeds);
  herbivoreSpatialGrid=buildSpatialGrid(herbivores);
  carnivoreSpatialGrid=buildSpatialGrid(carnivores);
  generateTerrainImage();chunkCache.clear();
