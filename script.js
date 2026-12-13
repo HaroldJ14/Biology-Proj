@@ -992,8 +992,12 @@ updateMusicControls();
 
 titleStartMusic.addEventListener("ended", () => {
     if (musicModeEnabled && !simulationStarted) {
-        titleLoopMusic.currentTime = 0;
-        titleLoopMusic.play().catch(() => {});
+        setTimeout(() => {
+            if (musicModeEnabled && !simulationStarted) {
+                titleLoopMusic.currentTime = 0;
+                titleLoopMusic.play().catch(() => {});
+            }
+        }, 27429);
     }
 });
 
