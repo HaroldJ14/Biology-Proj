@@ -4645,6 +4645,7 @@ function generateFreshWorld(){
 
  // Rebuild every part of the ecosystem from scratch.
  clearCreatureEncyclopedia();
+ nextHomeId=1;
  ponds=[];flowers=[];seeds=[];herbivores=[];carnivores=[];
  pondSpatialGrid=new Map();flowerSpatialGrid=new Map();
  herbivoreSpatialGrid=new Map();carnivoreSpatialGrid=new Map();
@@ -4706,6 +4707,7 @@ function generateFreshWorld(){
 
 function createWorldSnapshot(){
  return structuredClone({
+  nextHomeId,
   ponds,flowers,seeds,herbivores,carnivores,elevation:elevationMap,
   timeOfDay,currentDay,geneticVariationMode,selectedGeneticColor,
   creativeModeEnabled,cameraX,cameraY,zoom:ZOOM,populationHistory,populationTimer,
@@ -4716,6 +4718,7 @@ function createWorldSnapshot(){
 }
 function restoreWorldSnapshot(snapshot){
  stopTitleMusic();
+ nextHomeId=snapshot.nextHomeId||1;
  ponds=snapshot.ponds;flowers=snapshot.flowers;seeds=snapshot.seeds;
  herbivores=snapshot.herbivores;carnivores=snapshot.carnivores;
  clearCreatureEncyclopedia();
