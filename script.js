@@ -4125,25 +4125,67 @@ function drawPonds(time) {
 
     for(const pond of visiblePonds){
         if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
-        ctx.fillStyle="rgba(38, 152, 214, 0.9)";
-
-        // Use the same polygon for rendering and water detection so erasing works
+        // Use the same boundary for rendering and water detection so erasing works
         // for both generated ponds and brush-painted ponds.
         const scale = pond.path && pond.brushRadius ? 1 : pulse;
-        tracePolygon(pond.points, pond.x, pond.y, scale);
 
-        // Even-odd filling cuts transparent holes without erasing the terrain below.
-        if (pond.holes && pond.holes.length) {
-            for (const hole of pond.holes) {
-                if (!hole.length) continue;
-                ctx.moveTo(hole[0].x, hole[0].y);
-                for (let i = 1; i < hole.length; i++) {
-                    ctx.lineTo(hole[i].x, hole[i].y);
-                }
-                ctx.closePath();
+        if (lowPolyMode) {
+            // Clip the water facets to the pond outline, preserving erased holes.
+            ctx.save();
+            ctx.beginPath();
+            for (let i = 0; i < pond.points.length; i++) {
+                const point = pond.points[i];
+                const px = pond.x + (point.x - pond.x) * scale;
+                const py = pond.y + (point.y - pond.y) * scale;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
             }
+            ctx.closePath();
+
+            if (pond.holes && pond.holes.length) {
+                for (const hole of pond.holes) {
+                    if (!hole.length) continue;
+                    ctx.moveTo(hole[0].x, hole[0].y);
+                    for (let i = 1; i < hole.length; i++) ctx.lineTo(hole[i].x, hole[i].y);
+                    ctx.closePath();
+                }
+            }
+            ctx.clip("evenodd");
+
+            // A stable fan of blue facets gives each lake a low-poly surface.
+            const center = { x: pond.x, y: pond.y };
+            for (let i = 0; i < pond.points.length; i++) {
+                const a = pond.points[i];
+                const b = pond.points[(i + 1) % pond.points.length];
+                const shadeSeed = Math.sin((i + 1) * 127.1 + pond.x * 0.013 + pond.y * 0.017) * 43758.5453;
+                const variation = (shadeSeed - Math.floor(shadeSeed) - 0.5) * 30;
+                const red = Math.max(0, Math.min(255, Math.round(38 + variation * 0.35)));
+                const green = Math.max(0, Math.min(255, Math.round(152 + variation)));
+                const blue = Math.max(0, Math.min(255, Math.round(214 + variation * 0.8)));
+                ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+                ctx.beginPath();
+                ctx.moveTo(center.x, center.y);
+                ctx.lineTo(pond.x + (a.x - pond.x) * scale, pond.y + (a.y - pond.y) * scale);
+                ctx.lineTo(pond.x + (b.x - pond.x) * scale, pond.y + (b.y - pond.y) * scale);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        } else {
+            ctx.fillStyle="rgba(38, 152, 214, 0.9)";
+            tracePolygon(pond.points, pond.x, pond.y, scale);
+
+            // Even-odd filling cuts transparent holes without erasing the terrain below.
+            if (pond.holes && pond.holes.length) {
+                for (const hole of pond.holes) {
+                    if (!hole.length) continue;
+                    ctx.moveTo(hole[0].x, hole[0].y);
+                    for (let i = 1; i < hole.length; i++) ctx.lineTo(hole[i].x, hole[i].y);
+                    ctx.closePath();
+                }
+            }
+            ctx.fill("evenodd");
         }
-        ctx.fill("evenodd");
     }
     if(waterStrokePoints&&waterStrokePoints.length){
         ctx.save();ctx.strokeStyle="rgba(38, 152, 214, 0.9)";
