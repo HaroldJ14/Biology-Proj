@@ -1794,9 +1794,9 @@ function getClosestPondPoint(x, y, pond) {
 }
 
 
-function findNearestPond(x, y, radius) {
+function findNearestPond(x, y, radius, creature = null) {
     let closestPond = null;
-    let closestDistance = radius;
+    let closestScore = radius;
 
     const nearbyPonds = getNearbySpatialItems(
         pondSpatialGrid, x, y, radius + 300
@@ -1805,8 +1805,15 @@ function findNearestPond(x, y, radius) {
     for (const pond of nearbyPonds) {
         const point = getClosestPondPoint(x, y, pond);
 
-        if (point && point.distance < closestDistance) {
-            closestDistance = point.distance;
+        if (!point || point.distance >= radius) continue;
+
+        const learningBonus = creature
+            ? getLearningBonus(creature, "water", point.x, point.y)
+            : 0;
+        const score = point.distance - learningBonus;
+
+        if (score < closestScore) {
+            closestScore = score;
             closestPond = pond;
         }
     }
@@ -2562,6 +2569,27 @@ function getLearningBonus(creature, category, x, y) {
     return bonus;
 }
 
+function getDangerPenalty(creature, x, y) {
+    const memories = creature.learning?.danger;
+    if (!memories || memories.length === 0) return 0;
+
+    let penalty = 0;
+    const dangerRadius = LEARNING_MEMORY_RADIUS * 1.25;
+
+    for (const memory of memories) {
+        const distance = Math.hypot(memory.x - x, memory.y - y);
+        if (distance >= dangerRadius) continue;
+
+        const familiarity = 1 - distance / dangerRadius;
+        penalty = Math.max(
+            penalty,
+            memory.strength * 55 * familiarity
+        );
+    }
+
+    return penalty;
+}
+
 function decayLearningMemories(creature, deltaTime) {
     if (!creature.learning) return;
 
@@ -2641,7 +2669,7 @@ function createCarnivore(
         sleeping: false,
         chase: 0,
         caretaking: 0,
-        learning: { food: [], water: [], hunting: [] }
+        learning: { food: [], water: [], hunting: [], danger: [] }
     };
 }
 
@@ -2992,7 +3020,8 @@ function updateCarnivores(deltaTime) {
                 carnivore.targetPond = findNearestPond(
                     carnivore.x,
                     carnivore.y,
-                    CARNIVORE_THIRST_RADIUS
+                    CARNIVORE_THIRST_RADIUS,
+                    carnivore
                 );
 
                 carnivore.pondSearchTimer = 0.5;
@@ -3510,7 +3539,7 @@ function createHerbivore(
         mateSearchTimer: 0,
         reproduceCooldown: 0,
         sleeping: false,
-        learning: { food: [], water: [], hunting: [] }
+        learning: { food: [], water: [], hunting: [], danger: [] }
     };
 }
 
@@ -3775,6 +3804,10 @@ function updateHerbivores(deltaTime) {
             ? Math.sqrt(nearestCarnivoreDistanceSquared)
             : HERBIVORE_FLEE_RADIUS;
 
+        if (nearestCarnivore) {
+            rememberPattern(herbivore, "danger", herbivore.x, herbivore.y);
+        }
+
         // Predator fear fades while sleeping, like carnivore chase.
         // While awake, fear reflects the nearest carnivore's distance.
         if (herbivore.sleeping) {
@@ -3943,7 +3976,8 @@ function updateHerbivores(deltaTime) {
                 herbivore.targetPond = findNearestPond(
                     herbivore.x,
                     herbivore.y,
-                    HERBIVORE_THIRST_RADIUS
+                    HERBIVORE_THIRST_RADIUS,
+                    herbivore
                 );
 
                 herbivore.pondSearchTimer = 0.5;
@@ -4019,7 +4053,9 @@ function updateHerbivores(deltaTime) {
                     if (geneticVariationMode && colorDifference > MAX_COLOR_DIFFERENCE) continue;
 
                     const learningBonus = getLearningBonus(herbivore, "food", flower.x, flower.y);
-                    const score = distance + colorDifference * 2 - learningBonus;
+                    const dangerPenalty = getDangerPenalty(herbivore, flower.x, flower.y);
+                    const score = distance + colorDifference * 2 -
+                        learningBonus + dangerPenalty;
                     if (score < closestScore) {
                         closestScore = score;
                         closestFlower = flower;
