@@ -2213,19 +2213,18 @@ function drawFlower(x, y, elevation, phase, type, color = null, thirst = 0) {
         ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     }
 
+    // Draw all five petals in one path so the canvas only needs one fill.
+    ctx.beginPath();
     for (let i = 0; i < 5; i++) {
         const angle = (Math.PI * 2 / 5) * i;
-
         const petalX = x + Math.cos(angle) * 12 * size;
         const petalY = y + Math.sin(angle) * 12 * size;
-
-        ctx.beginPath();
+        ctx.moveTo(petalX + 8 * size, petalY);
         ctx.arc(petalX, petalY, 8 * size, 0, Math.PI * 2);
-        ctx.fill();
     }
+    ctx.fill();
 
     ctx.fillStyle = "#FFD700";
-
     ctx.beginPath();
     ctx.arc(x, y, 6 * size, 0, Math.PI * 2);
     ctx.fill();
