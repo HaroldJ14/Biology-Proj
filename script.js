@@ -997,7 +997,7 @@ titleStartMusic.addEventListener("ended", () => {
                 titleLoopMusic.currentTime = 0;
                 titleLoopMusic.play().catch(() => {});
             }
-        }, 27200);
+        }, -8);
     }
 });
 
