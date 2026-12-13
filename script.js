@@ -2412,6 +2412,7 @@ function createCarnivore(
         x: x,
         y: y,
         home: createCreatureHome(x, y, "den"),
+        hasIndependentHome: true,
         color: inheritedColor || createWhiteGeneticColor(),
 
         size: inheritedSize,
@@ -2610,6 +2611,7 @@ function reproduceCarnivores(parentA, parentB) {
         baby.physical.parents = [parentA.name, parentB.name];
         baby.home = parentA.home || parentB.home;
         if (baby.home) baby.home.kind = "family-den";
+        baby.hasIndependentHome = false;
         carnivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -2654,7 +2656,8 @@ function updateCarnivores(deltaTime) {
         const carnivore = carnivores[i];
 
         carnivore.physical.age += deltaTime;
-        if (carnivore.physical.age >= CARNIVORE_MATURITY_AGE && carnivore.home && carnivore.home.kind === "family-den") carnivore.home = createCreatureHome(carnivore.x, carnivore.y, "den");
+        if (carnivore.physical.age >= CARNIVORE_MATURITY_AGE && !carnivore.hasIndependentHome) carnivore.home = createCreatureHome(carnivore.x, carnivore.y, "den");
+            carnivore.hasIndependentHome = true;
         updateCreatureHome(carnivore, deltaTime, herbivoreSpatialGrid, false);
         carnivore.reproduceCooldown = Math.max(
             0,
@@ -3271,6 +3274,7 @@ function createHerbivore(
         x: x,
         y: y,
         home: createCreatureHome(x, y, "home"),
+        hasIndependentHome: true,
         color: inheritedColor || createWhiteGeneticColor(),
 
           size: inheritedSize,
@@ -3385,6 +3389,7 @@ function reproduceHerbivores(parentA, parentB) {
         baby.physical.parents = [parentA.name, parentB.name];
         baby.home = parentA.home || parentB.home;
         if (baby.home) baby.home.kind = "family-home";
+        baby.hasIndependentHome = false;
         herbivores.push(baby);
         parentA.physical.dependents.push(baby);
         parentB.physical.dependents.push(baby);
@@ -3500,7 +3505,8 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         herbivore.physical.age += deltaTime;
-        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE && herbivore.home && herbivore.home.kind === "family-home") herbivore.home = createCreatureHome(herbivore.x, herbivore.y, "home");
+        if (herbivore.physical.age >= HERBIVORE_MATURITY_AGE && !herbivore.hasIndependentHome) herbivore.home = createCreatureHome(herbivore.x, herbivore.y, "home");
+            herbivore.hasIndependentHome = true;
         updateCreatureHome(herbivore, deltaTime, carnivoreSpatialGrid, true);
         herbivore.reproduceCooldown = Math.max(
             0,
