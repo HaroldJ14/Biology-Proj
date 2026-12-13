@@ -2774,6 +2774,7 @@ function updateCarnivores(deltaTime) {
         }
 
         if (prioritizeSleep) {
+            if (moveCreatureHomeward(carnivore, deltaTime, carnivore.speed)) { carnivore.sleeping = false; continue; }
             carnivore.sleeping = true;
             carnivore.sleep = Math.max(
                 0,
@@ -3714,6 +3715,7 @@ function updateHerbivores(deltaTime) {
         // ======================
 
         } else if (prioritizeSleep) {
+            if (moveCreatureHomeward(herbivore, deltaTime, herbivore.speed)) { herbivore.sleeping = false; continue; }
             herbivore.sleeping = true;
 
             herbivore.needs.sleep = Math.max(
