@@ -532,7 +532,7 @@ body.simulation-running #openEncyclopedia { display: block; }
     position: fixed;
     top: 165px;
     right: 20px;
-    z-index: 180;
+    z-index: 150;
     width: min(660px, calc(100vw - 40px));
     height: min(650px, calc(100vh - 190px));
     box-sizing: border-box;
