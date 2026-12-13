@@ -518,7 +518,7 @@ button:not(#closeHerbivoreSidebar):not(#closeEditor):focus-visible {
     position: fixed;
     top: 120px;
     right: 20px;
-    z-index: 110;
+    z-index: 19;
     padding: 10px 14px;
     border: 1px solid rgba(255,255,255,.35);
     border-radius: 9px;
