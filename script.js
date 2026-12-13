@@ -515,17 +515,17 @@ function mutateGeneticColor(parentA, parentB = null) {
         ? (parentA.s + parentB.s) / 2
         : parentA.s;
 
-    // White and nearly-white parents have no meaningful visible hue,
-    // so give their offspring a completely random starting hue.
-    const hue = parentSaturation < 5
+    // Stronger mutations help populations explore more of the color wheel.
+    const largeMutation = Math.random() < 0.12;
+    const hue = parentSaturation < 5 || largeMutation
         ? Math.random() * 360
-        : (baseHue + (Math.random() - 0.5) * 28 + 360) % 360;
+        : (baseHue + (Math.random() - 0.5) * 90 + 360) % 360;
 
-    // Saturation can increase OR decrease, so colors do not drift
-    // toward becoming more vivid in every generation.
     const saturationChange = parentSaturation < 5
-        ? 10 + Math.random() * 20
-        : (Math.random() - 0.5) * 16;
+        ? 20 + Math.random() * 25
+        : largeMutation
+            ? (Math.random() - 0.5) * 70
+            : (Math.random() - 0.5) * 40;
 
     const brightestParent = parentB
         ? Math.max(parentA.l, parentB.l)
@@ -579,6 +579,19 @@ function getColorHueDistance(a, b) {
     if (!a || !b || a.s < 5 || b.s < 5) return 0;
     const difference = Math.abs(a.h - b.h) % 360;
     return Math.min(difference, 360 - difference);
+}
+
+function getGeneticColorDistance(a, b) {
+    if (!a || !b) return 0;
+
+    const hueDifference = Math.abs(a.h - b.h) % 360;
+    const shortestHueDifference = Math.min(hueDifference, 360 - hueDifference);
+    const averageSaturation = (a.s + b.s) / 200;
+    const saturationDifference = Math.abs(a.s - b.s);
+
+    // Hue matters less for pale colors; saturation is compared separately.
+    return shortestHueDifference * averageSaturation +
+        saturationDifference * 0.75;
 }
 
 function setGeneticVariationMode(enabled) {
@@ -2609,7 +2622,7 @@ function generateCarnivores(count = yourModeToggle.checked
 
 function findCarnivoreMate(carnivore) {
     let closestMate = null;
-    let closestDistanceSquared = CARNIVORE_MATE_RADIUS * CARNIVORE_MATE_RADIUS;
+    let closestMateScore = CARNIVORE_MATE_RADIUS;
 
     const nearbyCarnivores = getNearbySpatialItems(
         carnivoreSpatialGrid, carnivore.x, carnivore.y, CARNIVORE_MATE_RADIUS
@@ -2630,10 +2643,14 @@ function findCarnivoreMate(carnivore) {
 
         const dx = candidate.x - carnivore.x;
         const dy = candidate.y - carnivore.y;
-        const distanceSquared = dx * dx + dy * dy;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const colorPenalty = geneticVariationMode
+            ? getGeneticColorDistance(herbivore.color, candidate.color) * 3
+            : 0;
+        const score = distance + colorPenalty;
 
-        if (distanceSquared < closestDistanceSquared) {
-            closestDistanceSquared = distanceSquared;
+        if (score < closestMateScore) {
+            closestMateScore = score;
             closestMate = candidate;
         }
     }
@@ -3251,7 +3268,7 @@ function drawCarnivores() {
 
 function findMate(herbivore) {
     let closestMate = null;
-    let closestDistanceSquared = HERBIVORE_MATE_RADIUS * HERBIVORE_MATE_RADIUS;
+    let closestMateScore = HERBIVORE_MATE_RADIUS;
 
     const nearbyHerbivores = getNearbySpatialItems(
         herbivoreSpatialGrid, herbivore.x, herbivore.y, HERBIVORE_MATE_RADIUS
@@ -3272,10 +3289,14 @@ function findMate(herbivore) {
 
         const dx = candidate.x - herbivore.x;
         const dy = candidate.y - herbivore.y;
-        const distanceSquared = dx * dx + dy * dy;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const colorPenalty = geneticVariationMode
+            ? getGeneticColorDistance(herbivore.color, candidate.color) * 3
+            : 0;
+        const score = distance + colorPenalty;
 
-        if (distanceSquared < closestDistanceSquared) {
-            closestDistanceSquared = distanceSquared;
+        if (score < closestMateScore) {
+            closestMateScore = score;
             closestMate = candidate;
         }
     }
