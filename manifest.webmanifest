@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Biology-Proj",
+  "short_name": "Biology-Proj",
+  "description": "Explore and observe a living virtual ecosystem.",
+  "start_url": "./code/main/index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#00cfe8",
+  "theme_color": "#00cfe8",
+  "icons": [
+    {
+      "src": "./images/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
