@@ -58,6 +58,26 @@
     toggle.setAttribute("aria-expanded", "false");
     root.appendChild(toggle);
 
+    // Control visibility directly so the button cannot get stuck hidden by
+    // stylesheet caching or selector conflicts.
+    const syncToggleVisibility = () => {
+        toggle.style.display = document.body.classList.contains("simulation-running")
+            ? "block"
+            : "none";
+    };
+    toggle.style.position = "fixed";
+    toggle.style.left = "50%";
+    toggle.style.top = "16px";
+    toggle.style.transform = "translateX(-50%)";
+    toggle.style.zIndex = "2000";
+    syncToggleVisibility();
+
+    const visibilityObserver = new MutationObserver(syncToggleVisibility);
+    visibilityObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class"]
+    });
+
     const $ = id => document.getElementById(id);
     const history = [];
     const MAX_HISTORY = 180;
