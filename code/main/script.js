@@ -1251,7 +1251,7 @@ startSimulationButton.addEventListener("click", () => {
         const worldSizeChanged = applyYourWorldSize();
         seeds = [];
         seedSpatialGrid = new Map();
-        generateFlowers(getStartingPopulation(yourFlowerCountInput, 7500, 15000));
+        generateFlowers(getStartingPopulation(yourFlowerCountInput, 10000, 15000));
         generateHerbivores(getStartingPopulation(yourHerbivoreCountInput, HERBIVORE_COUNT, 10000));
         generateCarnivores(getStartingPopulation(yourCarnivoreCountInput, 175, 5000));
         flowerSpatialGrid = buildSpatialGrid(flowers);
@@ -2404,8 +2404,8 @@ function releaseSeeds(flower) {
 }
 
 function generateFlowers(count = yourModeToggle.checked
-    ? getStartingPopulation(yourFlowerCountInput, 7500, 15000)
-    : 7500) {
+    ? getStartingPopulation(yourFlowerCountInput, 10000, 15000)
+    : 10000) {
     flowers = [];
 
     const flowerCount = count;
