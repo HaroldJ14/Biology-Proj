@@ -5082,13 +5082,41 @@ function updatePopulationChart(deltaTime) {
  }
  function finishWaterStroke(){
    if(!waterStrokePoints||!waterStrokePoints.length)return;
-   const points=buildWaterStrokePolygon(waterStrokePoints,waterBrushSize/2),center=waterStrokePoints[Math.floor(waterStrokePoints.length/2)];
-   let radius=waterBrushSize/2;
-   for(const p of waterStrokePoints)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y)+waterBrushSize/2);
-   const pond={x:center.x,y:center.y,radius,points,path:waterStrokePoints.map(p=>({x:p.x,y:p.y})),brushRadius:waterBrushSize/2,holes:[],depth:waterDepth};
+
+   const path=waterStrokePoints.map(p=>({x:p.x,y:p.y}));
+   const first=path[0],last=path[path.length-1];
+   const closureDistance=Math.hypot(last.x-first.x,last.y-first.y);
+   const strokeLength=path.reduce((total,p,i)=>i?total+Math.hypot(p.x-path[i-1].x,p.y-path[i-1].y):0,0);
+   const brushRadius=waterBrushSize/2;
+   // A long stroke that finishes close to where it began is a closed outline,
+   // not a thick ribbon. Use the traced outline itself as the pond boundary.
+   const isClosedLoop=path.length>=8&&strokeLength>=brushRadius*8&&closureDistance<=Math.max(brushRadius*1.5,60);
+
+   let points,center;
+   if(isClosedLoop){
+     if(closureDistance<=Math.max(brushRadius*0.75,30))path.pop();
+     points=path;
+     center={
+       x:points.reduce((sum,p)=>sum+p.x,0)/points.length,
+       y:points.reduce((sum,p)=>sum+p.y,0)/points.length
+     };
+   }else{
+     points=buildWaterStrokePolygon(path,brushRadius);
+     center=path[Math.floor(path.length/2)];
+   }
+
+   let radius=0;
+   for(const p of points)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y));
+   const pond={
+     x:center.x,y:center.y,radius,points,
+     path:isClosedLoop?null:path,
+     brushRadius:isClosedLoop?0:brushRadius,
+     holes:[],depth:waterDepth,
+     shape:isClosedLoop?"closed":"stroke"
+   };
    ponds.push(pond);
 
-   // Remove flowers covered by the actual round-ended brush stroke.
+   // Remove flowers covered by the newly painted water.
    for(let i=flowers.length-1;i>=0;i--){
      if(isInWater(flowers[i].x,flowers[i].y))flowers.splice(i,1);
    }
