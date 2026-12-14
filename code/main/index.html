@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css">
+     <link rel="stylesheet" href="style.css?v=20261214-online-lobby">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -136,7 +136,44 @@
               <h1>ECOSYSTEM SIMULATOR</h1>
               <p class="menuSubtitle">A Homeschool Project!</p>
               <button id="startSimulation">Start Simulation</button>
+              <button id="openOnlineEcosystems">Online Ecosystems</button>
               <button id="openSettings">Settings</button>
+              <section id="onlineLobby" aria-label="Online Ecosystems" hidden>
+                <div class="onlineLobbyHeader">
+                  <div><p class="menuEyebrow">CONNECT WITH OTHER WORLDS</p><h2>Online Ecosystems</h2></div>
+                  <button type="button" id="closeOnlineLobby" class="onlineBackButton">Back</button>
+                </div>
+                <div id="onlineHome" class="onlineView">
+                  <p class="onlineIntro">Create shared ecosystems, visit worlds made by friends, or manage your own online worlds.</p>
+                  <button type="button" class="onlineActionCard" data-online-view="create"><strong>🌱 Create Ecosystem</strong><small>Start a new shared or visitable world.</small></button>
+                  <button type="button" class="onlineActionCard" data-online-view="join"><strong>🔑 Join Ecosystem</strong><small>Enter a private invitation code.</small></button>
+                  <button type="button" class="onlineActionCard" data-online-view="discover"><strong>🔭 Discover Worlds</strong><small>Explore publicly listed ecosystems.</small></button>
+                  <button type="button" class="onlineActionCard" data-online-view="mine"><strong>📁 My Online Worlds</strong><small>Manage worlds you own.</small></button>
+                </div>
+                <section id="onlineCreate" class="onlineView" hidden>
+                  <h3>Create an Ecosystem</h3>
+                  <label>World name<input id="onlineWorldName" type="text" maxlength="32" value="My Ecosystem" placeholder="Give your world a name"></label>
+                  <label>World type<select id="onlineWorldType"><option value="shared">Shared multiplayer world</option><option value="visitable">My own world (visitors can visit)</option></select></label>
+                  <label>Visibility<select id="onlineVisibility"><option value="private">Private — invitation code only</option><option value="public">Public — discoverable by others</option></select></label>
+                  <label>Visitor permissions<select id="onlinePermissions"><option value="view">View only</option><option value="limited">Limited interaction</option><option value="full">Full interaction</option></select></label>
+                  <p class="onlineNotice">The world owner can change visitor permissions later.</p>
+                  <button type="button" class="onlinePrimary" id="prepareOnlineWorld">Review World Settings</button>
+                </section>
+                <section id="onlineJoin" class="onlineView" hidden>
+                  <h3>Join an Ecosystem</h3>
+                  <label>Invitation code<input id="onlineInviteCode" type="text" maxlength="16" placeholder="Enter your friend's code" autocomplete="off"></label>
+                  <button type="button" class="onlinePrimary" id="checkOnlineInvite">Continue</button>
+                </section>
+                <section id="onlineDiscover" class="onlineView" hidden>
+                  <h3>Discover Worlds</h3>
+                  <div class="onlineEmptyState"><span>🌎</span><strong>Public worlds will appear here</strong><p>Once the online server is connected, you will be able to browse public ecosystems.</p></div>
+                </section>
+                <section id="onlineMine" class="onlineView" hidden>
+                  <h3>My Online Worlds</h3>
+                  <div class="onlineEmptyState"><span>🌱</span><strong>Your online worlds will appear here</strong><p>Worlds you create will be listed here after online hosting is available.</p></div>
+                </section>
+                <p id="onlineStatus" class="onlineStatus" role="status" aria-live="polite">Online services are not connected yet. This is the lobby preview.</p>
+              </section>
               <section id="saveManager"><h2>World Saves</h2><p>Name your worlds. Create, save, load, or delete them.</p><div id="saveSlots"></div><p id="saveStatus" role="status"></p></section>
           </div>
       </div>
@@ -294,7 +331,7 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="script.js?v=20261214-export-repair"></script>
+      <script src="script.js?v=20261214-online-lobby"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
