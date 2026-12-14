@@ -767,10 +767,10 @@ const elevationMap = [];
 // FLOWER LIFE CYCLE
 // ======================
 
-// Flowers complete their life cycle in about half an in-game day.
-const FLOWER_BORN_DURATION = 30;
-const FLOWER_READY_DURATION = 30;
-const FLOWER_OVERRIPE_DURATION = 30;
+// Flowers complete their life cycle in about three in-game days.
+const FLOWER_BORN_DURATION = 180;
+const FLOWER_READY_DURATION = 180;
+const FLOWER_OVERRIPE_DURATION = 180;
 
 const SEED_GERMINATION_DURATION = 20;
 const SEED_COUNT_MIN = 3;
