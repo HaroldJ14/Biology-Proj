@@ -5157,6 +5157,112 @@ const exportBioprojButton = document.getElementById("exportBioprojButton");
 const importBioprojButton = document.getElementById("importBioprojButton");
 const importBioprojInput = document.getElementById("importBioprojInput");
 
+// Convert live creature links into array indexes so the JSON file has no
+// circular references. Matching references are rebuilt after import.
+function createBioprojExportSnapshot() {
+    const snapshot = createWorldSnapshot();
+    const indexes = items => new Map(items.map((item, index) => [item, index]));
+    const herbivoreIndexes = indexes(snapshot.herbivores);
+    const carnivoreIndexes = indexes(snapshot.carnivores);
+    const flowerIndexes = indexes(snapshot.flowers);
+    const pondIndexes = indexes(snapshot.ponds);
+    const indexOf = (lookup, item) =>
+        item && lookup.has(item) ? lookup.get(item) : null;
+
+    function prepareCreature(creature, species) {
+        const speciesIndexes = species === "herbivore"
+            ? herbivoreIndexes
+            : carnivoreIndexes;
+        const physical = creature.physical || {};
+        const references = {
+            mateIndex: indexOf(speciesIndexes, creature.mate),
+            targetPondIndex: indexOf(pondIndexes, creature.targetPond),
+            targetFlowerIndex: indexOf(flowerIndexes, creature.targetFlower),
+            targetHerbivoreIndex: indexOf(herbivoreIndexes, creature.target),
+            dependentIndexes: (physical.dependents || [])
+                .map(child => indexOf(speciesIndexes, child))
+                .filter(index => index !== null)
+        };
+
+        return {
+            ...creature,
+            mate: null,
+            target: null,
+            targetFlower: null,
+            targetPond: null,
+            physical: { ...physical, dependents: [] },
+            bioprojReferences: references
+        };
+    }
+
+    snapshot.herbivores = snapshot.herbivores.map(creature =>
+        prepareCreature(creature, "herbivore")
+    );
+    snapshot.carnivores = snapshot.carnivores.map(creature =>
+        prepareCreature(creature, "carnivore")
+    );
+
+    // Archived encyclopedia entries keep their profile data, but not stale
+    // object links to active or previously living creatures.
+    snapshot.encyclopediaRecords = (snapshot.encyclopediaRecords || []).map(record => {
+        if (!record || !record.creature) return record;
+        const creature = record.creature;
+        return {
+            ...record,
+            creature: {
+                ...creature,
+                mate: null,
+                target: null,
+                targetFlower: null,
+                targetPond: null,
+                physical: {
+                    ...(creature.physical || {}),
+                    dependents: []
+                }
+            }
+        };
+    });
+
+    return snapshot;
+}
+
+function restoreBioprojReferences(snapshot) {
+    const resolve = (items, index) =>
+        Number.isInteger(index) && index >= 0 ? (items[index] || null) : null;
+
+    function restoreCreature(creature, species, speciesItems) {
+        const references = creature.bioprojReferences;
+        if (!references) return;
+
+        creature.mate = resolve(speciesItems, references.mateIndex);
+        creature.targetPond = resolve(snapshot.ponds, references.targetPondIndex);
+
+        if (species === "herbivore") {
+            creature.targetFlower = resolve(
+                snapshot.flowers, references.targetFlowerIndex
+            );
+        } else {
+            creature.target = resolve(
+                snapshot.herbivores, references.targetHerbivoreIndex
+            );
+        }
+
+        if (!creature.physical) creature.physical = {};
+        creature.physical.dependents = (references.dependentIndexes || [])
+            .map(index => resolve(speciesItems, index))
+            .filter(Boolean);
+
+        delete creature.bioprojReferences;
+    }
+
+    snapshot.herbivores.forEach(creature =>
+        restoreCreature(creature, "herbivore", snapshot.herbivores)
+    );
+    snapshot.carnivores.forEach(creature =>
+        restoreCreature(creature, "carnivore", snapshot.carnivores)
+    );
+}
+
 function exportBioprojWorld() {
  try {
   const archive = {
@@ -5165,7 +5271,7 @@ function exportBioprojWorld() {
    application: "Biology-Proj",
    exportedAt: new Date().toISOString(),
    worldName: "Ecosystem World",
-   data: createWorldSnapshot()
+   data: createBioprojExportSnapshot()
   };
   const json = JSON.stringify(archive);
   const blob = new Blob([json], { type: "application/vnd.bioproj+json" });
@@ -5294,6 +5400,7 @@ async function importBioprojWorld(file) {
   return;
  }
 
+ restoreBioprojReferences(snapshot);
  restoreWorldSnapshot(snapshot);
  saveStatusElement.textContent = "Imported " + worldName + " successfully! You can now save it in a local world slot.";
 }
