@@ -2028,6 +2028,19 @@ terrainCanvas.height = initialTerrainSize.height;
 
 const terrainCtx = terrainCanvas.getContext("2d");
 
+// Precalculate terrain colors once instead of rebuilding the color stops
+// for every single output pixel.
+const TERRAIN_COLOR_LEVELS = 1024;
+const terrainColorLookup = new Uint8Array(TERRAIN_COLOR_LEVELS * 3);
+
+for (let i = 0; i < TERRAIN_COLOR_LEVELS; i++) {
+    const color = grassColor(i / (TERRAIN_COLOR_LEVELS - 1));
+    const index = i * 3;
+    terrainColorLookup[index] = color[0];
+    terrainColorLookup[index + 1] = color[1];
+    terrainColorLookup[index + 2] = color[2];
+}
+
 function generateTerrainImage() {
     // Render the terrain at a higher resolution than the elevation grid.
     // Bilinear interpolation fills the gaps between elevation samples,
@@ -2068,12 +2081,15 @@ function generateTerrainImage() {
             const interpolatedElevation =
                 top * (1 - fy) + bottom * fy;
 
-            const color = grassColor(interpolatedElevation);
+            const colorIndex = Math.round(
+                Math.max(0, Math.min(1, interpolatedElevation)) *
+                (TERRAIN_COLOR_LEVELS - 1)
+            ) * 3;
             const index = (y * terrainSize.width + x) * 4;
 
-            imageData.data[index] = color[0];
-            imageData.data[index + 1] = color[1];
-            imageData.data[index + 2] = color[2];
+            imageData.data[index] = terrainColorLookup[colorIndex];
+            imageData.data[index + 1] = terrainColorLookup[colorIndex + 1];
+            imageData.data[index + 2] = terrainColorLookup[colorIndex + 2];
             imageData.data[index + 3] = 255;
         }
     }
