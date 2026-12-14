@@ -33,7 +33,7 @@
         </div>
         <div class="obsSectionTitle"><strong>Population history</strong><span>Recent samples</span></div>
         <canvas id="obsPopulationGraph" width="520" height="150" aria-label="Population history graph"></canvas>
-        <div class="obsSectionTitle"><strong>Animal needs</strong><span>Population averages</span></div>
+        <div class="obsSectionTitle"><strong>World overview</strong><span>Click the map to travel</span></div>\n        <canvas id="obsMinimap" width="520" height="230" aria-label="Clickable overview map of the ecosystem"></canvas>\n        <div class="obsMapHint">Green = lowlands · Pale = highlands · Blue = ponds · Purple = herbivores · Red = carnivores</div>\n        <div class="obsSectionTitle"><strong>Animal needs</strong><span>Population averages</span></div>
         <div class="obsNeed"><label for="obsHerbHunger">Herbivore hunger</label><div class="obsTrack"><i id="obsHerbHunger"></i></div><b id="obsHerbHungerValue">—</b></div>
         <div class="obsNeed"><label for="obsHerbThirst">Herbivore thirst</label><div class="obsTrack"><i id="obsHerbThirst"></i></div><b id="obsHerbThirstValue">—</b></div>
         <div class="obsNeed"><label for="obsCarnHunger">Carnivore hunger</label><div class="obsTrack"><i id="obsCarnHunger"></i></div><b id="obsCarnHungerValue">—</b></div>
@@ -118,6 +118,81 @@
             g.stroke();
         }
     }
+
+    function drawMinimap() {
+        const map = $("obsMinimap");
+        if (!map || !Array.isArray(elevationMap) || !elevationMap.length) return;
+        const m = map.getContext("2d");
+        const w = map.width, h = map.height;
+        const columns = elevationMap[0].length;
+        const rows = elevationMap.length;
+        m.clearRect(0, 0, w, h);
+        const stepX = w / columns;
+        const stepY = h / rows;
+
+        for (let y = 0; y < rows; y += 1) {
+            const sourceRow = elevationMap[y];
+            for (let x = 0; x < columns; x += 1) {
+                const elevation = Math.max(0, Math.min(1, sourceRow[x] || 0));
+                const low = [42, 105, 57];
+                const high = [222, 218, 196];
+                const t = Math.pow(elevation, 1.25);
+                const red = Math.round(low[0] + (high[0] - low[0]) * t);
+                const green = Math.round(low[1] + (high[1] - low[1]) * t);
+                const blue = Math.round(low[2] + (high[2] - low[2]) * t);
+                m.fillStyle = `rgb(${red},${green},${blue})`;
+                m.fillRect(x * stepX, y * stepY, Math.ceil(stepX) + 1, Math.ceil(stepY) + 1);
+            }
+        }
+
+        m.fillStyle = "rgba(36, 152, 214, .9)";
+        for (const pond of ponds) {
+            m.beginPath();
+            m.ellipse(
+                pond.x / WORLD_WIDTH * w,
+                pond.y / WORLD_HEIGHT * h,
+                Math.max(2, pond.radius / WORLD_WIDTH * w),
+                Math.max(2, pond.radius / WORLD_HEIGHT * h),
+                0, 0, Math.PI * 2
+            );
+            m.fill();
+        }
+
+        const drawPopulationDots = (items, color, limit) => {
+            if (!items.length) return;
+            const stride = Math.max(1, Math.ceil(items.length / limit));
+            m.fillStyle = color;
+            for (let i = 0; i < items.length; i += stride) {
+                const item = items[i];
+                m.beginPath();
+                m.arc(item.x / WORLD_WIDTH * w, item.y / WORLD_HEIGHT * h, 1.8, 0, Math.PI * 2);
+                m.fill();
+            }
+        };
+        drawPopulationDots(herbivores, "rgba(183,151,255,.9)", 1400);
+        drawPopulationDots(carnivores, "rgba(255,93,93,.95)", 700);
+        
+        const viewX = (-cameraX / WORLD_WIDTH) * w;
+        const viewY = (-cameraY / WORLD_HEIGHT) * h;
+        const viewW = (canvas.width / ZOOM / WORLD_WIDTH) * w;
+        const viewH = (canvas.height / ZOOM / WORLD_HEIGHT) * h;
+        m.strokeStyle = "#fff";
+        m.lineWidth = 3;
+        m.strokeRect(viewX, viewY, viewW, viewH);
+        m.strokeStyle = "rgba(0,0,0,.65)";
+        m.lineWidth = 1;
+        m.strokeRect(viewX + 2, viewY + 2, Math.max(0, viewW - 4), Math.max(0, viewH - 4));
+    }
+
+    $("obsMinimap").addEventListener("click", event => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        cameraX = canvas.width / (2 * ZOOM) - x * WORLD_WIDTH;
+        cameraY = canvas.height / (2 * ZOOM) - y * WORLD_HEIGHT;
+        clampCamera();
+        drawMinimap();
+    });
 
     function collectObservation() {
         const herbivoreCount = herbivores.length;
