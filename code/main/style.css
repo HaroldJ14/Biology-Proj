@@ -339,6 +339,7 @@ body.simulation-running #toggleMusic { display: block; }
     box-shadow: 0 18px 55px rgba(0,0,0,.4);
     text-align: left;
 }
+#mainMenuContent.online-open > :not(#onlineLobby) { display: none !important; }
 #onlineLobby[hidden], .onlineView[hidden] { display: none !important; }
 .onlineLobbyHeader { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .onlineLobbyHeader h2 { margin:0; font-size:clamp(25px,5vw,38px); }
