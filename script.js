@@ -5047,6 +5047,14 @@ function validateBioprojArchive(archive) {
  for (const key of ["ponds", "flowers", "seeds", "herbivores", "carnivores"]) {
   if (data[key].length > 500000) throw new Error("The " + key + " population is too large to import safely.");
  }
+ for (const key of ["ponds", "flowers", "seeds", "herbivores", "carnivores"]) {
+  for (const organism of data[key]) {
+   if (!organism || typeof organism !== "object" ||
+       !Number.isFinite(organism.x) || !Number.isFinite(organism.y)) {
+    throw new Error("The " + key + " data contains an invalid position.");
+   }
+  }
+ }
  if (!data.elevation.length || !Array.isArray(data.elevation[0])) {
   throw new Error("The terrain data is incomplete.");
  }
@@ -5088,6 +5096,14 @@ function validateBioprojArchive(archive) {
      !Number.isFinite(Number(data.currentDay)) ||
      Number(data.currentDay) < 1) {
   throw new Error("The saved simulation time is invalid.");
+ }
+ if (!Number.isFinite(Number(data.cameraX)) ||
+     !Number.isFinite(Number(data.cameraY)) ||
+     !Number.isFinite(Number(data.zoom)) ||
+     Number(data.zoom) <= 0 ||
+     !Number.isFinite(Number(data.simulationSpeed)) ||
+     Number(data.simulationSpeed) <= 0) {
+  throw new Error("The saved camera or simulation settings are invalid.");
  }
 
  return data;
