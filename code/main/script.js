@@ -2463,7 +2463,7 @@ function generateFlowers(count = yourModeToggle.checked
             const flower = createFlower(flowerX, flowerY);
 
             // Give 20% of the original population a head start into the ripe stage.
-            if (Math.random() < 0.2) {
+            if (Math.random() < 0.4) {
                 const bornDuration = FLOWER_BORN_DURATION * flower.lifespanVariation;
                 const readyDuration = FLOWER_READY_DURATION * flower.lifespanVariation;
                 flower.age = bornDuration + Math.random() * readyDuration;
