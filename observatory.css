@@ -16,7 +16,7 @@
     cursor: pointer;
     box-shadow: 0 7px 22px rgba(0,0,0,.25);
 }
-#openFieldObservatory:hover { background: #285c3b; }
+#openFieldObservatory:hover { background: #285c3b; }\nbody.simulation-running #openFieldObservatory { display: block; }
 #fieldObservatory {
     display: none;
     position: fixed;
