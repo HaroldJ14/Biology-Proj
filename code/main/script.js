@@ -905,9 +905,9 @@ const startSimulationButton = document.getElementById("startSimulation");
 const openSettingsButton = document.getElementById("openSettings");
 const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
-const titleStartMusic = new Audio("Title%20-%20Start.wav");
-const titleLoopMusic = new Audio("Title%20-%20Loop.wav");
-const pauseMenuMusic = new Audio("Pause.wav");
+const titleStartMusic = new Audio("../../audio/music/Title%20-%20Start.wav");
+const titleLoopMusic = new Audio("../../audio/music/Title%20-%20Loop.wav");
+const pauseMenuMusic = new Audio("../../audio/music/Pause.wav");
 titleStartMusic.preload = "auto";
 titleLoopMusic.preload = "auto";
 pauseMenuMusic.preload = "auto";
@@ -3201,12 +3201,12 @@ function updateCarnivores(deltaTime) {
                     rememberPattern(carnivore, "hunting", eatenHerbivore.x, eatenHerbivore.y);
                     // Play the prey's death sound and the carnivore's eating sound together.
                     playHerbivoreSound(
-                        "https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Die.wav",
+                        "../../audio/sfx/Die.wav",
                         eatenHerbivore.x,
                         eatenHerbivore.y
                     );
                     playHerbivoreSound(
-                        "https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Eat.wav",
+                        "../../audio/sfx/Eat.wav",
                         eatenHerbivore.x,
                         eatenHerbivore.y
                     );
@@ -3698,7 +3698,7 @@ function reproduceHerbivores(parentA, parentB) {
     // Count all offspring, including twins.
 
 
-    playHerbivoreSound("https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Reproduce.wav", parentA.x, parentA.y);
+    playHerbivoreSound("../../audio/sfx/Reproduce.wav", parentA.x, parentA.y);
 
     // Reset reproduction and release the pair.
     parentA.needs.reproduce = 0;
@@ -3937,7 +3937,7 @@ function updateHerbivores(deltaTime) {
                 herbivoreSidebar.classList.remove("open");
             }
 
-            playHerbivoreSound("https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Die.wav", herbivore.x, herbivore.y);
+            playHerbivoreSound("../../audio/sfx/Die.wav", herbivore.x, herbivore.y);
             herbivores.splice(i, 1);
             continue;
         }
@@ -4160,7 +4160,7 @@ function updateHerbivores(deltaTime) {
                         rememberPattern(herbivore, "food", flower.x, flower.y);
                         flower.eatable = false;
                         flowers.splice(flowerIndex, 1);
-                        playHerbivoreSound("https://raw.githubusercontent.com/HaroldJ14/Biology-Proj/genetic-variation-mode/Eat.wav", herbivore.x, herbivore.y);
+                        playHerbivoreSound("../../audio/sfx/Eat.wav", herbivore.x, herbivore.y);
                     }
 
                     if (flower.type === "blue") {

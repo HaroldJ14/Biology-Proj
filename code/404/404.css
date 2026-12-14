@@ -1,15 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans:wght@100..800&display=swap" rel="stylesheet">
-    
-    <meta charset="UTF-8">
-    <title>404 - Page Not Found</title>
-
-  <style>
 
     body {
       background-image: url("404.png");
@@ -41,14 +30,4 @@
         transform: scale(2.25);
     }
     
-  </style>
   
-</head>
-<body>
-
-    <button onclick="window.location.href='https://haroldj14.github.io/Biology-Proj/'">
-        Return to Ecosystem
-    </button>
-
-</body>
-</html>
