@@ -2270,6 +2270,8 @@ function createFlower(x, y, inheritedColor = null) {
         phase: "born",
         age: 0,
         growthSpeed: Math.random() * 0.5 + 0.75,
+        // Each flower's lifespan varies by up to 20% in either direction.
+        lifespanVariation: Math.random() * 0.4 + 0.8,
         thirst: 0,
         hasNearbyWater: isNearPondWater(x, y),
         eatable: false
@@ -2446,20 +2448,24 @@ function updateFlowers(deltaTime) {
         const hydrationGrowth = Math.max(0.25, 1 - flower.thirst / 120);
         flower.age += deltaTime * flower.growthSpeed * hydrationGrowth;
 
-        if (flower.age < FLOWER_BORN_DURATION) {
+        // Older saves without this property use the standard lifespan.
+        const lifespanVariation = flower.lifespanVariation || 1;
+        const bornDuration = FLOWER_BORN_DURATION * lifespanVariation;
+        const readyDuration = FLOWER_READY_DURATION * lifespanVariation;
+        const overripeDuration = FLOWER_OVERRIPE_DURATION * lifespanVariation;
+
+        if (flower.age < bornDuration) {
             flower.phase = "born";
 
         } else if (
             flower.age <
-            FLOWER_BORN_DURATION + FLOWER_READY_DURATION
+            bornDuration + readyDuration
         ) {
             flower.phase = "ready";
 
         } else if (
             flower.age <
-            FLOWER_BORN_DURATION +
-            FLOWER_READY_DURATION +
-            FLOWER_OVERRIPE_DURATION
+            bornDuration + readyDuration + overripeDuration
         ) {
             flower.phase = "overripe";
 
