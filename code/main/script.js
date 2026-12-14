@@ -2013,31 +2013,63 @@ function lowerElevationAroundPonds() {
 // ======================
 
 const terrainCanvas = document.createElement("canvas");
+const TERRAIN_INTERPOLATION_SCALE = 3;
 
-terrainCanvas.width = elevationColumns;
-terrainCanvas.height = elevationRows;
+function getTerrainImageSize() {
+    return {
+        width: (elevationColumns - 1) * TERRAIN_INTERPOLATION_SCALE + 1,
+        height: (elevationRows - 1) * TERRAIN_INTERPOLATION_SCALE + 1
+    };
+}
+
+const initialTerrainSize = getTerrainImageSize();
+terrainCanvas.width = initialTerrainSize.width;
+terrainCanvas.height = initialTerrainSize.height;
 
 const terrainCtx = terrainCanvas.getContext("2d");
 
 function generateTerrainImage() {
-    // Keep the terrain canvas matched to the current elevation map size.
+    // Render the terrain at a higher resolution than the elevation grid.
+    // Bilinear interpolation fills the gaps between elevation samples,
+    // creating smoother color transitions in normal terrain mode.
+    const terrainSize = getTerrainImageSize();
+
     if (
-        terrainCanvas.width !== elevationColumns ||
-        terrainCanvas.height !== elevationRows
+        terrainCanvas.width !== terrainSize.width ||
+        terrainCanvas.height !== terrainSize.height
     ) {
-        terrainCanvas.width = elevationColumns;
-        terrainCanvas.height = elevationRows;
+        terrainCanvas.width = terrainSize.width;
+        terrainCanvas.height = terrainSize.height;
     }
 
     const imageData = terrainCtx.createImageData(
-        elevationColumns,
-        elevationRows
+        terrainSize.width,
+        terrainSize.height
     );
 
-    for (let y = 0; y < elevationRows; y++) {
-        for (let x = 0; x < elevationColumns; x++) {
-            const color = grassColor(elevationMap[y][x]);
-            const index = (y * elevationColumns + x) * 4;
+    for (let y = 0; y < terrainSize.height; y++) {
+        const gridY = y / TERRAIN_INTERPOLATION_SCALE;
+        const y0 = Math.floor(gridY);
+        const y1 = Math.min(elevationRows - 1, y0 + 1);
+        const fy = gridY - y0;
+
+        for (let x = 0; x < terrainSize.width; x++) {
+            const gridX = x / TERRAIN_INTERPOLATION_SCALE;
+            const x0 = Math.floor(gridX);
+            const x1 = Math.min(elevationColumns - 1, x0 + 1);
+            const fx = gridX - x0;
+
+            const top =
+                elevationMap[y0][x0] * (1 - fx) +
+                elevationMap[y0][x1] * fx;
+            const bottom =
+                elevationMap[y1][x0] * (1 - fx) +
+                elevationMap[y1][x1] * fx;
+            const interpolatedElevation =
+                top * (1 - fy) + bottom * fy;
+
+            const color = grassColor(interpolatedElevation);
+            const index = (y * terrainSize.width + x) * 4;
 
             imageData.data[index] = color[0];
             imageData.data[index + 1] = color[1];
