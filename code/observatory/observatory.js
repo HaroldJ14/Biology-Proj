@@ -309,7 +309,9 @@
         panel.classList.remove("open");
         toggle.setAttribute("aria-expanded", "false");
     });
-    $("obsExport").addEventListener("click", exportCSV);\n    $("obsExportWorld").addEventListener("click", () => exportBioprojWorld());\n    $("obsImportWorld").addEventListener("click", () => document.getElementById("importBioprojInput").click());
+    $("obsExport").addEventListener("click", exportCSV);
+    $("obsExportWorld").addEventListener("click", () => exportBioprojWorld());
+    $("obsImportWorld").addEventListener("click", () => document.getElementById("importBioprojInput").click());
 
     function frame(timestamp) {
         if (timestamp - lastUpdate >= 1200) {
