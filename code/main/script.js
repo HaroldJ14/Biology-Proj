@@ -900,11 +900,60 @@ simulationSpeedButtons.forEach(button => {
 });
 
 const mainMenu = document.getElementById("mainMenu");
+const mainMenuContent = document.getElementById("mainMenuContent");
 const backToMenuButton = document.getElementById("backToMenu");
 const startSimulationButton = document.getElementById("startSimulation");
 const openSettingsButton = document.getElementById("openSettings");
 const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
+
+// ======================
+// ONLINE ECOSYSTEMS LOBBY
+// ======================
+const openOnlineEcosystemsButton = document.getElementById("openOnlineEcosystems");
+const onlineLobby = document.getElementById("onlineLobby");
+const closeOnlineLobbyButton = document.getElementById("closeOnlineLobby");
+const onlineStatus = document.getElementById("onlineStatus");
+const onlineViews = [...onlineLobby.querySelectorAll(".onlineView")];
+
+function showOnlineView(viewName) {
+    onlineViews.forEach(view => {
+        view.hidden = view.id !== "online" + viewName[0].toUpperCase() + viewName.slice(1);
+    });
+    onlineStatus.textContent = "Online services are not connected yet. This is the lobby preview.";
+}
+
+openOnlineEcosystemsButton.addEventListener("click", () => {
+    mainMenuContent.style.display = "none";
+    onlineLobby.hidden = false;
+    showOnlineView("home");
+});
+
+closeOnlineLobbyButton.addEventListener("click", () => {
+    onlineLobby.hidden = true;
+    mainMenuContent.style.display = "";
+});
+
+onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
+    button.addEventListener("click", () => showOnlineView(button.dataset.onlineView));
+});
+
+document.getElementById("prepareOnlineWorld").addEventListener("click", () => {
+    const name = document.getElementById("onlineWorldName").value.trim();
+    if (!name) {
+        onlineStatus.textContent = "Please give your ecosystem a name first.";
+        return;
+    }
+    onlineStatus.textContent = "Settings ready for: " + name + ". Creating rooms and invitation codes will be enabled when the online backend is connected.";
+});
+
+document.getElementById("checkOnlineInvite").addEventListener("click", () => {
+    const code = document.getElementById("onlineInviteCode").value.trim();
+    onlineStatus.textContent = code
+        ? "Invitation codes will be checked when the online server is connected."
+        : "Enter an invitation code first.";
+});
+
 const titleStartMusic = new Audio("../../audio/music/Title%20-%20Start.wav");
 const titleLoopMusic = new Audio("../../audio/music/Title%20-%20Loop.wav");
 const pauseMenuMusic = new Audio("../../audio/music/Pause.wav");
