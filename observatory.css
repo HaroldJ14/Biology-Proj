@@ -115,3 +115,18 @@ body.simulation-running #openFieldObservatory { display: block; }
     .worldTransferControls { flex-direction: column; }
     .worldTransferControls button { flex-basis: auto; width: 100%; }
 }
+
+
+.obsFileControls { display:flex; gap:8px; }
+.obsFileControls button {
+    flex:1;
+    padding:8px 10px;
+    border:1px solid rgba(160,221,178,.4);
+    border-radius:8px;
+    background:#234d35;
+    color:#f2fff4;
+    font:700 11px "Playpen Sans",sans-serif;
+    cursor:pointer;
+}
+.obsFileControls button:hover { background:#326b46; }
+@media(max-width:380px) { .obsFileControls { flex-direction:column; } }
