@@ -36,6 +36,13 @@
         <div class="obsSectionTitle"><strong>World overview</strong><span>Click the map to travel</span></div>
         <canvas id="obsMinimap" width="520" height="230" aria-label="Clickable overview map of the ecosystem"></canvas>
         <div class="obsMapHint">Green = lowlands · Pale = highlands · Blue = ponds · Purple = herbivores · Red = carnivores</div>
+        <div class="obsSectionTitle"><strong>Herbivore deaths by cause</strong><span>Since this world began</span></div>
+        <div class="observatoryGrid obsDeathGrid">
+            <article class="obsMetric"><span>Hunger</span><strong id="obsDeathsHunger">0</strong></article>
+            <article class="obsMetric"><span>Thirst</span><strong id="obsDeathsThirst">0</strong></article>
+            <article class="obsMetric"><span>Old age</span><strong id="obsDeathsOldAge">0</strong></article>
+            <article class="obsMetric"><span>Predation</span><strong id="obsDeathsPredation">0</strong></article>
+        </div>
         <div class="obsSectionTitle"><strong>Animal needs</strong><span>Population averages</span></div>
         <div class="obsNeed"><label for="obsHerbHunger">Herbivore hunger</label><div class="obsTrack"><i id="obsHerbHunger"></i></div><b id="obsHerbHungerValue">—</b></div>
         <div class="obsNeed"><label for="obsHerbThirst">Herbivore thirst</label><div class="obsTrack"><i id="obsHerbThirst"></i></div><b id="obsHerbThirstValue">—</b></div>
@@ -226,6 +233,9 @@
         const herbHunger = average(herbivores, animal => animal.needs?.hungry);
         const herbThirst = average(herbivores, animal => animal.needs?.thirsty);
         const carnHunger = average(carnivores, animal => animal.hunger);
+        const deaths = typeof herbivoreDeathCounts !== "undefined"
+            ? herbivoreDeathCounts
+            : { hunger: 0, thirst: 0, oldAge: 0, predation: 0 };
 
         const previous = history[history.length - 1];
         const row = {
@@ -238,7 +248,11 @@
             plants: plantCount,
             herbivoreHunger: herbHunger,
             herbivoreThirst: herbThirst,
-            carnivoreHunger: carnHunger
+            carnivoreHunger: carnHunger,
+            deathsHunger: deaths.hunger,
+            deathsThirst: deaths.thirst,
+            deathsOldAge: deaths.oldAge,
+            deathsPredation: deaths.predation
         };
         history.push(row);
         if (history.length > MAX_HISTORY) history.shift();
@@ -255,6 +269,11 @@
         $("obsHerbivoreTrend").textContent = trendText(herbivoreCount, previous?.herbivores);
         $("obsCarnivoreTrend").textContent = trendText(carnivoreCount, previous?.carnivores);
         $("obsPlantTrend").textContent = trendText(plantCount, previous?.plants);
+
+        $("obsDeathsHunger").textContent = formatNumber(deaths.hunger);
+        $("obsDeathsThirst").textContent = formatNumber(deaths.thirst);
+        $("obsDeathsOldAge").textContent = formatNumber(deaths.oldAge);
+        $("obsDeathsPredation").textContent = formatNumber(deaths.predation);
 
         setNeed("obsHerbHunger", herbHunger);
         setNeed("obsHerbThirst", herbThirst);
@@ -285,7 +304,7 @@
     }
 
     function exportCSV() {
-        const columns = ["realTime","day","time","weather","herbivores","carnivores","plants","herbivoreHunger","herbivoreThirst","carnivoreHunger"];
+        const columns = ["realTime","day","time","weather","herbivores","carnivores","plants","herbivoreHunger","herbivoreThirst","carnivoreHunger","deathsHunger","deathsThirst","deathsOldAge","deathsPredation"];
         const escape = value => {
             const text = value === null || value === undefined ? "" : String(value);
             return '"' + text.replace(/"/g, '""') + '"';
