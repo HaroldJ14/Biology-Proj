@@ -4976,6 +4976,167 @@ const SAVE_SLOT_COUNT=5;
 const saveSlotsElement=document.getElementById("saveSlots");
 const saveStatusElement=document.getElementById("saveStatus");
 
+// ======================
+// BIOPROJ WORLD FILES
+// ======================
+const BIOPROJ_FORMAT = "BIOPROJ";
+const BIOPROJ_FORMAT_VERSION = 1;
+const BIOPROJ_MAX_FILE_SIZE = 150 * 1024 * 1024;
+
+const worldTransferControls = document.createElement("div");
+worldTransferControls.className = "worldTransferControls";
+worldTransferControls.innerHTML = `
+ <button type="button" id="exportBioprojButton">Export World (.bioproj)</button>
+ <button type="button" id="importBioprojButton">Import World (.bioproj)</button>
+ <input type="file" id="importBioprojInput" accept=".bioproj,application/json" hidden>
+`;
+saveSlotsElement.parentElement.insertBefore(worldTransferControls, saveSlotsElement);
+
+const exportBioprojButton = document.getElementById("exportBioprojButton");
+const importBioprojButton = document.getElementById("importBioprojButton");
+const importBioprojInput = document.getElementById("importBioprojInput");
+
+function exportBioprojWorld() {
+ try {
+  const archive = {
+   format: BIOPROJ_FORMAT,
+   formatVersion: BIOPROJ_FORMAT_VERSION,
+   application: "Biology-Proj",
+   exportedAt: new Date().toISOString(),
+   worldName: "Ecosystem World",
+   data: createWorldSnapshot()
+  };
+  const json = JSON.stringify(archive);
+  const blob = new Blob([json], { type: "application/vnd.bioproj+json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  link.href = url;
+  link.download = "ecosystem-" + stamp + ".bioproj";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveStatusElement.textContent = "World exported! Keep your .bioproj file somewhere safe.";
+ } catch (error) {
+  console.error("BIOPROJ export failed:", error);
+  saveStatusElement.textContent = "Export failed: " + error.message;
+ }
+}
+
+function validateBioprojArchive(archive) {
+ if (!archive || typeof archive !== "object" || Array.isArray(archive)) {
+  throw new Error("This file is not a valid BIOPROJ world.");
+ }
+ if (archive.format !== BIOPROJ_FORMAT) {
+  throw new Error("This is not a .bioproj world file.");
+ }
+ if (archive.formatVersion !== BIOPROJ_FORMAT_VERSION) {
+  throw new Error("Unsupported BIOPROJ version: " + archive.formatVersion);
+ }
+
+ const data = archive.data;
+ if (!data || typeof data !== "object" || Array.isArray(data)) {
+  throw new Error("The world data is missing.");
+ }
+
+ const requiredArrays = ["ponds", "flowers", "seeds", "herbivores", "carnivores", "elevation"];
+ for (const key of requiredArrays) {
+  if (!Array.isArray(data[key])) throw new Error("The world is missing its " + key + " data.");
+ }
+ for (const key of ["ponds", "flowers", "seeds", "herbivores", "carnivores"]) {
+  if (data[key].length > 500000) throw new Error("The " + key + " population is too large to import safely.");
+ }
+ if (!data.elevation.length || !Array.isArray(data.elevation[0])) {
+  throw new Error("The terrain data is incomplete.");
+ }
+
+ const width = Number(data.worldWidth);
+ const height = Number(data.worldHeight);
+ if (!Number.isFinite(width) || !Number.isFinite(height) ||
+     width < 5000 || width > 80000 || height < 5000 || height > 80000) {
+  throw new Error("The world dimensions are outside the supported range.");
+ }
+
+ const expectedColumns = Math.max(50, Math.round(width / 100));
+ const expectedRows = Math.max(50, Math.round(height / 100));
+ if (data.elevation.length !== expectedRows ||
+     data.elevation.some(row => !Array.isArray(row) || row.length !== expectedColumns)) {
+  throw new Error("The terrain grid does not match the saved world dimensions.");
+ }
+ if (expectedRows * expectedColumns > 650000) {
+  throw new Error("The terrain grid is too large to import.");
+ }
+ for (const row of data.elevation) {
+  for (const value of row) {
+   if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error("The terrain contains invalid elevation values.");
+   }
+  }
+ }
+
+ if (!data.populationHistory ||
+     !Array.isArray(data.populationHistory.herbivores) ||
+     !Array.isArray(data.populationHistory.flowers) ||
+     !Array.isArray(data.populationHistory.carnivores)) {
+  throw new Error("The population history is incomplete.");
+ }
+ if (!data.selectedGeneticColor || typeof data.selectedGeneticColor !== "object") {
+  throw new Error("The genetic color settings are missing.");
+ }
+ if (!Number.isFinite(Number(data.timeOfDay)) ||
+     !Number.isFinite(Number(data.currentDay)) ||
+     Number(data.currentDay) < 1) {
+  throw new Error("The saved simulation time is invalid.");
+ }
+
+ return data;
+}
+
+async function importBioprojWorld(file) {
+ if (!file) return;
+ if (file.size > BIOPROJ_MAX_FILE_SIZE) {
+  throw new Error("This file is larger than the 150 MB import limit.");
+ }
+
+ const fileText = await file.text();
+ let archive;
+ try {
+  archive = JSON.parse(fileText);
+ } catch {
+  throw new Error("The file contents aren't valid JSON. The .bioproj file may be damaged.");
+ }
+
+ const snapshot = validateBioprojArchive(archive);
+ const worldName = typeof archive.worldName === "string" && archive.worldName.trim()
+  ? archive.worldName.trim().slice(0, 60)
+  : file.name;
+
+ if (!confirm("Import " + worldName + "?\n\nThis replaces the world currently loaded in the simulator. Export your current world first if you want to keep it.")) {
+  saveStatusElement.textContent = "Import cancelled.";
+  return;
+ }
+
+ restoreWorldSnapshot(snapshot);
+ saveStatusElement.textContent = "Imported " + worldName + " successfully! You can now save it in a local world slot.";
+}
+
+exportBioprojButton.addEventListener("click", exportBioprojWorld);
+importBioprojButton.addEventListener("click", () => importBioprojInput.click());
+importBioprojInput.addEventListener("change", async () => {
+ const file = importBioprojInput.files && importBioprojInput.files[0];
+ if (!file) return;
+ saveStatusElement.textContent = "Checking world file…";
+ try {
+  await importBioprojWorld(file);
+ } catch (error) {
+  console.error("BIOPROJ import failed:", error);
+  saveStatusElement.textContent = "Import failed: " + error.message;
+ }
+ importBioprojInput.value = "";
+});
+
+
 function openSaveDatabase(){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open(SAVE_DATABASE_NAME,SAVE_DATABASE_VERSION);
