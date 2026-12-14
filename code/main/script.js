@@ -4506,26 +4506,63 @@ function drawLowPolyTerrain() {
     }
 
     function drawTriangle(a, b, c, variation) {
-        const averageElevation = (a.elevation + b.elevation + c.elevation) / 3;
-        const color = grassColor(averageElevation);
+        // Split each large terrain face into smaller faces. Their elevations
+        // are linearly interpolated from the original triangle's vertices,
+        // which softens abrupt color changes without blurring the terrain.
+        const subdivisions = 2;
         const shade = (variation - 0.5) * 22;
-        const red = Math.max(0, Math.min(255, Math.round(color[0] + shade)));
-        const green = Math.max(0, Math.min(255, Math.round(color[1] + shade)));
-        const blue = Math.max(0, Math.min(255, Math.round(color[2] + shade)));
 
-        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.lineTo(c.x, c.y);
-        ctx.closePath();
-        ctx.fill();
+        function interpolatePoint(i, j) {
+            const weightB = i / subdivisions;
+            const weightC = j / subdivisions;
+            const weightA = 1 - weightB - weightC;
 
-        // Cover sub-pixel anti-aliasing seams between adjacent facets.
-        ctx.lineJoin = "round";
-        ctx.lineWidth = 2 / ZOOM;
-        ctx.strokeStyle = ctx.fillStyle;
-        ctx.stroke();
+            return {
+                x: a.x * weightA + b.x * weightB + c.x * weightC,
+                y: a.y * weightA + b.y * weightB + c.y * weightC,
+                elevation:
+                    a.elevation * weightA +
+                    b.elevation * weightB +
+                    c.elevation * weightC
+            };
+        }
+
+        function drawFacet(p1, p2, p3) {
+            const averageElevation =
+                (p1.elevation + p2.elevation + p3.elevation) / 3;
+            const color = grassColor(averageElevation);
+            const red = Math.max(0, Math.min(255, Math.round(color[0] + shade)));
+            const green = Math.max(0, Math.min(255, Math.round(color[1] + shade)));
+            const blue = Math.max(0, Math.min(255, Math.round(color[2] + shade)));
+
+            ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(p3.x, p3.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cover sub-pixel anti-aliasing seams between adjacent facets.
+            ctx.lineJoin = "round";
+            ctx.lineWidth = 2 / ZOOM;
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.stroke();
+        }
+
+        for (let i = 0; i < subdivisions; i++) {
+            for (let j = 0; j < subdivisions - i; j++) {
+                const p1 = interpolatePoint(i, j);
+                const p2 = interpolatePoint(i + 1, j);
+                const p3 = interpolatePoint(i, j + 1);
+                drawFacet(p1, p2, p3);
+
+                if (i + j < subdivisions - 1) {
+                    const p4 = interpolatePoint(i + 1, j + 1);
+                    drawFacet(p2, p4, p3);
+                }
+            }
+        }
     }
 
     for (let y = top; y <= bottom; y++) {
