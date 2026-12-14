@@ -312,6 +312,65 @@ body.simulation-running #toggleMusic { display: block; }
 }
 
 
+/* ONLINE ECOSYSTEMS LOBBY */
+#openOnlineEcosystems {
+    display: block;
+    margin: 14px auto 0;
+    padding: 13px 30px;
+    border: 1px solid rgba(130, 235, 170, .75);
+    border-radius: 9px;
+    background: rgba(40, 135, 85, .72);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+#openOnlineEcosystems:hover { background: rgba(55, 165, 105, .9); }
+#onlineLobby {
+    width: min(94vw, 620px);
+    max-height: min(82vh, 760px);
+    overflow-y: auto;
+    margin: 0 auto;
+    padding: 25px;
+    box-sizing: border-box;
+    border: 1px solid rgba(170, 235, 190, .3);
+    border-radius: 18px;
+    background: rgba(8, 23, 23, .96);
+    box-shadow: 0 18px 55px rgba(0,0,0,.4);
+    text-align: left;
+}
+#onlineLobby[hidden], .onlineView[hidden] { display: none !important; }
+.onlineLobbyHeader { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.onlineLobbyHeader h2 { margin:0; font-size:clamp(25px,5vw,38px); }
+.onlineBackButton { padding:9px 16px; border:1px solid rgba(255,255,255,.35); border-radius:8px; background:rgba(255,255,255,.1); color:white; cursor:pointer; }
+.onlineIntro { color:rgba(255,255,255,.75); line-height:1.6; }
+.onlineActionCard {
+    display:grid; gap:5px; width:100%; margin:10px 0; padding:16px;
+    border:1px solid rgba(160,225,180,.24); border-radius:12px;
+    background:rgba(255,255,255,.07); color:white; text-align:left; cursor:pointer;
+}
+.onlineActionCard:hover { background:rgba(65,145,95,.24); border-color:rgba(160,225,180,.6); }
+.onlineActionCard strong { font-size:16px; }
+.onlineActionCard small { color:rgba(255,255,255,.68); font-size:12px; }
+.onlineView h3 { margin:18px 0; font-size:23px; }
+.onlineView > label { display:grid; gap:7px; margin:14px 0; color:rgba(255,255,255,.88); font-size:13px; }
+.onlineView input, .onlineView select {
+    width:100%; box-sizing:border-box; padding:11px 12px;
+    border:1px solid rgba(255,255,255,.25); border-radius:8px;
+    background:#172b29; color:white; font:inherit;
+}
+.onlinePrimary { width:100%; margin-top:10px; padding:12px; border:0; border-radius:9px; background:#268b55; color:white; font-weight:bold; cursor:pointer; }
+.onlinePrimary:hover { background:#36a96c; }
+.onlineNotice, .onlineStatus { color:rgba(255,255,255,.68); font-size:12px; line-height:1.5; }
+.onlineStatus { margin:16px 0 0; padding-top:12px; border-top:1px solid rgba(255,255,255,.13); }
+.onlineEmptyState { display:grid; justify-items:center; gap:9px; padding:28px 18px; border:1px dashed rgba(255,255,255,.24); border-radius:12px; text-align:center; }
+.onlineEmptyState span { font-size:35px; }
+.onlineEmptyState p { max-width:390px; margin:0; color:rgba(255,255,255,.68); font-size:13px; line-height:1.5; }
+@media(max-width:700px) {
+    #onlineLobby { padding:17px; max-height:84vh; }
+    .onlineLobbyHeader { align-items:flex-start; }
+}
+
 /* SETTINGS MENU */
 #openSettings {
     display: block; margin: 14px auto 0; padding: 12px 30px;
