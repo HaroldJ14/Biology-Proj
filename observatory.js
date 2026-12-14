@@ -37,7 +37,7 @@
         <div class="obsNeed"><label for="obsHerbHunger">Herbivore hunger</label><div class="obsTrack"><i id="obsHerbHunger"></i></div><b id="obsHerbHungerValue">—</b></div>
         <div class="obsNeed"><label for="obsHerbThirst">Herbivore thirst</label><div class="obsTrack"><i id="obsHerbThirst"></i></div><b id="obsHerbThirstValue">—</b></div>
         <div class="obsNeed"><label for="obsCarnHunger">Carnivore hunger</label><div class="obsTrack"><i id="obsCarnHunger"></i></div><b id="obsCarnHungerValue">—</b></div>
-        <div class="obsInsight" id="obsInsight" role="status">Collecting ecosystem observations…</div>
+        <div class="obsInsight" id="obsInsight" role="status">Collecting ecosystem observations…</div>\n        <div class="obsSectionTitle"><strong>World file</strong><span>Portable backup</span></div>\n        <div class="obsFileControls"><button type="button" id="obsExportWorld">Export .bioproj</button><button type="button" id="obsImportWorld">Import .bioproj</button></div>
         <footer class="observatoryFooter">
             <span id="obsUpdated">Updates automatically</span>
             <button type="button" id="obsExport">Export data (.csv)</button>
@@ -284,7 +284,7 @@
         panel.classList.remove("open");
         toggle.setAttribute("aria-expanded", "false");
     });
-    $("obsExport").addEventListener("click", exportCSV);
+    $("obsExport").addEventListener("click", exportCSV);\n    $("obsExportWorld").addEventListener("click", () => exportBioprojWorld());\n    $("obsImportWorld").addEventListener("click", () => document.getElementById("importBioprojInput").click());
 
     function frame(timestamp) {
         if (timestamp - lastUpdate >= 1200) {
