@@ -253,7 +253,10 @@
             insight.textContent = "The ecosystem is being observed. Population balance can change as organisms reproduce, feed, and age.";
         }
         $("obsUpdated").textContent = "Updated " + new Date().toLocaleTimeString();
-        drawGraph();
+        if (panel.classList.contains("open")) {
+            drawGraph();
+            drawMinimap();
+        }
     }
 
     function exportCSV() {
