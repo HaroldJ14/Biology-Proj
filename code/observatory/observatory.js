@@ -304,6 +304,9 @@
     }
 
     function exportCSV() {
+        // Include the latest population and death-counter values in the export.
+        collectObservation();
+
         const columns = ["realTime","day","time","weather","herbivores","carnivores","plants","herbivoreHunger","herbivoreThirst","carnivoreHunger","deathsHunger","deathsThirst","deathsOldAge","deathsPredation"];
         const escape = value => {
             const text = value === null || value === undefined ? "" : String(value);
@@ -315,8 +318,11 @@
         const link = document.createElement("a");
         link.href = url;
         link.download = "ecosystem-observations.csv";
+        document.body.appendChild(link);
         link.click();
-        URL.revokeObjectURL(url);
+        link.remove();
+        // Keep the Blob URL alive while the browser starts the download.
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
     toggle.addEventListener("click", () => {
