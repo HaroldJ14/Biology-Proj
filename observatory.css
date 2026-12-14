@@ -20,7 +20,6 @@
 }
 #openFieldObservatory:hover { background: #285c3b; }
 body.simulation-running #openFieldObservatory { display: block; }
-body.simulation-running #openFieldObservatory { display: block; }
 #fieldObservatory {
     display: none;
     position: fixed;
