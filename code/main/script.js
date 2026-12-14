@@ -1503,8 +1503,15 @@ function grassColor(elevation) {
 
     elevation = Math.max(0, Math.min(1, elevation));
 
+    // The highest terrain can exceed the final color stop. Keep those
+    // elevations at the final snow color instead of extrapolating past it.
+    const highestColor = colors[colors.length - 1];
+    if (elevation >= highestColor.stop) {
+        return [highestColor.r, highestColor.g, highestColor.b];
+    }
+
     let lower = colors[0];
-    let upper = colors[colors.length - 1];
+    let upper = colors[1];
 
     for (let i = 0; i < colors.length - 1; i++) {
         if (
@@ -2031,7 +2038,8 @@ const terrainCtx = terrainCanvas.getContext("2d");
 // Precalculate terrain colors once instead of rebuilding the color stops
 // for every single output pixel.
 const TERRAIN_COLOR_LEVELS = 1024;
-const terrainColorLookup = new Uint8Array(TERRAIN_COLOR_LEVELS * 3);
+// Clamp color channels to 0–255 rather than allowing byte overflow.
+const terrainColorLookup = new Uint8ClampedArray(TERRAIN_COLOR_LEVELS * 3);
 
 for (let i = 0; i < TERRAIN_COLOR_LEVELS; i++) {
     const color = grassColor(i / (TERRAIN_COLOR_LEVELS - 1));
