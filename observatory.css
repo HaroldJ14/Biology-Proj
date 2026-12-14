@@ -81,3 +81,37 @@ body.simulation-running #openFieldObservatory { display: block; }
 .obsMapHint { margin-top:5px; color:rgba(255,255,255,.5); font-size:9px; line-height:1.4; }
 #obsMinimap:focus-visible { outline:2px solid #b8f0c1; outline-offset:3px; }
 @media(max-width:700px) { #obsMinimap { height:135px; } }
+
+
+/* BIOPROJ world-file controls */
+.worldTransferControls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 14px;
+}
+.worldTransferControls button {
+    flex: 1 1 150px;
+    min-height: 38px;
+    padding: 9px 12px;
+    border: 1px solid rgba(160, 221, 178, .45);
+    border-radius: 9px;
+    background: linear-gradient(135deg, #234d35, #183b2c);
+    color: #f2fff4;
+    font: 700 12px "Playpen Sans", sans-serif;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+.worldTransferControls button:hover {
+    transform: translateY(-1px);
+    border-color: rgba(190, 245, 202, .8);
+    background: linear-gradient(135deg, #326b46, #24533a);
+}
+.worldTransferControls button:focus-visible {
+    outline: 2px solid #b8f0c1;
+    outline-offset: 3px;
+}
+@media(max-width:520px) {
+    .worldTransferControls { flex-direction: column; }
+    .worldTransferControls button { flex-basis: auto; width: 100%; }
+}
