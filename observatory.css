@@ -3,9 +3,11 @@
    FIELD OBSERVATORY
 ================================ */
 #openFieldObservatory {
+    display: none;
     position: fixed;
-    left: 20px;
-    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 16px;
     z-index: 140;
     padding: 10px 15px;
     border: 1px solid rgba(190, 235, 197, .5);
@@ -16,13 +18,16 @@
     cursor: pointer;
     box-shadow: 0 7px 22px rgba(0,0,0,.25);
 }
-#openFieldObservatory:hover { background: #285c3b; }\nbody.simulation-running #openFieldObservatory { display: block; }
+#openFieldObservatory:hover { background: #285c3b; }
+body.simulation-running #openFieldObservatory { display: block; }
+body.simulation-running #openFieldObservatory { display: block; }
 #fieldObservatory {
     display: none;
     position: fixed;
     z-index: 160;
-    left: 20px;
-    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 62px;
     width: min(440px, calc(100vw - 40px));
     max-height: min(760px, calc(100vh - 90px));
     overflow-y: auto;
@@ -66,8 +71,8 @@
 #obsExport { padding: 7px 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; background: #285c3b; color: white; font: inherit; cursor: pointer; }
 #obsExport:hover { background: #36764d; }
 @media(max-width:700px) {
-    #openFieldObservatory { top: 10px; left: 10px; padding: 8px 10px; font-size: 11px; }
-    #fieldObservatory { top: 52px; left: 10px; width: calc(100vw - 20px); max-height: calc(100vh - 65px); padding: 12px; }
+    #openFieldObservatory { top: 8px; padding: 7px 10px; font-size: 10px; }
+    #fieldObservatory { top: 48px; left: 50%; width: calc(100vw - 20px); max-height: calc(100vh - 60px); padding: 12px; }
     .obsMetric strong { font-size: 19px; }
     .obsNeed { grid-template-columns: 112px minmax(30px,1fr) 32px; gap: 6px; }
 }
