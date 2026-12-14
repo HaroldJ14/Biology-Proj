@@ -924,14 +924,14 @@ function showOnlineView(viewName) {
 }
 
 openOnlineEcosystemsButton.addEventListener("click", () => {
-    mainMenuContent.style.display = "none";
+    mainMenuContent.classList.add("online-open");
     onlineLobby.hidden = false;
     showOnlineView("home");
 });
 
 closeOnlineLobbyButton.addEventListener("click", () => {
     onlineLobby.hidden = true;
-    mainMenuContent.style.display = "";
+    mainMenuContent.classList.remove("online-open");
 });
 
 onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
