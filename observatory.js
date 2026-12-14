@@ -33,11 +33,16 @@
         </div>
         <div class="obsSectionTitle"><strong>Population history</strong><span>Recent samples</span></div>
         <canvas id="obsPopulationGraph" width="520" height="150" aria-label="Population history graph"></canvas>
-        <div class="obsSectionTitle"><strong>World overview</strong><span>Click the map to travel</span></div>\n        <canvas id="obsMinimap" width="520" height="230" aria-label="Clickable overview map of the ecosystem"></canvas>\n        <div class="obsMapHint">Green = lowlands · Pale = highlands · Blue = ponds · Purple = herbivores · Red = carnivores</div>\n        <div class="obsSectionTitle"><strong>Animal needs</strong><span>Population averages</span></div>
+        <div class="obsSectionTitle"><strong>World overview</strong><span>Click the map to travel</span></div>
+        <canvas id="obsMinimap" width="520" height="230" aria-label="Clickable overview map of the ecosystem"></canvas>
+        <div class="obsMapHint">Green = lowlands · Pale = highlands · Blue = ponds · Purple = herbivores · Red = carnivores</div>
+        <div class="obsSectionTitle"><strong>Animal needs</strong><span>Population averages</span></div>
         <div class="obsNeed"><label for="obsHerbHunger">Herbivore hunger</label><div class="obsTrack"><i id="obsHerbHunger"></i></div><b id="obsHerbHungerValue">—</b></div>
         <div class="obsNeed"><label for="obsHerbThirst">Herbivore thirst</label><div class="obsTrack"><i id="obsHerbThirst"></i></div><b id="obsHerbThirstValue">—</b></div>
         <div class="obsNeed"><label for="obsCarnHunger">Carnivore hunger</label><div class="obsTrack"><i id="obsCarnHunger"></i></div><b id="obsCarnHungerValue">—</b></div>
-        <div class="obsInsight" id="obsInsight" role="status">Collecting ecosystem observations…</div>\n        <div class="obsSectionTitle"><strong>World file</strong><span>Portable backup</span></div>\n        <div class="obsFileControls"><button type="button" id="obsExportWorld">Export .bioproj</button><button type="button" id="obsImportWorld">Import .bioproj</button></div>
+        <div class="obsInsight" id="obsInsight" role="status">Collecting ecosystem observations…</div>
+        <div class="obsSectionTitle"><strong>World file</strong><span>Portable backup</span></div>
+        <div class="obsFileControls"><button type="button" id="obsExportWorld">Export .bioproj</button><button type="button" id="obsImportWorld">Import .bioproj</button></div>
         <footer class="observatoryFooter">
             <span id="obsUpdated">Updates automatically</span>
             <button type="button" id="obsExport">Export data (.csv)</button>
