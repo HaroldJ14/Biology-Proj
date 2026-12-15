@@ -6168,29 +6168,47 @@ function updatePopulationChart(deltaTime) {
    const gy=Math.min(elevationRows-1,Math.floor(flower.y/WORLD_HEIGHT*(elevationRows-1)));
    flower.elevation=elevationMap[gy][gx]; flower.type=flower.elevation>=.75?"blue":"pink";
  }
+ function refreshEditorObjectGrid(target){
+   if(target==="flower")flowerSpatialGrid=buildSpatialGrid(flowers);
+   else if(target==="herbivore")herbivoreSpatialGrid=buildSpatialGrid(herbivores);
+   else carnivoreSpatialGrid=buildSpatialGrid(carnivores);
+ }
  function placeEditorObject(p){
-   if(editorTarget.value==="flower"){if(!isInWater(p.x,p.y))flowers.push(createFlower(p.x,p.y));}
-   else if(editorTarget.value==="herbivore")herbivores.push(createHerbivore(p.x,p.y));
-   else carnivores.push(createCarnivore(p.x,p.y));
+   if(editorTarget.value==="flower"){
+     if(!isInWater(p.x,p.y))flowers.push(createFlower(p.x,p.y));
+   }else if(editorTarget.value==="herbivore"){
+     herbivores.push(createHerbivore(p.x,p.y));
+   }else{
+     carnivores.push(createCarnivore(p.x,p.y));
+   }
+   refreshEditorObjectGrid(editorTarget.value);
  }
  function removeEditorObject(item){
    if(!item)return;
-   if(editorTarget.value==="flower"){const i=flowers.indexOf(item);if(i!==-1)flowers.splice(i,1);return;}
-   const list=editorTarget.value==="herbivore"?herbivores:carnivores, i=list.indexOf(item);
+   const target=editorTarget.value;
+   if(target==="flower"){
+     const i=flowers.indexOf(item);
+     if(i!==-1)flowers.splice(i,1);
+     refreshEditorObjectGrid(target);
+     return;
+   }
+   const list=target==="herbivore"?herbivores:carnivores, i=list.indexOf(item);
    if(i!==-1)list.splice(i,1);
    if(item.mate&&item.mate.mate===item)item.mate.mate=null;
    item.mate=null;
    if(selectedHerbivore===item){selectedHerbivore=null;selectedCreatureType=null;herbivoreSidebar.classList.remove("open");}
+   refreshEditorObjectGrid(target);
  }
  function moveEditorObject(item,p){
+   const target=editorTarget.value;
    item.x=p.x;item.y=p.y;
-   if(editorTarget.value==="flower"){
+   if(target==="flower"){
      updateFlowerTerrainData(item);
    }else{
      // Break both sides of the mate relationship when moving a creature.
      if(item.mate&&item.mate.mate===item)item.mate.mate=null;
      item.mate=null;
-     if(editorTarget.value==="herbivore"){
+     if(target==="herbivore"){
        item.targetFlower=null;
        item.targetPond=null;
      }else{
@@ -6198,6 +6216,7 @@ function updatePopulationChart(deltaTime) {
        item.targetPond=null;
      }
    }
+   refreshEditorObjectGrid(target);
  }
 
  function lowerTerrainForNewPond(pond) {
