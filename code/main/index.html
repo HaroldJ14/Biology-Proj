@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261214-supabase-accounts1">
+     <link rel="stylesheet" href="style.css?v=20261215-github-oauth1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -157,6 +157,8 @@
                     <label>Password<input id="onlineSignInPassword" type="password" autocomplete="current-password" required placeholder="Your password"></label>
                     <button type="submit" class="onlinePrimary">Sign in</button>
                     <button type="button" id="onlineForgotPassword" class="onlineTextButton">Forgot password?</button>
+                    <div class="onlineOAuthDivider"><span>OR</span></div>
+                    <button type="button" id="onlineGitHubSignIn" class="onlineGitHubButton">Continue with GitHub</button>
                   </form>
 
                   <form id="onlineSignUpForm" class="onlineAuthForm" hidden>
@@ -378,8 +380,8 @@
         <canvas id="populationChart"></canvas>
 
       <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-      <script src="supabase-config.js?v=20261214-supabase-accounts1"></script>
-      <script src="script.js?v=20261214-supabase-accounts1"></script>
+      <script src="supabase-config.js?v=20261215-github-oauth1"></script>
+      <script src="script.js?v=20261215-github-oauth1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
