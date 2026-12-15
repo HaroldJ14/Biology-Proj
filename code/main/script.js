@@ -1045,7 +1045,7 @@ function renderOnlineAccount() {
         onlineViews.forEach(view => {
             view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
         });
-        onlineStatus.textContent = "Signed in. Online world hosting and visits are the next stage.";
+        onlineStatus.textContent = "Signed in. Online server records are ready; live world simulation is the next stage.";
     } else {
         currentOnlineUsername = "";
         onlineViews.forEach(view => { view.hidden = true; });
