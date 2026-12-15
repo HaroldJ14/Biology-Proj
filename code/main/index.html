@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261214-online-lobby">
+     <link rel="stylesheet" href="style.css?v=20261214-firebase-accounts1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -160,7 +160,7 @@
 
                   <form id="onlineSignUpForm" class="onlineAuthForm" hidden>
                     <h3>Create your account</h3>
-                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="NatureExplorer"></label>
+                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="nature_explorer"></label>
                     <p class="onlineFieldHint">3–20 lowercase letters, numbers, or underscores. This is the name other players will see.</p>
                     <label>Email address<input id="onlineSignUpEmail" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
                     <label>Password<input id="onlineSignUpPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
@@ -172,7 +172,10 @@
                 </section>
 
                 <div id="onlineAccountBar" class="onlineAccountBar" hidden>
-                  <span>Signed in as <strong id="onlineAccountUsername"></strong></span>
+                  <div class="onlineAccountIdentity">
+                    <span>Signed in as <strong id="onlineAccountUsername"></strong></span>
+                    <small id="onlineEmailVerification"></small>
+                  </div>
                   <button type="button" id="onlineSignOut" class="onlineTextButton">Sign out</button>
                 </div>
 
