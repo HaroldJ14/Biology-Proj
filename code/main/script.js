@@ -1574,6 +1574,39 @@ async function loadMyOnlineWorlds() {
     data.forEach(world => onlineMineList.append(makeOnlineWorldCard(world, true)));
 }
 
+const onlineYourModeToggle = document.getElementById("onlineYourMode");
+const onlineYourModeInputs = [
+    document.getElementById("onlineFlowerCount"),
+    document.getElementById("onlineHerbivoreCount"),
+    document.getElementById("onlineCarnivoreCount"),
+    document.getElementById("onlineWorldWidth"),
+    document.getElementById("onlineWorldHeight")
+];
+onlineYourModeToggle.addEventListener("change", () => {
+    onlineYourModeInputs.forEach(input => input.disabled = !onlineYourModeToggle.checked);
+});
+
+function getOnlineWorldSimulationSettings() {
+    const yourMode = onlineYourModeToggle.checked;
+    const boundedNumber = (input, min, max, step = 1) => {
+        const value = Number(input.value);
+        if (!Number.isFinite(value)) return min;
+        return Math.max(min, Math.min(max, Math.round(value / step) * step));
+    };
+    return {
+        your_mode: yourMode,
+        starting_flowers: boundedNumber(onlineYourModeInputs[0], 0, 15000),
+        starting_herbivores: boundedNumber(onlineYourModeInputs[1], 0, 10000),
+        starting_carnivores: boundedNumber(onlineYourModeInputs[2], 0, 5000),
+        world_width: boundedNumber(onlineYourModeInputs[3], 5000, 80000, 2500),
+        world_height: boundedNumber(onlineYourModeInputs[4], 5000, 80000, 2500),
+        weather_mode: document.getElementById("onlineWeatherMode").checked,
+        creative_mode: document.getElementById("onlineCreativeMode").checked,
+        genetic_variation_mode: document.getElementById("onlineGeneticVariation").checked,
+        genetic_starting_color: { ...selectedGeneticColor }
+    };
+}
+
 document.getElementById("prepareOnlineWorld").addEventListener("click", async () => {
     if (!onlineSupabase || !currentOnlineUser) {
         setOnlineStatus("Sign in before creating an online ecosystem.", true);
@@ -1597,6 +1630,16 @@ document.getElementById("prepareOnlineWorld").addEventListener("click", async ()
             p_server_availability: document.getElementById("onlinePersistence").value
         });
         if (error) throw error;
+
+        const simulationSettings = getOnlineWorldSimulationSettings();
+        const { error: settingsError } = await onlineSupabase.rpc("save_ecosystem_simulation_settings", {
+            p_ecosystem_id: data.id,
+            p_settings: simulationSettings
+        });
+        if (settingsError) {
+            throw new Error("The server was created, but its simulation settings could not be saved: " + settingsError.message + " You can retry after running the settings SQL setup.");
+        }
+
         setOnlineStatus("Created " + data.name + "! Your invitation code is " + data.invite_code + ". Save this code; it is only shown when the world is created.");
         await loadMyOnlineWorlds();
         showOnlineView("mine");
