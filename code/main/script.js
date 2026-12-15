@@ -1972,9 +1972,11 @@ function findNearestPond(x, y, radius, creature = null) {
     // Long hand-painted rivers can have a center far from the creature.
     // Include painted strokes directly so their outer sections remain reachable.
     for (const pond of ponds) {
-        if (pond.path && pond.brushRadius && !nearbyPonds.includes(pond)) {
-            nearbyPonds.push(pond);
-        }
+        if (!pond.path || !pond.brushRadius || nearbyPonds.includes(pond)) continue;
+        const reach = radius + pond.radius;
+        const dx = x - pond.x;
+        const dy = y - pond.y;
+        if (dx * dx + dy * dy <= reach * reach) nearbyPonds.push(pond);
     }
 
     for (const pond of nearbyPonds) {
@@ -5313,6 +5315,14 @@ function removeWaterStroke(path) {
             const fragments = splitWaterStrokeAroundEraser(
                 pond.path, path, pond.brushRadius + eraseRadius
             );
+
+            // Clear stale drinking targets before replacing this pond with fragments.
+            for (const creature of herbivores) {
+                if (creature.targetPond === pond) creature.targetPond = null;
+            }
+            for (const creature of carnivores) {
+                if (creature.targetPond === pond) creature.targetPond = null;
+            }
 
             if (!fragments.length) {
                 ponds.splice(i, 1);
