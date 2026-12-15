@@ -367,6 +367,26 @@ body.simulation-running #toggleMusic { display: block; }
 .onlineEmptyState { display:grid; justify-items:center; gap:9px; padding:28px 18px; border:1px dashed rgba(255,255,255,.24); border-radius:12px; text-align:center; }
 .onlineEmptyState span { font-size:35px; }
 .onlineEmptyState p { max-width:390px; margin:0; color:rgba(255,255,255,.68); font-size:13px; line-height:1.5; }
+
+.onlineAccountEyebrow { margin:18px 0 8px; color:#8ddfa9; font-size:11px; font-weight:800; letter-spacing:1.5px; }
+.onlineAuthTabs { display:flex; gap:8px; margin:12px 0 16px; }
+.onlineAuthTab { flex:1; padding:10px; border:1px solid rgba(255,255,255,.22); border-radius:8px; background:rgba(255,255,255,.06); color:white; cursor:pointer; }
+.onlineAuthTab.active { border-color:#75d99b; background:rgba(65,145,95,.28); }
+.onlineAuthForm { display:grid; gap:10px; }
+.onlineAuthForm[hidden] { display:none !important; }
+.onlineAuthForm h3 { margin:8px 0; }
+.onlineAuthForm label { display:grid; gap:7px; color:rgba(255,255,255,.88); font-size:13px; }
+.onlineAuthForm input { width:100%; box-sizing:border-box; padding:11px 12px; border:1px solid rgba(255,255,255,.25); border-radius:8px; background:#172b29; color:white; font:inherit; }
+.onlineAuthForm input:focus { outline:2px solid #75d99b; outline-offset:1px; }
+.onlineAuthForm button:disabled { opacity:.45; cursor:not-allowed; }
+.onlineFieldHint, .onlinePrivacyNote { margin:-4px 0 5px; color:rgba(255,255,255,.62); font-size:11px; line-height:1.5; }
+.onlineTextButton { justify-self:start; padding:5px 0; border:0; background:transparent; color:#9de6b6; font:inherit; font-size:12px; cursor:pointer; }
+.onlineTextButton:disabled { opacity:.45; cursor:not-allowed; }
+.onlineAuthStatus { min-height:18px; margin:12px 0 0; color:rgba(255,255,255,.75); font-size:12px; line-height:1.5; }
+.onlineAuthStatus.error { color:#ffaaaa; }
+.onlineAccountBar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:14px 0; padding:10px 12px; border:1px solid rgba(117,217,155,.35); border-radius:9px; background:rgba(65,145,95,.15); color:white; font-size:12px; }
+.onlineAccountBar[hidden] { display:none !important; }
+
 @media(max-width:700px) {
     #onlineLobby { padding:17px; max-height:84vh; }
     .onlineLobbyHeader { align-items:flex-start; }
