@@ -1395,7 +1395,120 @@ function makeOnlineWorldCard(world, isOwner = false) {
     if (isOwner) {
         const visibility = document.createElement("small");
         visibility.textContent = world.visibility === "public" ? "Public" : "Private · invitation code required";
-        card.append(visibility);
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "onlinePrimary";
+        editButton.textContent = "Edit Settings";
+
+        const editor = document.createElement("div");
+        editor.className = "onlineWorldEdit";
+        editor.hidden = true;
+
+        const makeField = (caption, tag, options, value) => {
+            const label = document.createElement("label");
+            label.textContent = caption;
+            const input = document.createElement(tag);
+            if (tag === "input") {
+                input.type = "text";
+                input.maxLength = 32;
+                input.value = value || "";
+            } else {
+                options.forEach(option => {
+                    const item = document.createElement("option");
+                    item.value = option.value;
+                    item.textContent = option.label;
+                    input.append(item);
+                });
+                input.value = value;
+            }
+            label.append(input);
+            editor.append(label);
+            return input;
+        };
+
+        const nameInput = makeField("World name", "input", [], world.name);
+        const typeInput = makeField("World type", "select", [
+            { value: "shared", label: "Shared multiplayer world" },
+            { value: "visitable", label: "My own world (visitors can visit)" }
+        ], world.world_type);
+        const visibilityInput = makeField("Visibility", "select", [
+            { value: "private", label: "Private — invitation code only" },
+            { value: "public", label: "Public — discoverable by others" }
+        ], world.visibility);
+        const permissionsInput = makeField("Visitor permissions", "select", [
+            { value: "view", label: "View only" },
+            { value: "limited", label: "Limited interaction" },
+            { value: "full", label: "Full interaction" }
+        ], world.visitor_permissions);
+        const availabilityInput = makeField("Server availability preference", "select", [
+            { value: "owner_online", label: "Only run while I'm online" },
+            { value: "persistent", label: "Keep running when I leave" }
+        ], world.server_availability);
+
+        const actions = document.createElement("div");
+        actions.className = "onlineWorldEditActions";
+        const saveButton = document.createElement("button");
+        saveButton.type = "button";
+        saveButton.className = "onlinePrimary";
+        saveButton.textContent = "Save Settings";
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.textContent = "Cancel";
+        const editStatus = document.createElement("p");
+        editStatus.className = "onlineWorldEditStatus";
+        editStatus.setAttribute("role", "status");
+        actions.append(saveButton, cancelButton);
+        editor.append(actions, editStatus);
+
+        editButton.addEventListener("click", () => {
+            editor.hidden = !editor.hidden;
+            editStatus.textContent = "";
+            editStatus.classList.remove("error");
+        });
+        cancelButton.addEventListener("click", () => {
+            editor.hidden = true;
+            nameInput.value = world.name;
+            typeInput.value = world.world_type;
+            visibilityInput.value = world.visibility;
+            permissionsInput.value = world.visitor_permissions;
+            availabilityInput.value = world.server_availability;
+            editStatus.textContent = "";
+            editStatus.classList.remove("error");
+        });
+        saveButton.addEventListener("click", async () => {
+            const name = nameInput.value.trim();
+            if (!name || name.length > 32) {
+                editStatus.textContent = "World names must be 1–32 characters.";
+                editStatus.classList.add("error");
+                return;
+            }
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving…";
+            editStatus.classList.remove("error");
+            editStatus.textContent = "Updating world settings…";
+            try {
+                const { error } = await onlineSupabase.rpc("update_ecosystem_settings", {
+                    p_ecosystem_id: world.id,
+                    p_name: name,
+                    p_world_type: typeInput.value,
+                    p_visibility: visibilityInput.value,
+                    p_visitor_permissions: permissionsInput.value,
+                    p_server_availability: availabilityInput.value
+                });
+                if (error) throw error;
+                setOnlineStatus("Settings saved for " + name + "!");
+                await loadMyOnlineWorlds();
+            } catch (error) {
+                editStatus.textContent = error.message || "Settings could not be saved.";
+                editStatus.classList.add("error");
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = "Save Settings";
+            }
+        });
+
+        card.append(visibility, editButton, editor);
     } else {
         const joinButton = document.createElement("button");
         joinButton.type = "button";
