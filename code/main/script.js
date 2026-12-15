@@ -935,6 +935,14 @@ const onlineForgotPasswordButton = document.getElementById("onlineForgotPassword
 const onlineGitHubSignInButton = document.getElementById("onlineGitHubSignIn");
 const onlineCancelRecoveryButton = document.getElementById("onlineCancelRecovery");
 const onlineSignOutButton = document.getElementById("onlineSignOut");
+const onlineOpenUsernameSettingsButton = document.getElementById("onlineOpenUsernameSettings");
+const onlineUsernameSettings = document.getElementById("onlineUsernameSettings");
+const onlineUsernameChangeForm = document.getElementById("onlineUsernameChangeForm");
+const onlineNewUsername = document.getElementById("onlineNewUsername");
+const onlineUsernameChangeLimit = document.getElementById("onlineUsernameChangeLimit");
+const onlineUsernameChangeStatus = document.getElementById("onlineUsernameChangeStatus");
+const onlineChangeUsernameSubmit = document.getElementById("onlineChangeUsernameSubmit");
+const onlineCancelUsernameChangeButton = document.getElementById("onlineCancelUsernameChange");
 const onlineAuthTabs = [...onlineLobby.querySelectorAll("[data-auth-mode]")];
 
 const supabaseConfig = window.BIOLOGY_PROJ_SUPABASE_CONFIG || {};
@@ -993,6 +1001,32 @@ async function loadOnlineProfile(user) {
     if (currentOnlineUser && currentOnlineUser.id === user.id && data?.username) {
         currentOnlineUsername = data.username;
         renderOnlineAccount();
+        await loadUsernameChangeStatus();
+    }
+}
+
+async function loadUsernameChangeStatus() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+
+    onlineUsernameChangeLimit.textContent = "Checking username change availability…";
+    const { data, error } = await onlineSupabase.rpc("get_username_change_status");
+
+    if (error) {
+        onlineUsernameChangeLimit.textContent = "Username change settings need to be configured.";
+        console.warn("Username change status unavailable:", error.message);
+        return;
+    }
+
+    const remaining = Number(data?.changes_remaining ?? 0);
+    if (remaining > 0) {
+        onlineUsernameChangeLimit.textContent = remaining + " of 2 username changes available in the current 14-day period.";
+        onlineChangeUsernameSubmit.disabled = false;
+    } else {
+        const resetDate = data?.next_available_at ? new Date(data.next_available_at) : null;
+        onlineUsernameChangeLimit.textContent = resetDate && !Number.isNaN(resetDate.getTime())
+            ? "No changes available. Your next change becomes available " + resetDate.toLocaleString() + "."
+            : "No username changes are currently available.";
+        onlineChangeUsernameSubmit.disabled = true;
     }
 }
 
@@ -1000,6 +1034,7 @@ function renderOnlineAccount() {
     const signedIn = Boolean(currentOnlineUser);
     onlineAuthPanel.hidden = signedIn;
     onlineAccountBar.hidden = !signedIn;
+    if (!signedIn) onlineUsernameSettings.hidden = true;
 
     if (signedIn) {
         const metadataUsername = currentOnlineUser.user_metadata?.username;
@@ -1028,6 +1063,64 @@ function showOnlineView(viewName) {
         view.hidden = view.id !== "online" + viewName[0].toUpperCase() + viewName.slice(1);
     });
 }
+
+onlineOpenUsernameSettingsButton.addEventListener("click", async () => {
+    onlineUsernameSettings.hidden = !onlineUsernameSettings.hidden;
+    if (onlineUsernameSettings.hidden) return;
+    onlineNewUsername.value = currentOnlineUsername;
+    onlineUsernameChangeStatus.textContent = "";
+    await loadUsernameChangeStatus();
+});
+
+onlineCancelUsernameChangeButton.addEventListener("click", () => {
+    onlineUsernameSettings.hidden = true;
+    onlineUsernameChangeForm.reset();
+    onlineUsernameChangeStatus.textContent = "";
+});
+
+onlineUsernameChangeForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!onlineSupabase || !currentOnlineUser) return;
+
+    const username = onlineNewUsername.value.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        onlineUsernameChangeStatus.textContent = "Use 3–20 lowercase letters, numbers, or underscores.";
+        onlineUsernameChangeStatus.classList.add("error");
+        return;
+    }
+    if (username === currentOnlineUsername) {
+        onlineUsernameChangeStatus.textContent = "That's already your username.";
+        onlineUsernameChangeStatus.classList.remove("error");
+        return;
+    }
+
+    onlineChangeUsernameSubmit.disabled = true;
+    onlineChangeUsernameSubmit.textContent = "Saving…";
+    onlineUsernameChangeStatus.classList.remove("error");
+    onlineUsernameChangeStatus.textContent = "Updating your username…";
+
+    try {
+        const { data, error } = await onlineSupabase.rpc("change_username", {
+            p_new_username: username
+        });
+        if (error) throw error;
+
+        currentOnlineUsername = data?.username || username;
+        onlineAccountUsername.textContent = currentOnlineUsername;
+        onlineUsernameChangeStatus.textContent = "Username changed successfully!";
+        onlineUsernameChangeForm.reset();
+        await loadUsernameChangeStatus();
+    } catch (error) {
+        onlineUsernameChangeStatus.textContent = error.message || "Your username couldn't be changed.";
+        onlineUsernameChangeStatus.classList.add("error");
+        await loadUsernameChangeStatus();
+    } finally {
+        onlineChangeUsernameSubmit.textContent = "Save username";
+        if (!onlineUsernameChangeLimit.textContent.startsWith("No changes available")) {
+            onlineChangeUsernameSubmit.disabled = false;
+        }
+    }
+});
 
 openOnlineEcosystemsButton.addEventListener("click", () => {
     mainMenuContent.classList.add("online-open");
