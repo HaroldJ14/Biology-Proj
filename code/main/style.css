@@ -382,6 +382,11 @@ body.simulation-running #toggleMusic { display: block; }
 .onlineFieldHint, .onlinePrivacyNote { margin:-4px 0 5px; color:rgba(255,255,255,.62); font-size:11px; line-height:1.5; }
 .onlineTextButton { justify-self:start; padding:5px 0; border:0; background:transparent; color:#9de6b6; font:inherit; font-size:12px; cursor:pointer; }
 .onlineTextButton:disabled { opacity:.45; cursor:not-allowed; }
+.onlineOAuthDivider { display:flex; align-items:center; gap:10px; margin:5px 0 0; color:rgba(255,255,255,.48); font-size:10px; font-weight:bold; }
+.onlineOAuthDivider::before, .onlineOAuthDivider::after { content:""; flex:1; height:1px; background:rgba(255,255,255,.16); }
+.onlineGitHubButton { width:100%; padding:11px 12px; border:1px solid rgba(255,255,255,.24); border-radius:9px; background:#202b38; color:white; font:inherit; font-weight:600; cursor:pointer; }
+.onlineGitHubButton:hover { background:#2c3b4c; }
+.onlineGitHubButton:disabled { opacity:.5; cursor:not-allowed; }
 .onlineAuthStatus { min-height:18px; margin:12px 0 0; color:rgba(255,255,255,.75); font-size:12px; line-height:1.5; }
 .onlineAuthStatus.error { color:#ffaaaa; }
 .onlineAccountBar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:14px 0; padding:10px 12px; border:1px solid rgba(117,217,155,.35); border-radius:9px; background:rgba(65,145,95,.15); color:white; font-size:12px; }
