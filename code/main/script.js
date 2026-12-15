@@ -1377,6 +1377,60 @@ function setOnlineStatus(message, isError = false) {
     onlineStatus.classList.toggle("error", isError);
 }
 
+let activeOnlineChannel = null;
+let activeOnlineWorldId = null;
+
+async function connectToOnlinePresence(worldId, worldName) {
+    if (!onlineSupabase || !currentOnlineUser) return;
+
+    if (activeOnlineChannel) {
+        await onlineSupabase.removeChannel(activeOnlineChannel);
+        activeOnlineChannel = null;
+        activeOnlineWorldId = null;
+    }
+
+    const topic = "ecosystem:" + worldId;
+    const channel = onlineSupabase.channel(topic, {
+        config: {
+            private: true,
+            presence: { key: currentOnlineUser.id }
+        }
+    });
+
+    channel.on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState();
+        const players = Object.values(state).flat();
+        const orderedPlayers = players.slice().sort((a, b) =>
+            String(a.joined_at || "").localeCompare(String(b.joined_at || ""))
+        );
+        const host = orderedPlayers[0];
+        const hostName = host?.username || "another player";
+        const playerCount = players.length;
+        setOnlineStatus(
+            "Connected to " + (worldName || "ecosystem") + " • " +
+            playerCount + (playerCount === 1 ? " player" : " players") +
+            " online • Host: " + hostName
+        );
+    });
+
+    channel.subscribe(async status => {
+        if (status === "SUBSCRIBED") {
+            activeOnlineChannel = channel;
+            activeOnlineWorldId = worldId;
+            const { error } = await channel.track({
+                user_id: currentOnlineUser.id,
+                username: currentOnlineUsername || "Player",
+                joined_at: new Date().toISOString()
+            });
+            if (error) {
+                setOnlineStatus("Connected, but couldn't publish your presence: " + error.message, true);
+            }
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            setOnlineStatus("Live presence connection failed (" + status + "). Check your Realtime settings and channel policies.", true);
+        }
+    });
+}
+
 async function enterOnlineEcosystem(worldId, worldName) {
     if (!onlineSupabase || !currentOnlineUser) { setOnlineStatus("Sign in before entering an ecosystem.", true); return; }
     setOnlineStatus("Loading " + (worldName || "your ecosystem") + " settings…");
@@ -1404,8 +1458,8 @@ async function enterOnlineEcosystem(worldId, worldName) {
     geneticVariationToggle.checked = settings.genetic_variation_mode === true; setGeneticVariationMode(geneticVariationToggle.checked);
     weatherModeToggle.checked = settings.weather_mode === true; weatherModeEnabled = weatherModeToggle.checked;
     creativeModeToggle.checked = settings.creative_mode === true; applyCreativeModeSettings();
-    generateFreshWorld(); yourModeToggle.checked = false; updateYourModeInputs(); startSimulationButton.click();
-    setOnlineStatus("Entered " + (world.name || worldName || "ecosystem") + " using its saved simulation settings!");
+    generateFreshWorld(); updateYourModeInputs(); startSimulationButton.click();
+    await connectToOnlinePresence(world.id, world.name || worldName || "ecosystem");
 }
 function makeOnlineWorldCard(world, isOwner = false) {
     const card = document.createElement("article");
