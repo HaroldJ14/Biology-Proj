@@ -1884,6 +1884,47 @@ function distanceToSegment(px, py, a, b) {
 
 
 function getClosestPondPoint(x, y, pond) {
+    // Hand-painted water is a thick line, not a filled polygon.
+    // Find the nearest point on its centerline and then move out to the bank.
+    if (pond.path && pond.brushRadius) {
+        let nearestX = pond.path[0].x;
+        let nearestY = pond.path[0].y;
+        let closestDistance = Math.hypot(x - nearestX, y - nearestY);
+
+        for (let i = 1; i < pond.path.length; i++) {
+            const a = pond.path[i - 1];
+            const b = pond.path[i];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const lengthSquared = dx * dx + dy * dy;
+            let t = lengthSquared > 0
+                ? ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared
+                : 0;
+            t = Math.max(0, Math.min(1, t));
+
+            const pointX = a.x + dx * t;
+            const pointY = a.y + dy * t;
+            const distance = Math.hypot(x - pointX, y - pointY);
+
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                nearestX = pointX;
+                nearestY = pointY;
+            }
+        }
+
+        if (closestDistance <= pond.brushRadius) {
+            return { x, y, distance: 0 };
+        }
+
+        const offset = pond.brushRadius / closestDistance;
+        return {
+            x: nearestX + (x - nearestX) * offset,
+            y: nearestY + (y - nearestY) * offset,
+            distance: closestDistance - pond.brushRadius
+        };
+    }
+
     if (isPointInsidePolygon(x, y, pond.points)) {
         return { x: x, y: y, distance: 0 };
     }
@@ -1894,11 +1935,9 @@ function getClosestPondPoint(x, y, pond) {
     for (let i = 0; i < pond.points.length; i++) {
         const a = pond.points[i];
         const b = pond.points[(i + 1) % pond.points.length];
-
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const lengthSquared = dx * dx + dy * dy;
-
         let t = 0;
 
         if (lengthSquared > 0) {
@@ -1908,30 +1947,19 @@ function getClosestPondPoint(x, y, pond) {
 
         const pointX = a.x + t * dx;
         const pointY = a.y + t * dy;
-
         const distanceX = x - pointX;
         const distanceY = y - pointY;
-
-        const distanceSquared =
-            distanceX * distanceX + distanceY * distanceY;
+        const distanceSquared = distanceX * distanceX + distanceY * distanceY;
 
         if (distanceSquared < closestDistanceSquared) {
             closestDistanceSquared = distanceSquared;
-
-            closestPoint = {
-                x: pointX,
-                y: pointY
-            };
+            closestPoint = { x: pointX, y: pointY };
         }
     }
 
-    if (closestPoint) {
-        closestPoint.distance = Math.sqrt(closestDistanceSquared);
-    }
-
+    if (closestPoint) closestPoint.distance = Math.sqrt(closestDistanceSquared);
     return closestPoint;
 }
-
 
 function findNearestPond(x, y, radius, creature = null) {
     let closestPond = null;
@@ -1940,6 +1968,14 @@ function findNearestPond(x, y, radius, creature = null) {
     const nearbyPonds = getNearbySpatialItems(
         pondSpatialGrid, x, y, radius + 300
     );
+
+    // Long hand-painted rivers can have a center far from the creature.
+    // Include painted strokes directly so their outer sections remain reachable.
+    for (const pond of ponds) {
+        if (pond.path && pond.brushRadius && !nearbyPonds.includes(pond)) {
+            nearbyPonds.push(pond);
+        }
+    }
 
     for (const pond of nearbyPonds) {
         const point = getClosestPondPoint(x, y, pond);
@@ -4483,31 +4519,60 @@ function drawPonds(time) {
     const left = -cameraX - 1000, top = -cameraY - 1000;
     const right = left + canvas.width / ZOOM + 2000;
     const bottom = top + canvas.height / ZOOM + 2000;
-    function tracePolygon(points,cx,cy,scale) {
+
+    function tracePolygon(points, cx, cy, scale) {
         ctx.beginPath();
-        for(let j=0;j<points.length;j++){
-            const a=points[j],b=points[(j+1)%points.length];
-            const ax=cx+(a.x-cx)*scale,ay=cy+(a.y-cy)*scale;
-            const bx=cx+(b.x-cx)*scale,by=cy+(b.y-cy)*scale;
-            const mx=(ax+bx)/2,my=(ay+by)/2;
-            if(j===0)ctx.moveTo(mx,my);
-            ctx.quadraticCurveTo(ax,ay,mx,my);
+        for (let j = 0; j < points.length; j++) {
+            const a = points[j], b = points[(j + 1) % points.length];
+            const ax = cx + (a.x - cx) * scale;
+            const ay = cy + (a.y - cy) * scale;
+            const bx = cx + (b.x - cx) * scale;
+            const by = cy + (b.y - cy) * scale;
+            const mx = (ax + bx) / 2, my = (ay + by) / 2;
+            if (j === 0) ctx.moveTo(mx, my);
+            ctx.quadraticCurveTo(ax, ay, mx, my);
         }
         ctx.closePath();
     }
-    // Only inspect ponds in nearby spatial-grid cells instead of every pond.
+
     const visiblePonds = getSpatialItemsInBounds(
         pondSpatialGrid, left, top, right, bottom, visiblePondBuffer
     );
 
-    for(const pond of visiblePonds){
-        if(pond.x+pond.radius*2<left||pond.x-pond.radius*2>right||pond.y+pond.radius*2<top||pond.y-pond.radius*2>bottom)continue;
-        // Use the same boundary for rendering and water detection so erasing works
-        // for both generated ponds and brush-painted ponds.
-        const scale = pond.path && pond.brushRadius ? 1 : pulse;
+    // A river may cross the viewport even when its bounding-box center does not.
+    for (const pond of ponds) {
+        if (!pond.path || !pond.brushRadius || visiblePonds.includes(pond)) continue;
+        if (
+            pond.x + pond.radius < left ||
+            pond.x - pond.radius > right ||
+            pond.y + pond.radius < top ||
+            pond.y - pond.radius > bottom
+        ) continue;
+        visiblePonds.push(pond);
+    }
+
+    // Collect hand-painted paths by brush width. One Canvas stroke operation per
+    // width paints their union, so overlapping strokes look like one water body.
+    const paintedStrokeGroups = new Map();
+
+    for (const pond of visiblePonds) {
+        if (
+            pond.x + pond.radius * 2 < left ||
+            pond.x - pond.radius * 2 > right ||
+            pond.y + pond.radius * 2 < top ||
+            pond.y - pond.radius * 2 > bottom
+        ) continue;
+
+        if (pond.path && pond.brushRadius) {
+            const key = pond.brushRadius;
+            if (!paintedStrokeGroups.has(key)) paintedStrokeGroups.set(key, []);
+            paintedStrokeGroups.get(key).push(pond.path);
+            continue;
+        }
+
+        const scale = pulse;
 
         if (lowPolyMode) {
-            // Clip the water facets to the pond outline, preserving erased holes.
             ctx.save();
             ctx.beginPath();
             for (let i = 0; i < pond.points.length; i++) {
@@ -4529,7 +4594,6 @@ function drawPonds(time) {
             }
             ctx.clip("evenodd");
 
-            // A stable fan of blue facets gives each lake a low-poly surface.
             const center = { x: pond.x, y: pond.y };
             for (let i = 0; i < pond.points.length; i++) {
                 const a = pond.points[i];
@@ -4546,8 +4610,6 @@ function drawPonds(time) {
                 ctx.lineTo(pond.x + (b.x - pond.x) * scale, pond.y + (b.y - pond.y) * scale);
                 ctx.closePath();
                 ctx.fill();
-
-                // Paint over anti-aliased seams with the same facet color.
                 ctx.lineJoin = "round";
                 ctx.lineWidth = 2 / ZOOM;
                 ctx.strokeStyle = ctx.fillStyle;
@@ -4555,10 +4617,9 @@ function drawPonds(time) {
             }
             ctx.restore();
         } else {
-            ctx.fillStyle="rgba(38, 152, 214, 0.9)";
+            ctx.fillStyle = "rgba(38, 152, 214, 0.9)";
             tracePolygon(pond.points, pond.x, pond.y, scale);
 
-            // Even-odd filling cuts transparent holes without erasing the terrain below.
             if (pond.holes && pond.holes.length) {
                 for (const hole of pond.holes) {
                     if (!hole.length) continue;
@@ -4570,13 +4631,46 @@ function drawPonds(time) {
             ctx.fill("evenodd");
         }
     }
-    if(waterStrokePoints&&waterStrokePoints.length){
-        ctx.save();ctx.strokeStyle="rgba(38, 152, 214, 0.9)";
-        ctx.lineWidth=waterBrushSize;ctx.lineCap="round";ctx.lineJoin="round";
-        ctx.beginPath();ctx.moveTo(waterStrokePoints[0].x,waterStrokePoints[0].y);
-        for(let i=1;i<waterStrokePoints.length;i++)ctx.lineTo(waterStrokePoints[i].x,waterStrokePoints[i].y);
-        if(waterStrokePoints.length===1)ctx.lineTo(waterStrokePoints[0].x+0.01,waterStrokePoints[0].y);
-        ctx.stroke();ctx.restore();
+
+    // Draw each set as one combined shape in both visual modes. This keeps
+    // closed loops hollow, and lets interior brush strokes fill them naturally.
+    for (const [brushRadius, paths] of paintedStrokeGroups) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(38, 152, 214, 0.9)";
+        ctx.lineWidth = brushRadius * 2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+
+        for (const path of paths) {
+            if (!path || !path.length) continue;
+            ctx.moveTo(path[0].x, path[0].y);
+            for (let i = 1; i < path.length; i++) {
+                ctx.lineTo(path[i].x, path[i].y);
+            }
+            if (path.length === 1) ctx.lineTo(path[0].x + 0.01, path[0].y);
+        }
+
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    if (waterStrokePoints && waterStrokePoints.length) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(38, 152, 214, 0.9)";
+        ctx.lineWidth = waterBrushSize;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(waterStrokePoints[0].x, waterStrokePoints[0].y);
+        for (let i = 1; i < waterStrokePoints.length; i++) {
+            ctx.lineTo(waterStrokePoints[i].x, waterStrokePoints[i].y);
+        }
+        if (waterStrokePoints.length === 1) {
+            ctx.lineTo(waterStrokePoints[0].x + 0.01, waterStrokePoints[0].y);
+        }
+        ctx.stroke();
+        ctx.restore();
     }
 }
 
@@ -5040,32 +5134,63 @@ function updatePopulationChart(deltaTime) {
    }
  }
 
- function lowerTerrainForNewPond(pond){
-   const falloffDistance=waterBrushSize*1.5,minMultiplier=0.16-(pond.depth-1)*0.025;
-   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-   for(const point of pond.points){minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);}
-   const startX=Math.max(0,Math.floor((minX-falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
-   const endX=Math.min(elevationColumns-1,Math.ceil((maxX+falloffDistance)/WORLD_WIDTH*(elevationColumns-1)));
-   const startY=Math.max(0,Math.floor((minY-falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
-   const endY=Math.min(elevationRows-1,Math.ceil((maxY+falloffDistance)/WORLD_HEIGHT*(elevationRows-1)));
-   for(let y=startY;y<=endY;y++)for(let x=startX;x<=endX;x++){
-     const wx=x/(elevationColumns-1)*WORLD_WIDTH,wy=y/(elevationRows-1)*WORLD_HEIGHT;
-     let edge=Infinity,inside=false;
-     if(pond.path&&pond.brushRadius){
-       for(let i=1;i<pond.path.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.path[i-1],pond.path[i]));
-       if(pond.path.length===1)edge=Math.hypot(wx-pond.path[0].x,wy-pond.path[0].y);
-       inside=edge<=pond.brushRadius;
-       edge=Math.abs(edge-pond.brushRadius);
-     }else{
-       inside=isPointInsidePolygon(wx,wy,pond.points);
-       for(let i=0;i<pond.points.length;i++)edge=Math.min(edge,distanceToSegment(wx,wy,pond.points[i],pond.points[(i+1)%pond.points.length]));
-     }
-     if(!inside&&edge>falloffDistance)continue;
-     const t=inside?0:edge/falloffDistance,smooth=t*t*(3-2*t);
-     elevationMap[y][x]=Math.min(elevationMap[y][x],minMultiplier+(1-minMultiplier)*smooth);
-   }
- }
-  function buildWaterStrokePolygon(path,radius){
+ function lowerTerrainForNewPond(pond) {
+    const falloffDistance = Math.max(30, pond.brushRadius ? pond.brushRadius * 3 : waterBrushSize * 1.5);
+    const minMultiplier = 0.16 - ((pond.depth || 1) - 1) * 0.025;
+    const points = pond.path && pond.brushRadius ? pond.path : pond.points;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+    for (const point of points) {
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+    }
+
+    const padding = falloffDistance + (pond.brushRadius || 0);
+    const startX = Math.max(0, Math.floor((minX - padding) / WORLD_WIDTH * (elevationColumns - 1)));
+    const endX = Math.min(elevationColumns - 1, Math.ceil((maxX + padding) / WORLD_WIDTH * (elevationColumns - 1)));
+    const startY = Math.max(0, Math.floor((minY - padding) / WORLD_HEIGHT * (elevationRows - 1)));
+    const endY = Math.min(elevationRows - 1, Math.ceil((maxY + padding) / WORLD_HEIGHT * (elevationRows - 1)));
+
+    for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+            const wx = x / (elevationColumns - 1) * WORLD_WIDTH;
+            const wy = y / (elevationRows - 1) * WORLD_HEIGHT;
+            let edge = Infinity;
+            let inside = false;
+
+            if (pond.path && pond.brushRadius) {
+                if (pond.path.length === 1) {
+                    edge = Math.hypot(wx - pond.path[0].x, wy - pond.path[0].y);
+                } else {
+                    for (let i = 1; i < pond.path.length; i++) {
+                        edge = Math.min(edge, distanceToSegment(wx, wy, pond.path[i - 1], pond.path[i]));
+                    }
+                }
+                inside = edge <= pond.brushRadius;
+                edge = Math.abs(edge - pond.brushRadius);
+            } else {
+                inside = isPointInsidePolygon(wx, wy, pond.points);
+                for (let i = 0; i < pond.points.length; i++) {
+                    edge = Math.min(edge, distanceToSegment(
+                        wx, wy, pond.points[i], pond.points[(i + 1) % pond.points.length]
+                    ));
+                }
+            }
+
+            if (!inside && edge > falloffDistance) continue;
+            const t = inside ? 0 : edge / falloffDistance;
+            const smooth = t * t * (3 - 2 * t);
+            elevationMap[y][x] = Math.min(
+                elevationMap[y][x],
+                minMultiplier + (1 - minMultiplier) * smooth
+            );
+        }
+    }
+}
+
+function buildWaterStrokePolygon(path,radius){
    if(path.length===1)return Array.from({length:32},(_,i)=>{const a=i/32*Math.PI*2;return{x:Math.max(0,Math.min(WORLD_WIDTH,path[0].x+Math.cos(a)*radius)),y:Math.max(0,Math.min(WORLD_HEIGHT,path[0].y+Math.sin(a)*radius))};});
    const left=[],right=[];
    for(let i=0;i<path.length;i++){
@@ -5080,59 +5205,146 @@ function updatePopulationChart(deltaTime) {
    for(let i=1;i<steps;i++){const a=sa-i*Math.PI/steps;result.push({x:first.x+Math.cos(a)*radius,y:first.y+Math.sin(a)*radius});}
    return result;
  }
- function finishWaterStroke(){
-   if(!waterStrokePoints||!waterStrokePoints.length)return;
+ function createWaterStrokePond(path, brushRadius, depth) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const point of path) {
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+    }
 
-   const path=waterStrokePoints.map(p=>({x:p.x,y:p.y}));
-   const first=path[0],last=path[path.length-1];
-   const closureDistance=Math.hypot(last.x-first.x,last.y-first.y);
-   const strokeLength=path.reduce((total,p,i)=>i?total+Math.hypot(p.x-path[i-1].x,p.y-path[i-1].y):0,0);
-   const brushRadius=waterBrushSize/2;
-   // A long stroke that finishes close to where it began is a closed outline,
-   // not a thick ribbon. Use the traced outline itself as the pond boundary.
-   const isClosedLoop=path.length>=8&&strokeLength>=brushRadius*8&&closureDistance<=Math.max(brushRadius*1.5,60);
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const boundsRadius = Math.hypot((maxX - minX) / 2, (maxY - minY) / 2);
 
-   let points,center;
-   if(isClosedLoop){
-     if(closureDistance<=Math.max(brushRadius*0.75,30))path.pop();
-     points=path;
-     center={
-       x:points.reduce((sum,p)=>sum+p.x,0)/points.length,
-       y:points.reduce((sum,p)=>sum+p.y,0)/points.length
-     };
-   }else{
-     points=buildWaterStrokePolygon(path,brushRadius);
-     center=path[Math.floor(path.length/2)];
-   }
+    return {
+        x: centerX,
+        y: centerY,
+        radius: boundsRadius + brushRadius,
+        points: [],
+        path,
+        brushRadius,
+        holes: [],
+        depth,
+        shape: "stroke"
+    };
+}
 
-   let radius=0;
-   for(const p of points)radius=Math.max(radius,Math.hypot(p.x-center.x,p.y-center.y));
-   const pond={
-     x:center.x,y:center.y,radius,points,
-     path:isClosedLoop?null:path,
-     brushRadius:isClosedLoop?0:brushRadius,
-     holes:[],depth:waterDepth,
-     shape:isClosedLoop?"closed":"stroke"
-   };
-   ponds.push(pond);
+function finishWaterStroke() {
+    if (!waterStrokePoints || !waterStrokePoints.length) return;
 
-   // Remove flowers covered by the newly painted water.
-   for(let i=flowers.length-1;i>=0;i--){
-     if(isInWater(flowers[i].x,flowers[i].y))flowers.splice(i,1);
-   }
+    // Every gesture stays a thick line. A closed loop is therefore a ring river;
+    // extra strokes painted across its middle fill it in through normal overlap.
+    const path = waterStrokePoints.map(point => ({ x: point.x, y: point.y }));
+    const pond = createWaterStrokePond(path, waterBrushSize / 2, waterDepth);
+    ponds.push(pond);
 
-   lowerTerrainForNewPond(pond);terrainNeedsRefresh=true;pondSpatialGrid=buildSpatialGrid(ponds);
- }
- function removeWaterStroke(path){
-   const erase=buildWaterStrokePolygon(path,waterBrushSize/2);
-   for(const pond of ponds){
-     let touches=path.some(p=>isPointInsidePolygon(p.x,p.y,pond.points));
-     if(!touches)touches=pond.points.some(p=>isPointInsidePolygon(p.x,p.y,erase));
-     if(touches){pond.holes=pond.holes||[];pond.holes.push(erase);}
-   }
-   pondSpatialGrid=buildSpatialGrid(ponds);
- }
- function applyWaterTool(position){
+    for (let i = flowers.length - 1; i >= 0; i--) {
+        if (isInWater(flowers[i].x, flowers[i].y)) flowers.splice(i, 1);
+    }
+
+    lowerTerrainForNewPond(pond);
+    terrainNeedsRefresh = true;
+    pondSpatialGrid = buildSpatialGrid(ponds);
+}
+
+function distanceToWaterPath(x, y, path) {
+    if (!path || !path.length) return Infinity;
+    if (path.length === 1) return Math.hypot(x - path[0].x, y - path[0].y);
+
+    let closest = Infinity;
+    for (let i = 1; i < path.length; i++) {
+        closest = Math.min(closest, distanceToSegment(x, y, path[i - 1], path[i]));
+    }
+    return closest;
+}
+
+function splitWaterStrokeAroundEraser(targetPath, erasePath, clearance) {
+    if (!targetPath.length) return [];
+
+    const spacing = Math.max(2, Math.min(8, clearance * 0.5));
+    const samples = [targetPath[0]];
+
+    for (let i = 1; i < targetPath.length; i++) {
+        const a = targetPath[i - 1];
+        const b = targetPath[i];
+        const distance = Math.hypot(b.x - a.x, b.y - a.y);
+        const steps = Math.max(1, Math.ceil(distance / spacing));
+
+        for (let step = 1; step <= steps; step++) {
+            const t = step / steps;
+            samples.push({
+                x: a.x + (b.x - a.x) * t,
+                y: a.y + (b.y - a.y) * t
+            });
+        }
+    }
+
+    const fragments = [];
+    let current = [];
+
+    function finishFragment() {
+        if (current.length) fragments.push(current);
+        current = [];
+    }
+
+    for (const point of samples) {
+        const erased = distanceToWaterPath(point.x, point.y, erasePath) <= clearance;
+        if (erased) {
+            finishFragment();
+        } else {
+            current.push(point);
+        }
+    }
+    finishFragment();
+
+    return fragments;
+}
+
+function removeWaterStroke(path) {
+    const eraseRadius = waterBrushSize / 2;
+    const erase = buildWaterStrokePolygon(path, eraseRadius);
+
+    for (let i = ponds.length - 1; i >= 0; i--) {
+        const pond = ponds[i];
+
+        if (pond.path && pond.brushRadius) {
+            const fragments = splitWaterStrokeAroundEraser(
+                pond.path, path, pond.brushRadius + eraseRadius
+            );
+
+            if (!fragments.length) {
+                ponds.splice(i, 1);
+                continue;
+            }
+
+            const replacements = fragments.map(fragment => ({
+                ...pond,
+                ...createWaterStrokePond(fragment, pond.brushRadius, pond.depth),
+                holes: pond.holes || []
+            }));
+            ponds.splice(i, 1, ...replacements);
+            continue;
+        }
+
+        let touches = path.some(point => isPointInsidePolygon(point.x, point.y, pond.points));
+        if (!touches) {
+            touches = pond.points.some(point =>
+                distanceToWaterPath(point.x, point.y, path) <= eraseRadius
+            );
+        }
+
+        if (touches) {
+            pond.holes = pond.holes || [];
+            pond.holes.push(erase);
+        }
+    }
+
+    pondSpatialGrid = buildSpatialGrid(ponds);
+}
+
+function applyWaterTool(position){
    if(!waterStrokePoints)waterStrokePoints=[position];
    else{
      const previous=waterStrokePoints[waterStrokePoints.length-1],distance=Math.hypot(position.x-previous.x,position.y-previous.y),spacing=Math.max(12,waterBrushSize*0.12),steps=Math.max(1,Math.ceil(distance/spacing));
