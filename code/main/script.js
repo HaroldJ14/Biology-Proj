@@ -915,6 +915,14 @@ const onlineLobby = document.getElementById("onlineLobby");
 const closeOnlineLobbyButton = document.getElementById("closeOnlineLobby");
 const onlineStatus = document.getElementById("onlineStatus");
 const onlineViews = [...onlineLobby.querySelectorAll(".onlineView")];
+const friendSearchInput = document.getElementById("friendSearchInput");
+const friendSearchButton = document.getElementById("friendSearchButton");
+const friendSearchResults = document.getElementById("friendSearchResults");
+const friendRequestsList = document.getElementById("friendRequestsList");
+const friendsList = document.getElementById("friendsList");
+const friendsStatus = document.getElementById("friendsStatus");
+let friendPresenceTimer = null;
+let friendRefreshTimer = null;
 const onlineAuthPanel = document.getElementById("onlineAuthPanel");
 const onlineAccountBar = document.getElementById("onlineAccountBar");
 const onlineAccountUsername = document.getElementById("onlineAccountUsername");
@@ -1144,6 +1152,7 @@ onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
         showOnlineView(view);
         if (view === "discover") await loadDiscoverWorlds();
         if (view === "mine") await loadMyOnlineWorlds();
+        if (view === "friends") await refreshFriendsPanel();
     });
 });
 
@@ -1336,6 +1345,203 @@ onlineSignOutButton.addEventListener("click", async () => {
     }
 });
 
+// ======================
+ // FRIENDS + ONLINE STATUS
+ // ======================
+function setFriendsStatus(message, isError = false) {
+    friendsStatus.textContent = message;
+    friendsStatus.classList.toggle("error", isError);
+}
+
+function stopFriendPresence() {
+    if (friendPresenceTimer !== null) window.clearInterval(friendPresenceTimer);
+    if (friendRefreshTimer !== null) window.clearInterval(friendRefreshTimer);
+    friendPresenceTimer = null;
+    friendRefreshTimer = null;
+}
+
+async function updateMyOnlinePresence() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+    const { error } = await onlineSupabase
+        .from("user_presence")
+        .upsert(
+            { user_id: currentOnlineUser.id, last_seen: new Date().toISOString() },
+            { onConflict: "user_id" }
+        );
+    if (error) console.warn("Friend presence update failed:", error.message);
+}
+
+function startFriendPresence() {
+    stopFriendPresence();
+    if (!onlineSupabase || !currentOnlineUser) return;
+    updateMyOnlinePresence();
+    friendPresenceTimer = window.setInterval(updateMyOnlinePresence, 25000);
+    friendRefreshTimer = window.setInterval(() => {
+        if (currentOnlineUser && currentOnlineView === "friends" && !onlineLobby.hidden) {
+            refreshFriendsPanel();
+        }
+    }, 20000);
+}
+
+function makeFriendCard(username, detail) {
+    const card = document.createElement("div");
+    card.className = "onlineWorldCard";
+    const name = document.createElement("strong");
+    name.textContent = username;
+    card.append(name);
+    if (detail) {
+        const note = document.createElement("p");
+        note.textContent = detail;
+        card.append(note);
+    }
+    return card;
+}
+
+async function searchFriends() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+    const query = friendSearchInput.value.trim();
+    if (query.length < 2) {
+        friendSearchResults.replaceChildren(makeFriendCard("Enter at least 2 characters", "Search uses Biology-Proj usernames."));
+        return;
+    }
+    friendSearchButton.disabled = true;
+    friendSearchButton.textContent = "Searching…";
+    try {
+        const { data, error } = await onlineSupabase.rpc("search_users_by_username", { p_query: query });
+        if (error) throw error;
+        friendSearchResults.replaceChildren();
+        if (!data?.length) {
+            friendSearchResults.append(makeFriendCard("No players found", "Try another username."));
+            return;
+        }
+        data.forEach(player => {
+            const card = makeFriendCard(player.username,
+                player.relationship === "friends" ? "Already friends" :
+                player.relationship === "incoming" ? "They sent you a request" :
+                player.relationship === "outgoing" ? "Request already sent" : "Biology-Proj player");
+            if (player.relationship === "none") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "onlinePrimary";
+                button.textContent = "Add friend";
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    button.textContent = "Sending…";
+                    const { error: sendError } = await onlineSupabase.rpc("send_friend_request", { p_target_user_id: player.user_id });
+                    if (sendError) {
+                        setFriendsStatus(sendError.message, true);
+                        button.disabled = false;
+                        button.textContent = "Add friend";
+                    } else {
+                        setFriendsStatus("Friend request sent to " + player.username + "!");
+                        await searchFriends();
+                        await loadFriendRequests();
+                    }
+                });
+                card.append(button);
+            }
+            friendSearchResults.append(card);
+        });
+    } catch (error) {
+        friendSearchResults.replaceChildren(makeFriendCard("Search failed", error.message || "Please try again."));
+    } finally {
+        friendSearchButton.disabled = false;
+        friendSearchButton.textContent = "Search";
+    }
+}
+
+async function loadFriendRequests() {
+    const { data, error } = await onlineSupabase.rpc("get_friend_requests");
+    if (error) throw error;
+    friendRequestsList.replaceChildren();
+    if (!data?.length) {
+        friendRequestsList.append(makeFriendCard("No pending requests", ""));
+        return;
+    }
+    data.forEach(request => {
+        const card = makeFriendCard(request.username,
+            request.direction === "incoming" ? "Incoming friend request" : "Friend request sent");
+        if (request.direction === "incoming") {
+            const actions = document.createElement("div");
+            actions.className = "onlineFriendActions";
+            [["Accept", true], ["Decline", false]].forEach(([label, accept]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "onlinePrimary";
+                button.textContent = label;
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    const { error: responseError } = await onlineSupabase.rpc("respond_to_friend_request", {
+                        p_request_id: request.request_id, p_accept: accept
+                    });
+                    if (responseError) {
+                        setFriendsStatus(responseError.message, true);
+                        button.disabled = false;
+                    } else {
+                        setFriendsStatus(accept ? "You are now friends with " + request.username + "!" : "Request declined.");
+                        await refreshFriendsPanel();
+                    }
+                });
+                actions.append(button);
+            });
+            card.append(actions);
+        }
+        friendRequestsList.append(card);
+    });
+}
+
+async function loadFriendsList() {
+    const { data, error } = await onlineSupabase.rpc("get_my_friends");
+    if (error) throw error;
+    friendsList.replaceChildren();
+    if (!data?.length) {
+        friendsList.append(makeFriendCard("No friends yet", "Search for a username above to add someone."));
+        return;
+    }
+    data.forEach(friend => {
+        const online = Boolean(friend.is_online);
+        const card = makeFriendCard(friend.username, online ? "Online now" : "Offline");
+        const status = document.createElement("span");
+        status.className = "onlineFriendDot " + (online ? "online" : "offline");
+        status.setAttribute("aria-label", online ? "Online" : "Offline");
+        card.prepend(status);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "onlineTextButton";
+        remove.textContent = "Remove friend";
+        remove.addEventListener("click", async () => {
+            if (!window.confirm("Remove " + friend.username + " from your friends?")) return;
+            remove.disabled = true;
+            const { error: removeError } = await onlineSupabase.rpc("remove_friend", { p_friend_id: friend.friend_id });
+            if (removeError) {
+                setFriendsStatus(removeError.message, true);
+                remove.disabled = false;
+            } else {
+                setFriendsStatus(friend.username + " was removed from your friends.");
+                await loadFriendsList();
+            }
+        });
+        card.append(remove);
+        friendsList.append(card);
+    });
+}
+
+async function refreshFriendsPanel() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+    setFriendsStatus("Updating friends…");
+    try {
+        await Promise.all([loadFriendRequests(), loadFriendsList()]);
+        setFriendsStatus("Friends list is up to date.");
+    } catch (error) {
+        setFriendsStatus(error.message || "Couldn't load friends.", true);
+    }
+}
+
+friendSearchButton.addEventListener("click", searchFriends);
+friendSearchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") searchFriends();
+});
+
 if (!onlineSupabase) {
     setOnlineAuthStatus("Supabase isn't connected yet. Add your project URL and publishable/anon key to supabase-config.js.");
     onlineSignInForm.querySelector('button[type="submit"]').disabled = true;
@@ -1346,6 +1552,8 @@ if (!onlineSupabase) {
 } else {
     onlineSupabase.auth.onAuthStateChange((event, session) => {
         currentOnlineUser = session?.user || null;
+
+        if (event === "SIGNED_OUT" || !session?.user) stopFriendPresence();
 
         if (event === "PASSWORD_RECOVERY") {
             currentOnlineUsername = "";
@@ -1360,7 +1568,10 @@ if (!onlineSupabase) {
         renderOnlineAccount();
 
         if (session?.user) {
-            window.setTimeout(() => loadOnlineProfile(session.user), 0);
+            window.setTimeout(async () => {
+                await loadOnlineProfile(session.user);
+                if (currentOnlineUser?.id === session.user.id) startFriendPresence();
+            }, 0);
         }
     });
 }
