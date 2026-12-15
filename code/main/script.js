@@ -1377,6 +1377,36 @@ function setOnlineStatus(message, isError = false) {
     onlineStatus.classList.toggle("error", isError);
 }
 
+async function enterOnlineEcosystem(worldId, worldName) {
+    if (!onlineSupabase || !currentOnlineUser) { setOnlineStatus("Sign in before entering an ecosystem.", true); return; }
+    setOnlineStatus("Loading " + (worldName || "your ecosystem") + " settings…");
+    const { data: world, error } = await onlineSupabase.from("online_ecosystems").select("id,name,simulation_settings").eq("id", worldId).single();
+    if (error) { setOnlineStatus("Couldn't load this ecosystem's settings: " + error.message, true); return; }
+    const settings = world.simulation_settings || {};
+    const bounded = (value, fallback, min, max, step = 1) => { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n / step) * step)) : fallback; };
+    const useYourMode = settings.your_mode === true;
+    yourModeToggle.checked = useYourMode;
+    yourFlowerCountInput.value = bounded(settings.starting_flowers, 10000, 0, 15000);
+    yourHerbivoreCountInput.value = bounded(settings.starting_herbivores, HERBIVORE_COUNT, 0, 10000);
+    yourCarnivoreCountInput.value = bounded(settings.starting_carnivores, 175, 0, 5000);
+    yourWorldWidthInput.value = bounded(settings.world_width, 40000, 5000, 80000, 2500);
+    yourWorldHeightInput.value = bounded(settings.world_height, 22500, 5000, 80000, 2500);
+    updateYourModeInputs();
+    const width = useYourMode ? getWorldDimension(yourWorldWidthInput, 40000) : 40000;
+    const height = useYourMode ? getWorldDimension(yourWorldHeightInput, 22500) : 22500;
+    if (WORLD_WIDTH !== width || WORLD_HEIGHT !== height) {
+        WORLD_WIDTH = width; WORLD_HEIGHT = height; worldColumns = WORLD_WIDTH / CHUNK_SIZE; worldRows = Math.ceil(WORLD_HEIGHT / CHUNK_SIZE);
+        elevationColumns = Math.max(50, Math.round(WORLD_WIDTH / 100)); elevationRows = Math.max(50, Math.round(WORLD_HEIGHT / 100)); elevationMap.length = 0;
+        for (let y = 0; y < elevationRows; y++) elevationMap[y] = Array.from({length:elevationColumns}, () => Math.random());
+    }
+    const color = settings.genetic_starting_color;
+    selectedGeneticColor = color && Number.isFinite(Number(color.h)) && Number.isFinite(Number(color.s)) && Number.isFinite(Number(color.l)) ? {h:bounded(color.h,0,0,360),s:bounded(color.s,0,0,100),l:bounded(color.l,100,70,100)} : {h:0,s:0,l:100};
+    geneticVariationToggle.checked = settings.genetic_variation_mode === true; setGeneticVariationMode(geneticVariationToggle.checked);
+    weatherModeToggle.checked = settings.weather_mode === true; weatherModeEnabled = weatherModeToggle.checked;
+    creativeModeToggle.checked = settings.creative_mode === true; applyCreativeModeSettings();
+    generateFreshWorld(); yourModeToggle.checked = false; updateYourModeInputs(); startSimulationButton.click();
+    setOnlineStatus("Entered " + (world.name || worldName || "ecosystem") + " using its saved simulation settings!");
+}
 function makeOnlineWorldCard(world, isOwner = false) {
     const card = document.createElement("article");
     card.className = "onlineWorldCard";
@@ -1508,7 +1538,10 @@ function makeOnlineWorldCard(world, isOwner = false) {
             }
         });
 
-        card.append(visibility, editButton, editor);
+        const enterButton = document.createElement("button");
+        enterButton.type = "button"; enterButton.className = "onlinePrimary"; enterButton.textContent = "Enter World";
+        enterButton.addEventListener("click", async () => { enterButton.disabled = true; enterButton.textContent = "Loading…"; try { await enterOnlineEcosystem(world.id, world.name); } finally { enterButton.disabled = false; enterButton.textContent = "Enter World"; } });
+        card.append(visibility, enterButton, editButton, editor);
     } else {
         const joinButton = document.createElement("button");
         joinButton.type = "button";
@@ -1525,8 +1558,9 @@ function makeOnlineWorldCard(world, isOwner = false) {
                 joinButton.disabled = false;
                 return;
             }
-            setOnlineStatus("You've joined " + (data?.name || world.name) + "! Loading the actual ecosystem will be the next multiplayer step.");
-            joinButton.textContent = "Joined";
+            joinButton.textContent = "Loading world…";
+            await enterOnlineEcosystem(world.id, data?.name || world.name);
+            joinButton.textContent = "Entered";
         });
         card.append(joinButton);
     }
@@ -1538,7 +1572,7 @@ async function loadDiscoverWorlds() {
     onlineDiscoverList.textContent = "Finding public ecosystems…";
     const { data, error } = await onlineSupabase
         .from("online_ecosystems")
-        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,created_at")
+        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,simulation_settings,created_at")
         .eq("visibility", "public")
         .order("created_at", { ascending: false })
         .limit(50);
@@ -1559,7 +1593,7 @@ async function loadMyOnlineWorlds() {
     onlineMineList.textContent = "Loading your ecosystems…";
     const { data, error } = await onlineSupabase
         .from("online_ecosystems")
-        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,created_at")
+        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,simulation_settings,created_at")
         .eq("owner_id", currentOnlineUser.id)
         .order("created_at", { ascending: false });
     onlineMineList.replaceChildren();
