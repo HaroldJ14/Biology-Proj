@@ -908,25 +908,95 @@ const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
 
 // ======================
-// ONLINE ECOSYSTEMS LOBBY
+// ONLINE ECOSYSTEMS LOBBY + ACCOUNT AUTHENTICATION
 // ======================
 const openOnlineEcosystemsButton = document.getElementById("openOnlineEcosystems");
 const onlineLobby = document.getElementById("onlineLobby");
 const closeOnlineLobbyButton = document.getElementById("closeOnlineLobby");
 const onlineStatus = document.getElementById("onlineStatus");
 const onlineViews = [...onlineLobby.querySelectorAll(".onlineView")];
+const onlineAuthPanel = document.getElementById("onlineAuthPanel");
+const onlineAccountBar = document.getElementById("onlineAccountBar");
+const onlineAccountUsername = document.getElementById("onlineAccountUsername");
+const onlineAuthStatus = document.getElementById("onlineAuthStatus");
+const onlineSignInForm = document.getElementById("onlineSignInForm");
+const onlineSignUpForm = document.getElementById("onlineSignUpForm");
+const onlineSignInEmail = document.getElementById("onlineSignInEmail");
+const onlineSignInPassword = document.getElementById("onlineSignInPassword");
+const onlineSignUpUsername = document.getElementById("onlineSignUpUsername");
+const onlineSignUpEmail = document.getElementById("onlineSignUpEmail");
+const onlineSignUpPassword = document.getElementById("onlineSignUpPassword");
+const onlineSignUpConfirm = document.getElementById("onlineSignUpConfirm");
+const onlineForgotPasswordButton = document.getElementById("onlineForgotPassword");
+const onlineSignOutButton = document.getElementById("onlineSignOut");
+const onlineAuthTabs = [...onlineLobby.querySelectorAll("[data-auth-mode]")];
+
+const authConfig = window.BIOLOGY_PROJ_AUTH_CONFIG || {};
+let onlineAuthClient = null;
+let currentOnlineUser = null;
+let currentOnlineView = "home";
+
+if (
+    window.supabase &&
+    typeof authConfig.url === "string" &&
+    typeof authConfig.anonKey === "string" &&
+    authConfig.url.startsWith("https://") &&
+    authConfig.anonKey.length > 20
+) {
+    onlineAuthClient = window.supabase.createClient(authConfig.url, authConfig.anonKey);
+}
+
+function setOnlineAuthStatus(message, isError = false) {
+    onlineAuthStatus.textContent = message;
+    onlineAuthStatus.classList.toggle("error", isError);
+}
+
+function setOnlineAuthMode(mode) {
+    const creating = mode === "signup";
+    onlineSignInForm.hidden = creating;
+    onlineSignUpForm.hidden = !creating;
+    onlineAuthTabs.forEach(tab => {
+        const selected = tab.dataset.authMode === mode;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+    });
+    setOnlineAuthStatus("");
+}
+
+function renderOnlineAccount() {
+    const signedIn = Boolean(currentOnlineUser);
+    onlineAuthPanel.hidden = signedIn;
+    onlineAccountBar.hidden = !signedIn;
+
+    if (signedIn) {
+        const username = currentOnlineUser.user_metadata?.username || "Explorer";
+        onlineAccountUsername.textContent = username;
+        onlineViews.forEach(view => {
+            view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
+        });
+        onlineStatus.textContent = "Signed in. Online world hosting and visits are the next stage.";
+    } else {
+        onlineViews.forEach(view => { view.hidden = true; });
+    }
+}
 
 function showOnlineView(viewName) {
+    if (!currentOnlineUser) {
+        setOnlineAuthStatus("Sign in or create an account to enter Online Ecosystems.");
+        return;
+    }
+
+    currentOnlineView = viewName;
     onlineViews.forEach(view => {
         view.hidden = view.id !== "online" + viewName[0].toUpperCase() + viewName.slice(1);
     });
-    onlineStatus.textContent = "Online services are not connected yet. This is the lobby preview.";
 }
 
 openOnlineEcosystemsButton.addEventListener("click", () => {
     mainMenuContent.classList.add("online-open");
     onlineLobby.hidden = false;
-    showOnlineView("home");
+    if (currentOnlineUser) showOnlineView("home");
+    else renderOnlineAccount();
 });
 
 closeOnlineLobbyButton.addEventListener("click", () => {
@@ -934,9 +1004,149 @@ closeOnlineLobbyButton.addEventListener("click", () => {
     mainMenuContent.classList.remove("online-open");
 });
 
+onlineAuthTabs.forEach(tab => {
+    tab.addEventListener("click", () => setOnlineAuthMode(tab.dataset.authMode));
+});
+
 onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
     button.addEventListener("click", () => showOnlineView(button.dataset.onlineView));
 });
+
+onlineSignUpForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!onlineAuthClient) {
+        setOnlineAuthStatus("Account service isn't connected yet. Follow the setup guide in the project's supabase folder.", true);
+        return;
+    }
+
+    const username = onlineSignUpUsername.value.trim();
+    const email = onlineSignUpEmail.value.trim();
+    const password = onlineSignUpPassword.value;
+    const confirmation = onlineSignUpConfirm.value;
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        setOnlineAuthStatus("Usernames must be 3–20 characters and use only letters, numbers, or underscores.", true);
+        return;
+    }
+    if (password !== confirmation) {
+        setOnlineAuthStatus("Those passwords don't match yet.", true);
+        return;
+    }
+
+    const submitButton = onlineSignUpForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating account…";
+    setOnlineAuthStatus("Creating your account…");
+
+    try {
+        const { data, error } = await onlineAuthClient.auth.signUp({
+            email,
+            password,
+            options: {
+                data: { username }
+            }
+        });
+
+        if (error) throw error;
+
+        if (data.session && data.user) {
+            currentOnlineUser = data.user;
+            renderOnlineAccount();
+            setOnlineAuthStatus("Account created. Welcome to Biology-Proj!");
+        } else {
+            setOnlineAuthStatus("Account created! Check your email for the confirmation link. Your username is reserved once the account is confirmed.");
+        }
+    } catch (error) {
+        setOnlineAuthStatus(error.message || "Account creation failed. Please try again.", true);
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Create account";
+    }
+});
+
+onlineSignInForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!onlineAuthClient) {
+        setOnlineAuthStatus("Account service isn't connected yet. Follow the setup guide in the project's supabase folder.", true);
+        return;
+    }
+
+    const email = onlineSignInEmail.value.trim();
+    const password = onlineSignInPassword.value;
+    const submitButton = onlineSignInForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Signing in…";
+    setOnlineAuthStatus("Signing in…");
+
+    try {
+        const { data, error } = await onlineAuthClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentOnlineUser = data.user;
+        renderOnlineAccount();
+        onlineSignInForm.reset();
+    } catch (error) {
+        setOnlineAuthStatus(error.message || "Sign-in failed. Check your details and try again.", true);
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Sign in";
+    }
+});
+
+onlineForgotPasswordButton.addEventListener("click", async () => {
+    if (!onlineAuthClient) {
+        setOnlineAuthStatus("Password recovery becomes available after the account service is connected.", true);
+        return;
+    }
+
+    const email = onlineSignInEmail.value.trim();
+    if (!email) {
+        setOnlineAuthStatus("Enter your email address above first, then choose Forgot password.");
+        onlineSignInEmail.focus();
+        return;
+    }
+
+    const { error } = await onlineAuthClient.auth.resetPasswordForEmail(email);
+    setOnlineAuthStatus(
+        error ? (error.message || "Password reset could not be sent.") : "Password reset instructions have been sent if that email has an account.",
+        Boolean(error)
+    );
+});
+
+onlineSignOutButton.addEventListener("click", async () => {
+    if (!onlineAuthClient) return;
+    const { error } = await onlineAuthClient.auth.signOut();
+    if (error) {
+        setOnlineAuthStatus(error.message || "Sign out failed.", true);
+        return;
+    }
+    currentOnlineUser = null;
+    renderOnlineAccount();
+    setOnlineAuthMode("signin");
+    setOnlineAuthStatus("You have signed out.");
+});
+
+if (!onlineAuthClient) {
+    setOnlineAuthStatus("Account setup is not connected yet. The forms will become active after the project URL and public key are added.");
+    onlineSignInForm.querySelector('button[type="submit"]').disabled = true;
+    onlineSignUpForm.querySelector('button[type="submit"]').disabled = true;
+    onlineForgotPasswordButton.disabled = true;
+} else {
+    onlineAuthClient.auth.onAuthStateChange((_event, session) => {
+        currentOnlineUser = session?.user || null;
+        renderOnlineAccount();
+    });
+
+    onlineAuthClient.auth.getSession().then(({ data, error }) => {
+        if (error) {
+            setOnlineAuthStatus(error.message || "Could not restore your sign-in session.", true);
+            return;
+        }
+        currentOnlineUser = data.session?.user || null;
+        renderOnlineAccount();
+    });
+}
 
 document.getElementById("prepareOnlineWorld").addEventListener("click", () => {
     const name = document.getElementById("onlineWorldName").value.trim();
@@ -944,13 +1154,13 @@ document.getElementById("prepareOnlineWorld").addEventListener("click", () => {
         onlineStatus.textContent = "Please give your ecosystem a name first.";
         return;
     }
-    onlineStatus.textContent = "Settings ready for: " + name + ". Creating rooms and invitation codes will be enabled when the online backend is connected.";
+    onlineStatus.textContent = "Settings ready for: " + name + ". Account sign-in works independently; online world hosting is the next stage.";
 });
 
 document.getElementById("checkOnlineInvite").addEventListener("click", () => {
     const code = document.getElementById("onlineInviteCode").value.trim();
     onlineStatus.textContent = code
-        ? "Invitation codes will be checked when the online server is connected."
+        ? "Invitation codes will be checked when online world hosting is connected."
         : "Enter an invitation code first.";
 });
 
