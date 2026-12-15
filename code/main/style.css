@@ -1040,3 +1040,19 @@ select:focus-visible {
 .onlineYourModeOptions input { min-width:0; padding:8px 9px; }
 .onlineYourModeOptions input:disabled { opacity:.48; }
 @media (max-width:420px) { .onlineYourModeOptions { grid-template-columns:1fr; } }
+
+/* FRIENDS */
+.onlineFriendSearch { display:grid; gap:8px; margin:10px 0 20px; }
+.onlineFriendSearch > label { color:rgba(255,255,255,.86); font-size:13px; }
+.onlineFriendSearchRow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+.onlineFriendSearchRow input { min-width:0; box-sizing:border-box; padding:11px 12px; border:1px solid rgba(255,255,255,.25); border-radius:8px; background:#172b29; color:white; font:inherit; }
+.onlineFriendSearchRow .onlinePrimary { width:auto; margin:0; padding:11px 16px; }
+#onlineFriends h4 { margin:22px 0 8px; color:#a8edbd; font-size:16px; }
+.onlineFriendDot { display:inline-block; width:10px; height:10px; margin-right:7px; border-radius:50%; vertical-align:middle; }
+.onlineFriendDot.online { background:#52d477; box-shadow:0 0 8px rgba(82,212,119,.7); }
+.onlineFriendDot.offline { background:#9299a3; }
+.onlineFriendActions { display:flex; gap:8px; flex-wrap:wrap; }
+.onlineFriendActions .onlinePrimary { flex:1; min-width:90px; }
+.onlineTextButton { justify-self:start; padding:7px 10px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(255,255,255,.07); color:white; cursor:pointer; font:inherit; font-size:11px; }
+#friendsStatus.error { color:#ffaaa7; }
+@media(max-width:420px) { .onlineFriendSearchRow { grid-template-columns:1fr; } }
