@@ -1385,6 +1385,7 @@ let lastOnlineSnapshotTime = 0;
 let lastOnlinePlantSnapshotTime = 0;
 let onlineWorldTransferCounter = 0;
 let onlineWorldTransferBusy = false;
+let onlineWorldTransferPendingFull = false;
 let pendingOnlineWorldTransfer = null;
 
 function makeOnlineCreatureSnapshot() {
@@ -1443,12 +1444,12 @@ function applyOnlineCreatureSnapshot(snapshot) {
 
 async function sendOnlineCreatureSnapshot() {
     if (!isOnlineHost || !activeOnlineChannel) return;
-    const { error } = await activeOnlineChannel.send({
+    const status = await activeOnlineChannel.send({
         type: "broadcast",
         event: "creature_snapshot",
         payload: makeOnlineCreatureSnapshot()
     });
-    if (error) setOnlineStatus("Live sync send failed: " + error.message, true);
+    if (status !== "ok") setOnlineStatus("Live creature sync send failed (" + String(status) + ").", true);
 }
 
 function makeOnlineWorldTransfer(includeTerrain = true, includePonds = true, includePlants = true) {
@@ -1487,7 +1488,11 @@ function makeOnlineWorldTransfer(includeTerrain = true, includePonds = true, inc
 }
 
 async function sendOnlineWorldTransfer(includeTerrain = true, includePonds = true, includePlants = true) {
-    if (!isOnlineHost || !activeOnlineChannel || onlineWorldTransferBusy) return;
+    if (!isOnlineHost || !activeOnlineChannel) return;
+    if (onlineWorldTransferBusy) {
+        if (includeTerrain || includePonds) onlineWorldTransferPendingFull = true;
+        return;
+    }
     onlineWorldTransferBusy = true;
     try {
         const chunks = makeOnlineWorldTransfer(includeTerrain, includePonds, includePlants);
@@ -1514,6 +1519,10 @@ async function sendOnlineWorldTransfer(includeTerrain = true, includePonds = tru
         await send("world_transfer_end", { transfer_id: transferId });
     } finally {
         onlineWorldTransferBusy = false;
+        if (onlineWorldTransferPendingFull && isOnlineHost && activeOnlineChannel) {
+            onlineWorldTransferPendingFull = false;
+            sendOnlineWorldTransfer(true, true, true);
+        }
     }
 }
 
