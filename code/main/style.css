@@ -386,6 +386,8 @@ body.simulation-running #toggleMusic { display: block; }
 .onlineAuthStatus.error { color:#ffaaaa; }
 .onlineAccountBar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:14px 0; padding:10px 12px; border:1px solid rgba(117,217,155,.35); border-radius:9px; background:rgba(65,145,95,.15); color:white; font-size:12px; }
 .onlineAccountBar[hidden] { display:none !important; }
+.onlineAccountIdentity { display:grid; gap:3px; }
+.onlineAccountIdentity small { color:rgba(255,255,255,.65); font-size:10px; }
 
 @media(max-width:700px) {
     #onlineLobby { padding:17px; max-height:84vh; }
