@@ -1379,6 +1379,73 @@ function setOnlineStatus(message, isError = false) {
 
 let activeOnlineChannel = null;
 let activeOnlineWorldId = null;
+let isOnlineHost = false;
+let onlineSnapshotReceived = false;
+let lastOnlineSnapshotTime = 0;
+
+function makeOnlineCreatureSnapshot() {
+    return {
+        sent_at: Date.now(),
+        time_of_day: timeOfDay,
+        current_day: currentDay,
+        herbivores: herbivores.map(animal => ({
+            x: animal.x, y: animal.y, color: animal.color,
+            size: animal.size, name: animal.name, sex: animal.sex,
+            sleeping: Boolean(animal.sleeping)
+        })),
+        carnivores: carnivores.map(animal => ({
+            x: animal.x, y: animal.y, color: animal.color,
+            size: animal.size, name: animal.name, sex: animal.sex,
+            sleeping: Boolean(animal.sleeping)
+        })),
+        counts: {
+            herbivores: herbivores.length,
+            carnivores: carnivores.length,
+            flowers: flowers.length
+        }
+    };
+}
+
+function applyOnlineCreatureSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.herbivores) || !Array.isArray(snapshot.carnivores)) return;
+
+    const validCreature = animal =>
+        Number.isFinite(animal.x) && Number.isFinite(animal.y) &&
+        Number.isFinite(animal.size) && animal.x >= 0 && animal.y >= 0 &&
+        animal.x <= WORLD_WIDTH && animal.y <= WORLD_HEIGHT;
+
+    herbivores = snapshot.herbivores.filter(validCreature).map(animal => ({
+        x: animal.x, y: animal.y, color: animal.color,
+        size: animal.size, name: String(animal.name || "Herbivore"),
+        sex: animal.sex === "female" ? "female" : "male",
+        sleeping: Boolean(animal.sleeping)
+    }));
+    carnivores = snapshot.carnivores.filter(validCreature).map(animal => ({
+        x: animal.x, y: animal.y, color: animal.color,
+        size: animal.size, name: String(animal.name || "Carnivore"),
+        sex: animal.sex === "female" ? "female" : "male",
+        sleeping: Boolean(animal.sleeping)
+    }));
+
+    herbivoreSpatialGrid = buildSpatialGrid(herbivores);
+    carnivoreSpatialGrid = buildSpatialGrid(carnivores);
+    selectedHerbivore = null;
+    selectedCreatureType = null;
+    if (Number.isFinite(snapshot.time_of_day)) timeOfDay = snapshot.time_of_day;
+    if (Number.isFinite(snapshot.current_day)) currentDay = snapshot.current_day;
+    updateTime(0);
+    onlineSnapshotReceived = true;
+}
+
+async function sendOnlineCreatureSnapshot() {
+    if (!isOnlineHost || !activeOnlineChannel) return;
+    const { error } = await activeOnlineChannel.send({
+        type: "broadcast",
+        event: "creature_snapshot",
+        payload: makeOnlineCreatureSnapshot()
+    });
+    if (error) setOnlineStatus("Live sync send failed: " + error.message, true);
+}
 
 async function connectToOnlinePresence(worldId, worldName) {
     if (!onlineSupabase || !currentOnlineUser) return;
@@ -1389,6 +1456,8 @@ async function connectToOnlinePresence(worldId, worldName) {
         activeOnlineWorldId = null;
     }
 
+    isOnlineHost = false;
+    onlineSnapshotReceived = false;
     const topic = "ecosystem:" + worldId;
     const channel = onlineSupabase.channel(topic, {
         config: {
@@ -1397,20 +1466,31 @@ async function connectToOnlinePresence(worldId, worldName) {
         }
     });
 
+    channel.on("broadcast", { event: "creature_snapshot" }, message => {
+        if (!isOnlineHost) applyOnlineCreatureSnapshot(message.payload);
+    });
+
+    channel.on("broadcast", { event: "snapshot_request" }, async () => {
+        if (isOnlineHost) await sendOnlineCreatureSnapshot();
+    });
+
     channel.on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        const players = Object.values(state).flat();
-        const orderedPlayers = players.slice().sort((a, b) =>
-            String(a.joined_at || "").localeCompare(String(b.joined_at || ""))
-        );
+        const players = Object.values(channel.presenceState()).flat();
+        const orderedPlayers = players.slice().sort((a, b) => {
+            const byTime = String(a.joined_at || "").localeCompare(String(b.joined_at || ""));
+            return byTime || String(a.user_id || "").localeCompare(String(b.user_id || ""));
+        });
         const host = orderedPlayers[0];
+        isOnlineHost = host?.user_id === currentOnlineUser.id;
         const hostName = host?.username || "another player";
         const playerCount = players.length;
         setOnlineStatus(
             "Connected to " + (worldName || "ecosystem") + " • " +
             playerCount + (playerCount === 1 ? " player" : " players") +
-            " online • Host: " + hostName
+            " online • Host: " + hostName +
+            (isOnlineHost ? " (you)" : onlineSnapshotReceived ? " • Synced" : " • Waiting for host")
         );
+        if (isOnlineHost && simulationStarted) sendOnlineCreatureSnapshot();
     });
 
     channel.subscribe(async status => {
@@ -1424,6 +1504,14 @@ async function connectToOnlinePresence(worldId, worldName) {
             });
             if (error) {
                 setOnlineStatus("Connected, but couldn't publish your presence: " + error.message, true);
+                return;
+            }
+            if (!isOnlineHost) {
+                await channel.send({
+                    type: "broadcast",
+                    event: "snapshot_request",
+                    payload: { user_id: currentOnlineUser.id }
+                });
             }
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             setOnlineStatus("Live presence connection failed (" + status + "). Check your Realtime settings and channel policies.", true);
@@ -1458,8 +1546,14 @@ async function enterOnlineEcosystem(worldId, worldName) {
     geneticVariationToggle.checked = settings.genetic_variation_mode === true; setGeneticVariationMode(geneticVariationToggle.checked);
     weatherModeToggle.checked = settings.weather_mode === true; weatherModeEnabled = weatherModeToggle.checked;
     creativeModeToggle.checked = settings.creative_mode === true; applyCreativeModeSettings();
-    generateFreshWorld(); updateYourModeInputs(); startSimulationButton.click();
+    generateFreshWorld();
+    updateYourModeInputs();
     await connectToOnlinePresence(world.id, world.name || worldName || "ecosystem");
+    startSimulationButton.click();
+    if (!isOnlineHost) {
+        setOnlineStatus("Connected to " + (world.name || worldName || "ecosystem") +
+            " • Waiting for the host's creature snapshot…");
+    }
 }
 function makeOnlineWorldCard(world, isOwner = false) {
     const card = document.createElement("article");
@@ -6830,22 +6924,30 @@ requestAnimationFrame(animate);
 
         const simulationDeltaTime = deltaTime * simulationSpeed;
 
-        updateWeather(simulationDeltaTime);
-        updateFlowers(simulationDeltaTime);
-        updateSeeds(simulationDeltaTime);
-        updateHerbivores(simulationDeltaTime);
-        updateCarnivores(simulationDeltaTime);
-        if (time - lastEncyclopediaSync >= 1000) {
-            const encyclopediaChanged = syncCreatureEncyclopedia();
-            if (encyclopediaChanged && encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
-            lastEncyclopediaSync = time;
+        if (!activeOnlineWorldId || isOnlineHost) {
+            updateWeather(simulationDeltaTime);
+            updateFlowers(simulationDeltaTime);
+            updateSeeds(simulationDeltaTime);
+            updateHerbivores(simulationDeltaTime);
+            updateCarnivores(simulationDeltaTime);
+            if (time - lastEncyclopediaSync >= 1000) {
+                const encyclopediaChanged = syncCreatureEncyclopedia();
+                if (encyclopediaChanged && encyclopedia.classList.contains("open")) renderCreatureEncyclopedia();
+                lastEncyclopediaSync = time;
+            }
+            updateHerbivoreSidebar();
+
+            if (activeOnlineWorldId && time - lastOnlineSnapshotTime >= 1000) {
+                lastOnlineSnapshotTime = time;
+                sendOnlineCreatureSnapshot();
+            }
+            updateTime(simulationDeltaTime);
+        } else {
+            updateHerbivoreSidebar();
         }
-        updateHerbivoreSidebar();
 
         drawWorld(time);
-
         updatePopulationChart(simulationDeltaTime);
-        updateTime(simulationDeltaTime);
         if (geneticVariationMode && time - lastGeneticWheelDraw >= 500) {
             drawGeneticColorWheel(geneticLiveColorWheel, false);
             lastGeneticWheelDraw = time;
