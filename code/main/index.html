@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261214-firebase-accounts1">
+     <link rel="stylesheet" href="style.css?v=20261214-supabase-accounts1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -168,6 +168,15 @@
                     <label>Confirm password<input id="onlineSignUpConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Type it again"></label>
                     <button type="submit" class="onlinePrimary">Create account</button>
                     <p class="onlinePrivacyNote">Your email is for sign-in and account recovery. Your username is your public name. Biology-Proj never stores your password itself.</p>
+                  </form>
+
+                  <form id="onlineRecoveryForm" class="onlineAuthForm" hidden>
+                    <h3>Choose a new password</h3>
+                    <p class="onlineFieldHint">Enter a new password for your Biology-Proj account.</p>
+                    <label>New password<input id="onlineRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+                    <label>Confirm new password<input id="onlineRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Type it again"></label>
+                    <button type="submit" class="onlinePrimary">Update password</button>
+                    <button type="button" id="onlineCancelRecovery" class="onlineTextButton">Back to sign in</button>
                   </form>
                   <p id="onlineAuthStatus" class="onlineAuthStatus" role="status" aria-live="polite"></p>
                 </section>
@@ -368,11 +377,9 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
-      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
-      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-      <script src="firebase-config.js?v=20261214-firebase-setup1"></script>
-      <script src="script.js?v=20261214-firebase-accounts1"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <script src="supabase-config.js?v=20261214-supabase-accounts1"></script>
+      <script src="script.js?v=20261214-supabase-accounts1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
