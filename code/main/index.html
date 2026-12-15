@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261215-server-availability1">
+     <link rel="stylesheet" href="style.css?v=20261215-online-backend1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -221,7 +221,7 @@
                   <label>Server availability<select id="onlinePersistence"><option value="owner_online">Only run while I'm online</option><option value="persistent">Keep running when I leave</option></select></label>
                   <p class="onlineNotice">Keeping a world running while you are away will allow visitors to join and the ecosystem to continue. This choice will take effect once online hosting is connected.</p>
                   <p class="onlineNotice">The world owner can change visitor permissions later.</p>
-                  <button type="button" class="onlinePrimary" id="prepareOnlineWorld">Review World Settings</button>
+                  <button type="button" class="onlinePrimary" id="prepareOnlineWorld">Create Online Server</button>
                 </section>
                 <section id="onlineJoin" class="onlineView" hidden>
                   <h3>Join an Ecosystem</h3>
@@ -230,11 +230,11 @@
                 </section>
                 <section id="onlineDiscover" class="onlineView" hidden>
                   <h3>Discover Worlds</h3>
-                  <div class="onlineEmptyState"><span>🌎</span><strong>Public worlds will appear here</strong><p>Once the online server is connected, you will be able to browse public ecosystems.</p></div>
+                  <div id="onlineDiscoverList" class="onlineWorldList"><div class="onlineEmptyState">Public ecosystems will appear here.</div></div>
                 </section>
                 <section id="onlineMine" class="onlineView" hidden>
                   <h3>My Online Worlds</h3>
-                  <div class="onlineEmptyState"><span>🌱</span><strong>Your online worlds will appear here</strong><p>Worlds you create will be listed here after online hosting is available.</p></div>
+                  <div id="onlineMineList" class="onlineWorldList"><div class="onlineEmptyState">Your created ecosystems will appear here.</div></div>
                 </section>
                 <p id="onlineStatus" class="onlineStatus" role="status" aria-live="polite">Online services are not connected yet. This is the lobby preview.</p>
               </section>
@@ -396,8 +396,8 @@
         <canvas id="populationChart"></canvas>
 
       <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-      <script src="supabase-config.js?v=20261215-server-availability1"></script>
-      <script src="script.js?v=20261215-server-availability1"></script>
+      <script src="supabase-config.js?v=20261215-online-backend1"></script>
+      <script src="script.js?v=20261215-online-backend1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
