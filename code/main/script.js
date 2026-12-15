@@ -1139,7 +1139,12 @@ onlineAuthTabs.forEach(tab => {
 });
 
 onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
-    button.addEventListener("click", () => showOnlineView(button.dataset.onlineView));
+    button.addEventListener("click", async () => {
+        const view = button.dataset.onlineView;
+        showOnlineView(view);
+        if (view === "discover") await loadDiscoverWorlds();
+        if (view === "mine") await loadMyOnlineWorlds();
+    });
 });
 
 onlineSignUpForm.addEventListener("submit", async event => {
@@ -1360,24 +1365,163 @@ if (!onlineSupabase) {
     });
 }
 
-document.getElementById("prepareOnlineWorld").addEventListener("click", () => {
-    const name = document.getElementById("onlineWorldName").value.trim();
-    const availability = document.getElementById("onlinePersistence").value;
-    if (!name) {
-        onlineStatus.textContent = "Please give your ecosystem a name first.";
+// ======================
+// ONLINE ECOSYSTEM DATABASE
+// ======================
+
+const onlineDiscoverList = document.getElementById("onlineDiscoverList");
+const onlineMineList = document.getElementById("onlineMineList");
+
+function setOnlineStatus(message, isError = false) {
+    onlineStatus.textContent = message;
+    onlineStatus.classList.toggle("error", isError);
+}
+
+function makeOnlineWorldCard(world, isOwner = false) {
+    const card = document.createElement("article");
+    card.className = "onlineWorldCard";
+    const title = document.createElement("strong");
+    title.textContent = world.name || "Unnamed Ecosystem";
+    const details = document.createElement("p");
+    const permissionLabels = { view: "View only", limited: "Limited interaction", full: "Full interaction" };
+    details.textContent =
+        (world.world_type === "shared" ? "Shared multiplayer" : "Visitable world") +
+        " · " + (permissionLabels[world.visitor_permissions] || "Permissions not set") +
+        " · " + (world.server_availability === "persistent" ? "Configured to stay available" : "Owner-online availability");
+    const owner = document.createElement("small");
+    owner.textContent = "Created by " + (world.owner_username || "Explorer");
+    card.append(title, details, owner);
+
+    if (isOwner) {
+        const visibility = document.createElement("small");
+        visibility.textContent = world.visibility === "public" ? "Public" : "Private · invitation code required";
+        card.append(visibility);
+    } else {
+        const joinButton = document.createElement("button");
+        joinButton.type = "button";
+        joinButton.className = "onlinePrimary";
+        joinButton.textContent = "Join world";
+        joinButton.addEventListener("click", async () => {
+            joinButton.disabled = true;
+            const { data, error } = await onlineSupabase.rpc("join_ecosystem", {
+                p_world_id: world.id,
+                p_invite_code: null
+            });
+            if (error) {
+                setOnlineStatus(error.message || "Could not join that world.", true);
+                joinButton.disabled = false;
+                return;
+            }
+            setOnlineStatus("You've joined " + (data?.name || world.name) + "! Loading the actual ecosystem will be the next multiplayer step.");
+            joinButton.textContent = "Joined";
+        });
+        card.append(joinButton);
+    }
+    return card;
+}
+
+async function loadDiscoverWorlds() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+    onlineDiscoverList.textContent = "Finding public ecosystems…";
+    const { data, error } = await onlineSupabase
+        .from("online_ecosystems")
+        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,created_at")
+        .eq("visibility", "public")
+        .order("created_at", { ascending: false })
+        .limit(50);
+    onlineDiscoverList.replaceChildren();
+    if (error) {
+        onlineDiscoverList.textContent = "Couldn't load public worlds: " + error.message;
         return;
     }
-    const availabilityLabel = availability === "persistent"
-        ? "Keep running when I leave"
-        : "Only run while I'm online";
-    onlineStatus.textContent = "Settings ready for: " + name + ". Server availability: " + availabilityLabel + ". This preference will be applied when online hosting is connected.";
+    if (!data?.length) {
+        onlineDiscoverList.textContent = "No public ecosystems yet. Create one to get started!";
+        return;
+    }
+    data.forEach(world => onlineDiscoverList.append(makeOnlineWorldCard(world)));
+}
+
+async function loadMyOnlineWorlds() {
+    if (!onlineSupabase || !currentOnlineUser) return;
+    onlineMineList.textContent = "Loading your ecosystems…";
+    const { data, error } = await onlineSupabase
+        .from("online_ecosystems")
+        .select("id,name,owner_username,world_type,visibility,visitor_permissions,server_availability,created_at")
+        .eq("owner_id", currentOnlineUser.id)
+        .order("created_at", { ascending: false });
+    onlineMineList.replaceChildren();
+    if (error) {
+        onlineMineList.textContent = "Couldn't load your worlds: " + error.message;
+        return;
+    }
+    if (!data?.length) {
+        onlineMineList.textContent = "You haven't created an online ecosystem yet.";
+        return;
+    }
+    data.forEach(world => onlineMineList.append(makeOnlineWorldCard(world, true)));
+}
+
+document.getElementById("prepareOnlineWorld").addEventListener("click", async () => {
+    if (!onlineSupabase || !currentOnlineUser) {
+        setOnlineStatus("Sign in before creating an online ecosystem.", true);
+        return;
+    }
+    const name = document.getElementById("onlineWorldName").value.trim();
+    if (!name || name.length > 32) {
+        setOnlineStatus("Please enter a world name between 1 and 32 characters.", true);
+        return;
+    }
+    const button = document.getElementById("prepareOnlineWorld");
+    button.disabled = true;
+    button.textContent = "Creating server…";
+    setOnlineStatus("Creating your online ecosystem…");
+    try {
+        const { data, error } = await onlineSupabase.rpc("create_ecosystem", {
+            p_name: name,
+            p_world_type: document.getElementById("onlineWorldType").value,
+            p_visibility: document.getElementById("onlineVisibility").value,
+            p_visitor_permissions: document.getElementById("onlinePermissions").value,
+            p_server_availability: document.getElementById("onlinePersistence").value
+        });
+        if (error) throw error;
+        setOnlineStatus("Created " + data.name + "! Your invitation code is " + data.invite_code + ". Save this code; it is only shown when the world is created.");
+        await loadMyOnlineWorlds();
+        showOnlineView("mine");
+    } catch (error) {
+        setOnlineStatus(error.message || "The online ecosystem could not be created.", true);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Create Online Server";
+    }
 });
 
-document.getElementById("checkOnlineInvite").addEventListener("click", () => {
+document.getElementById("checkOnlineInvite").addEventListener("click", async () => {
+    if (!onlineSupabase || !currentOnlineUser) {
+        setOnlineStatus("Sign in before joining an ecosystem.", true);
+        return;
+    }
     const code = document.getElementById("onlineInviteCode").value.trim();
-    onlineStatus.textContent = code
-        ? "Invitation codes will be checked when online world hosting is connected."
-        : "Enter an invitation code first.";
+    if (!code) {
+        setOnlineStatus("Enter an invitation code first.", true);
+        return;
+    }
+    const button = document.getElementById("checkOnlineInvite");
+    button.disabled = true;
+    button.textContent = "Joining…";
+    try {
+        const { data, error } = await onlineSupabase.rpc("join_ecosystem", {
+            p_world_id: null,
+            p_invite_code: code
+        });
+        if (error) throw error;
+        setOnlineStatus("You've joined " + data.name + "! Loading the actual ecosystem will be the next multiplayer step.");
+        document.getElementById("onlineInviteCode").value = "";
+    } catch (error) {
+        setOnlineStatus(error.message || "That invitation code could not be used.", true);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Continue";
+    }
 });
 
 const titleStartMusic = new Audio("../../audio/music/Title%20-%20Start.wav");
