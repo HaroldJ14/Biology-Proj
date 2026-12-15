@@ -160,8 +160,8 @@
 
                   <form id="onlineSignUpForm" class="onlineAuthForm" hidden>
                     <h3>Create your account</h3>
-                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" required placeholder="NatureExplorer"></label>
-                    <p class="onlineFieldHint">3–20 letters, numbers, or underscores. This is the name other players will see.</p>
+                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="NatureExplorer"></label>
+                    <p class="onlineFieldHint">3–20 lowercase letters, numbers, or underscores. This is the name other players will see.</p>
                     <label>Email address<input id="onlineSignUpEmail" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
                     <label>Password<input id="onlineSignUpPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
                     <label>Confirm password<input id="onlineSignUpConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Type it again"></label>
@@ -364,9 +364,11 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-      <script src="auth-config.js?v=20261214-account-setup1"></script>
-      <script src="script.js?v=20261214-online-accounts1"></script>
+      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+      <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+      <script src="firebase-config.js?v=20261214-firebase-setup1"></script>
+      <script src="script.js?v=20261214-firebase-accounts1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
