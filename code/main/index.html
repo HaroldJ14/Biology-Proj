@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261215-github-oauth1">
+     <link rel="stylesheet" href="style.css?v=20261215-username-change1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -188,8 +188,22 @@
                     <span>Signed in as <strong id="onlineAccountUsername"></strong></span>
                     <small id="onlineEmailVerification"></small>
                   </div>
-                  <button type="button" id="onlineSignOut" class="onlineTextButton">Sign out</button>
+                  <div class="onlineAccountActions">
+                    <button type="button" id="onlineOpenUsernameSettings" class="onlineTextButton">Change username</button>
+                    <button type="button" id="onlineSignOut" class="onlineTextButton">Sign out</button>
+                  </div>
                 </div>
+                <section id="onlineUsernameSettings" class="onlineUsernameSettings" hidden>
+                  <h3>Change username</h3>
+                  <p id="onlineUsernameChangeLimit" class="onlineFieldHint">Loading username change availability…</p>
+                  <form id="onlineUsernameChangeForm">
+                    <label>New username<input id="onlineNewUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="new_username"></label>
+                    <p class="onlineFieldHint">3–20 lowercase letters, numbers, or underscores.</p>
+                    <button type="submit" id="onlineChangeUsernameSubmit" class="onlinePrimary">Save username</button>
+                    <button type="button" id="onlineCancelUsernameChange" class="onlineTextButton">Cancel</button>
+                  </form>
+                  <p id="onlineUsernameChangeStatus" class="onlineAuthStatus" role="status" aria-live="polite"></p>
+                </section>
 
                 <div id="onlineHome" class="onlineView" hidden>
                   <p class="onlineIntro">Create shared ecosystems, visit worlds made by friends, or manage your own online worlds.</p>
@@ -380,8 +394,8 @@
         <canvas id="populationChart"></canvas>
 
       <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-      <script src="supabase-config.js?v=20261215-github-oauth1"></script>
-      <script src="script.js?v=20261215-github-oauth1"></script>
+      <script src="supabase-config.js?v=20261215-username-change1"></script>
+      <script src="script.js?v=20261215-username-change1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
