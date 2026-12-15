@@ -143,7 +143,40 @@
                   <div><p class="menuEyebrow">CONNECT WITH OTHER WORLDS</p><h2>Online Ecosystems</h2></div>
                   <button type="button" id="closeOnlineLobby" class="onlineBackButton">Back</button>
                 </div>
-                <div id="onlineHome" class="onlineView">
+                <section id="onlineAuthPanel" aria-label="Online account">
+                  <p class="onlineAccountEyebrow">YOUR ONLINE IDENTITY</p>
+                  <div class="onlineAuthTabs" role="tablist" aria-label="Account options">
+                    <button type="button" class="onlineAuthTab active" data-auth-mode="signin" aria-selected="true">Sign in</button>
+                    <button type="button" class="onlineAuthTab" data-auth-mode="signup" aria-selected="false">Create account</button>
+                  </div>
+
+                  <form id="onlineSignInForm" class="onlineAuthForm">
+                    <h3>Welcome back!</h3>
+                    <label>Email address<input id="onlineSignInEmail" type="email" autocomplete="username" maxlength="254" required placeholder="you@example.com"></label>
+                    <label>Password<input id="onlineSignInPassword" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+                    <button type="submit" class="onlinePrimary">Sign in</button>
+                    <button type="button" id="onlineForgotPassword" class="onlineTextButton">Forgot password?</button>
+                  </form>
+
+                  <form id="onlineSignUpForm" class="onlineAuthForm" hidden>
+                    <h3>Create your account</h3>
+                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" required placeholder="NatureExplorer"></label>
+                    <p class="onlineFieldHint">3–20 letters, numbers, or underscores. This is the name other players will see.</p>
+                    <label>Email address<input id="onlineSignUpEmail" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
+                    <label>Password<input id="onlineSignUpPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+                    <label>Confirm password<input id="onlineSignUpConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Type it again"></label>
+                    <button type="submit" class="onlinePrimary">Create account</button>
+                    <p class="onlinePrivacyNote">Your email is for sign-in and account recovery. Your username is your public name. Biology-Proj never stores your password itself.</p>
+                  </form>
+                  <p id="onlineAuthStatus" class="onlineAuthStatus" role="status" aria-live="polite"></p>
+                </section>
+
+                <div id="onlineAccountBar" class="onlineAccountBar" hidden>
+                  <span>Signed in as <strong id="onlineAccountUsername"></strong></span>
+                  <button type="button" id="onlineSignOut" class="onlineTextButton">Sign out</button>
+                </div>
+
+                <div id="onlineHome" class="onlineView" hidden>
                   <p class="onlineIntro">Create shared ecosystems, visit worlds made by friends, or manage your own online worlds.</p>
                   <button type="button" class="onlineActionCard" data-online-view="create"><strong>🌱 Create Ecosystem</strong><small>Start a new shared or visitable world.</small></button>
                   <button type="button" class="onlineActionCard" data-online-view="join"><strong>🔑 Join Ecosystem</strong><small>Enter a private invitation code.</small></button>
@@ -331,7 +364,9 @@
 
         <canvas id="populationChart"></canvas>
 
-      <script src="script.js?v=20261214-water-stroke-union2"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <script src="auth-config.js?v=20261214-account-setup1"></script>
+      <script src="script.js?v=20261214-online-accounts1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
