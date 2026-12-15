@@ -908,7 +908,7 @@ const closeSettingsButton = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
 
 // ======================
-// ONLINE ECOSYSTEMS LOBBY + ACCOUNT AUTHENTICATION
+// ONLINE ECOSYSTEMS LOBBY + SUPABASE AUTHENTICATION
 // ======================
 const openOnlineEcosystemsButton = document.getElementById("openOnlineEcosystems");
 const onlineLobby = document.getElementById("onlineLobby");
@@ -922,32 +922,38 @@ const onlineEmailVerification = document.getElementById("onlineEmailVerification
 const onlineAuthStatus = document.getElementById("onlineAuthStatus");
 const onlineSignInForm = document.getElementById("onlineSignInForm");
 const onlineSignUpForm = document.getElementById("onlineSignUpForm");
+const onlineRecoveryForm = document.getElementById("onlineRecoveryForm");
 const onlineSignInEmail = document.getElementById("onlineSignInEmail");
 const onlineSignInPassword = document.getElementById("onlineSignInPassword");
 const onlineSignUpUsername = document.getElementById("onlineSignUpUsername");
 const onlineSignUpEmail = document.getElementById("onlineSignUpEmail");
 const onlineSignUpPassword = document.getElementById("onlineSignUpPassword");
 const onlineSignUpConfirm = document.getElementById("onlineSignUpConfirm");
+const onlineRecoveryPassword = document.getElementById("onlineRecoveryPassword");
+const onlineRecoveryConfirm = document.getElementById("onlineRecoveryConfirm");
 const onlineForgotPasswordButton = document.getElementById("onlineForgotPassword");
+const onlineCancelRecoveryButton = document.getElementById("onlineCancelRecovery");
 const onlineSignOutButton = document.getElementById("onlineSignOut");
 const onlineAuthTabs = [...onlineLobby.querySelectorAll("[data-auth-mode]")];
 
-const firebaseConfig = window.BIOLOGY_PROJ_FIREBASE_CONFIG || {};
-let onlineFirebaseAuth = null;
-let onlineFirebaseDb = null;
+const supabaseConfig = window.BIOLOGY_PROJ_SUPABASE_CONFIG || {};
+const supabaseUrl = typeof supabaseConfig.url === "string" ? supabaseConfig.url.trim() : "";
+const supabaseKey = typeof supabaseConfig.anonKey === "string"
+    ? supabaseConfig.anonKey.trim()
+    : (typeof supabaseConfig.publishableKey === "string" ? supabaseConfig.publishableKey.trim() : "");
+
+let onlineSupabase = null;
 let currentOnlineUser = null;
+let currentOnlineUsername = "";
 let currentOnlineView = "home";
 
-const hasFirebaseConfig =
-    typeof firebaseConfig.apiKey === "string" && firebaseConfig.apiKey.length > 10 &&
-    typeof firebaseConfig.authDomain === "string" && firebaseConfig.authDomain.length > 3 &&
-    typeof firebaseConfig.projectId === "string" && firebaseConfig.projectId.length > 2 &&
-    typeof firebaseConfig.appId === "string" && firebaseConfig.appId.length > 5;
-
-if (window.firebase && hasFirebaseConfig) {
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    onlineFirebaseAuth = firebase.auth();
-    onlineFirebaseDb = firebase.firestore();
+if (
+    window.supabase &&
+    typeof window.supabase.createClient === "function" &&
+    supabaseUrl.startsWith("https://") &&
+    supabaseKey.length > 20
+) {
+    onlineSupabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 }
 
 function setOnlineAuthStatus(message, isError = false) {
@@ -956,15 +962,37 @@ function setOnlineAuthStatus(message, isError = false) {
 }
 
 function setOnlineAuthMode(mode) {
-    const creating = mode === "signup";
-    onlineSignInForm.hidden = creating;
-    onlineSignUpForm.hidden = !creating;
+    onlineSignInForm.hidden = mode !== "signin";
+    onlineSignUpForm.hidden = mode !== "signup";
+    onlineRecoveryForm.hidden = mode !== "recovery";
+
     onlineAuthTabs.forEach(tab => {
         const selected = tab.dataset.authMode === mode;
         tab.classList.toggle("active", selected);
         tab.setAttribute("aria-selected", String(selected));
     });
+
     setOnlineAuthStatus("");
+}
+
+async function loadOnlineProfile(user) {
+    if (!onlineSupabase || !user) return;
+
+    const { data, error } = await onlineSupabase
+        .from("profiles")
+        .select("username")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (error) {
+        console.warn("Biology-Proj profile lookup failed:", error.message);
+        return;
+    }
+
+    if (currentOnlineUser && currentOnlineUser.id === user.id && data?.username) {
+        currentOnlineUsername = data.username;
+        renderOnlineAccount();
+    }
 }
 
 function renderOnlineAccount() {
@@ -973,13 +1001,17 @@ function renderOnlineAccount() {
     onlineAccountBar.hidden = !signedIn;
 
     if (signedIn) {
-        onlineAccountUsername.textContent = currentOnlineUser.displayName || "Explorer";
-        onlineEmailVerification.textContent = currentOnlineUser.emailVerified ? "Email verified" : "Email not verified";
+        const metadataUsername = currentOnlineUser.user_metadata?.username;
+        onlineAccountUsername.textContent = currentOnlineUsername || metadataUsername || "Explorer";
+        onlineEmailVerification.textContent = currentOnlineUser.email_confirmed_at
+            ? "Email verified"
+            : "Email not verified";
         onlineViews.forEach(view => {
             view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
         });
         onlineStatus.textContent = "Signed in. Online world hosting and visits are the next stage.";
     } else {
+        currentOnlineUsername = "";
         onlineViews.forEach(view => { view.hidden = true; });
     }
 }
@@ -1019,12 +1051,12 @@ onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
 onlineSignUpForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!onlineFirebaseAuth || !onlineFirebaseDb) {
-        setOnlineAuthStatus("Account service isn't connected yet. Follow the Firebase setup guide in the project's firebase folder.", true);
+    if (!onlineSupabase) {
+        setOnlineAuthStatus("Supabase isn't connected yet. Add your project URL and publishable/anon key to supabase-config.js.", true);
         return;
     }
 
-    const username = onlineSignUpUsername.value.trim();
+    const username = onlineSignUpUsername.value.trim().toLowerCase();
     const email = onlineSignUpEmail.value.trim();
     const password = onlineSignUpPassword.value;
     const confirmation = onlineSignUpConfirm.value;
@@ -1033,6 +1065,7 @@ onlineSignUpForm.addEventListener("submit", async event => {
         setOnlineAuthStatus("Usernames must be 3–20 lowercase characters and use only letters, numbers, or underscores.", true);
         return;
     }
+
     if (password !== confirmation) {
         setOnlineAuthStatus("Those passwords don't match yet.", true);
         return;
@@ -1043,55 +1076,30 @@ onlineSignUpForm.addEventListener("submit", async event => {
     submitButton.textContent = "Creating account…";
     setOnlineAuthStatus("Creating your account…");
 
-    let createdUser = null;
-
     try {
-        const credential = await onlineFirebaseAuth.createUserWithEmailAndPassword(email, password);
-        createdUser = credential.user;
-        await createdUser.updateProfile({ displayName: username });
+        const { data, error } = await onlineSupabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: { username },
+                emailRedirectTo: window.location.origin + window.location.pathname
+            }
+        });
 
-        const usernameRef = onlineFirebaseDb.collection("usernames").doc(username);
-        const profileRef = onlineFirebaseDb.collection("users").doc(createdUser.uid);
+        if (error) throw error;
 
-        try {
-            await onlineFirebaseDb.runTransaction(async transaction => {
-                const existingUsername = await transaction.get(usernameRef);
-                if (existingUsername.exists) {
-                    const takenError = new Error("That username is already taken. Try another one.");
-                    takenError.code = "bioproj/username-taken";
-                    throw takenError;
-                }
+        onlineSignUpForm.reset();
 
-                transaction.set(usernameRef, { uid: createdUser.uid });
-                transaction.set(profileRef, {
-                    uid: createdUser.uid,
-                    username,
-                    usernameKey: username
-                });
-            });
-        } catch (profileError) {
-            // Avoid leaving an Auth account behind if its public username could not be claimed.
-            await createdUser.delete().catch(() => {});
-            throw profileError;
+        if (data.session && data.user) {
+            currentOnlineUser = data.user;
+            currentOnlineUsername = username;
+            renderOnlineAccount();
+            setOnlineAuthStatus("Your account is ready. Welcome to Biology-Proj!");
+        } else {
+            setOnlineAuthStatus("Account created! Check your email for the confirmation link. Once confirmed, sign in with your email and password.");
         }
-
-        currentOnlineUser = createdUser;
-        renderOnlineAccount();
-
-        let verificationMessage;
-        try {
-            await createdUser.sendEmailVerification();
-            verificationMessage = "Account created! A verification link was sent to your email. Your email stays private; other players see only your username.";
-        } catch {
-            verificationMessage = "Account created! Email verification couldn't be sent right now. Your email stays private.";
-        }
-        setOnlineAuthStatus(verificationMessage);
-        onlineStatus.textContent = verificationMessage;
     } catch (error) {
-        const friendlyMessage = error.code === "bioproj/username-taken"
-            ? error.message
-            : (error.message || "Account creation failed. Please try again.");
-        setOnlineAuthStatus(friendlyMessage, true);
+        setOnlineAuthStatus(error.message || "Account creation failed. The username might already be taken.", true);
     } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Create account";
@@ -1101,8 +1109,8 @@ onlineSignUpForm.addEventListener("submit", async event => {
 onlineSignInForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!onlineFirebaseAuth) {
-        setOnlineAuthStatus("Account service isn't connected yet. Follow the Firebase setup guide in the project's firebase folder.", true);
+    if (!onlineSupabase) {
+        setOnlineAuthStatus("Supabase isn't connected yet. Add your project URL and publishable/anon key to supabase-config.js.", true);
         return;
     }
 
@@ -1114,12 +1122,16 @@ onlineSignInForm.addEventListener("submit", async event => {
     setOnlineAuthStatus("Signing in…");
 
     try {
-        const credential = await onlineFirebaseAuth.signInWithEmailAndPassword(email, password);
-        currentOnlineUser = credential.user;
+        const { data, error } = await onlineSupabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        currentOnlineUser = data.user;
+        currentOnlineUsername = data.user.user_metadata?.username || "";
         renderOnlineAccount();
         onlineSignInForm.reset();
+        if (currentOnlineUser) loadOnlineProfile(currentOnlineUser);
     } catch (error) {
-        setOnlineAuthStatus(error.message || "Sign-in failed. Check your details and try again.", true);
+        setOnlineAuthStatus(error.message || "Sign-in failed. Check your email and password.", true);
     } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Sign in";
@@ -1127,8 +1139,8 @@ onlineSignInForm.addEventListener("submit", async event => {
 });
 
 onlineForgotPasswordButton.addEventListener("click", async () => {
-    if (!onlineFirebaseAuth) {
-        setOnlineAuthStatus("Password recovery becomes available after the account service is connected.", true);
+    if (!onlineSupabase) {
+        setOnlineAuthStatus("Supabase isn't connected yet. Configure it before requesting password recovery.", true);
         return;
     }
 
@@ -1140,18 +1152,58 @@ onlineForgotPasswordButton.addEventListener("click", async () => {
     }
 
     try {
-        await onlineFirebaseAuth.sendPasswordResetEmail(email);
+        const { error } = await onlineSupabase.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) throw error;
         setOnlineAuthStatus("Password reset instructions have been sent if that email has an account.");
     } catch (error) {
         setOnlineAuthStatus(error.message || "Password reset could not be sent.", true);
     }
 });
 
-onlineSignOutButton.addEventListener("click", async () => {
-    if (!onlineFirebaseAuth) return;
+onlineRecoveryForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!onlineSupabase) return;
+    const password = onlineRecoveryPassword.value;
+    if (password !== onlineRecoveryConfirm.value) {
+        setOnlineAuthStatus("Those new passwords don't match yet.", true);
+        return;
+    }
+
+    const submitButton = onlineRecoveryForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Updating…";
+
     try {
-        await onlineFirebaseAuth.signOut();
+        const { error } = await onlineSupabase.auth.updateUser({ password });
+        if (error) throw error;
+        onlineRecoveryForm.reset();
         currentOnlineUser = null;
+        currentOnlineUsername = "";
+        renderOnlineAccount();
+        setOnlineAuthMode("signin");
+        setOnlineAuthStatus("Password updated! Sign in with your new password.");
+        await onlineSupabase.auth.signOut();
+    } catch (error) {
+        setOnlineAuthStatus(error.message || "Password could not be updated.", true);
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Update password";
+    }
+});
+
+onlineCancelRecoveryButton.addEventListener("click", () => setOnlineAuthMode("signin"));
+
+onlineSignOutButton.addEventListener("click", async () => {
+    if (!onlineSupabase) return;
+
+    try {
+        const { error } = await onlineSupabase.auth.signOut();
+        if (error) throw error;
+        currentOnlineUser = null;
+        currentOnlineUsername = "";
         renderOnlineAccount();
         setOnlineAuthMode("signin");
         setOnlineAuthStatus("You have signed out.");
@@ -1160,15 +1212,27 @@ onlineSignOutButton.addEventListener("click", async () => {
     }
 });
 
-if (!onlineFirebaseAuth || !onlineFirebaseDb) {
-    setOnlineAuthStatus("Account setup is not connected yet. The forms will become active after Firebase is configured.");
+if (!onlineSupabase) {
+    setOnlineAuthStatus("Supabase isn't connected yet. Add your project URL and publishable/anon key to supabase-config.js.");
     onlineSignInForm.querySelector('button[type="submit"]').disabled = true;
     onlineSignUpForm.querySelector('button[type="submit"]').disabled = true;
     onlineForgotPasswordButton.disabled = true;
+    onlineRecoveryForm.querySelector('button[type="submit"]').disabled = true;
 } else {
-    onlineFirebaseAuth.onAuthStateChanged(user => {
-        currentOnlineUser = user || null;
+    onlineSupabase.auth.onAuthStateChange((event, session) => {
+        currentOnlineUser = session?.user || null;
+
+        if (event === "PASSWORD_RECOVERY") {
+            setOnlineAuthMode("recovery");
+        } else if (event === "SIGNED_OUT") {
+            currentOnlineUsername = "";
+        }
+
         renderOnlineAccount();
+
+        if (session?.user) {
+            window.setTimeout(() => loadOnlineProfile(session.user), 0);
+        }
     });
 }
 
