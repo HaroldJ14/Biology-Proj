@@ -219,6 +219,21 @@
                   <label>Visibility<select id="onlineVisibility"><option value="private">Private — invitation code only</option><option value="public">Public — discoverable by others</option></select></label>
                   <label>Visitor permissions<select id="onlinePermissions"><option value="view">View only</option><option value="limited">Limited interaction</option><option value="full">Full interaction</option></select></label>
                   <label>Server availability<select id="onlinePersistence"><option value="owner_online">Only run while I'm online</option><option value="persistent">Keep running when I leave</option></select></label>
+                  <div class="onlineSimulationSettings">
+                    <h4>Simulation Settings</h4>
+                    <p class="onlineNotice">These settings are saved with this ecosystem.</p>
+                    <label class="onlineSettingToggle"><input type="checkbox" id="onlineYourMode"><span><strong>Your Mode</strong><small>Customize the starting populations and world size.</small></span></label>
+                    <div class="onlineYourModeOptions">
+                      <label>Starting flowers<input type="number" id="onlineFlowerCount" min="0" max="15000" step="1" value="10000" disabled></label>
+                      <label>Starting herbivores<input type="number" id="onlineHerbivoreCount" min="0" max="10000" step="1" value="2000" disabled></label>
+                      <label>Starting carnivores<input type="number" id="onlineCarnivoreCount" min="0" max="5000" step="1" value="175" disabled></label>
+                      <label>World width<input type="number" id="onlineWorldWidth" min="5000" max="80000" step="2500" value="40000" disabled></label>
+                      <label>World height<input type="number" id="onlineWorldHeight" min="5000" max="80000" step="2500" value="22500" disabled></label>
+                    </div>
+                    <label class="onlineSettingToggle"><input type="checkbox" id="onlineWeatherMode"><span><strong>Weather Mode</strong><small>Enable occasional rain and plant thirst.</small></span></label>
+                    <label class="onlineSettingToggle"><input type="checkbox" id="onlineCreativeMode"><span><strong>Creative Mode</strong><small>Unlock Immersive Mode, Terrain Mode, and Water Mode.</small></span></label>
+                    <label class="onlineSettingToggle"><input type="checkbox" id="onlineGeneticVariation"><span><strong>Genetic Variation Mode</strong><small>Offspring inherit colors with small mutations, and animals prefer similarly colored food.</small></span></label>
+                  </div>
                   <p class="onlineNotice">Choose whether the server should be available only while you are online or be marked for persistent hosting. Background simulation while everyone is away will be added in a later stage.</p>
                   <p class="onlineNotice">The world owner can change visitor permissions later.</p>
                   <button type="button" class="onlinePrimary" id="prepareOnlineWorld">Create Online Server</button>
