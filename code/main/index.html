@@ -17,7 +17,7 @@
 
     <title>Ecosystem Simulator</title>
 
-     <link rel="stylesheet" href="style.css?v=20261215-username-change1">
+     <link rel="stylesheet" href="style.css?v=20261215-username-case1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
     
   </head>
@@ -163,8 +163,8 @@
 
                   <form id="onlineSignUpForm" class="onlineAuthForm" hidden>
                     <h3>Create your account</h3>
-                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="nature_explorer"></label>
-                    <p class="onlineFieldHint">3–20 lowercase letters, numbers, or underscores. This is the name other players will see.</p>
+                    <label>Username<input id="onlineSignUpUsername" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" required placeholder="nature_explorer"></label>
+                    <p class="onlineFieldHint">3–20 letters, numbers, or underscores. This is the name other players will see.</p>
                     <label>Email address<input id="onlineSignUpEmail" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
                     <label>Password<input id="onlineSignUpPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
                     <label>Confirm password<input id="onlineSignUpConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Type it again"></label>
@@ -197,8 +197,8 @@
                   <h3>Change username</h3>
                   <p id="onlineUsernameChangeLimit" class="onlineFieldHint">Loading username change availability…</p>
                   <form id="onlineUsernameChangeForm">
-                    <label>New username<input id="onlineNewUsername" type="text" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="nickname" required placeholder="new_username"></label>
-                    <p class="onlineFieldHint">3–20 lowercase letters, numbers, or underscores.</p>
+                    <label>New username<input id="onlineNewUsername" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" required placeholder="new_username"></label>
+                    <p class="onlineFieldHint">3–20 letters, numbers, or underscores.</p>
                     <button type="submit" id="onlineChangeUsernameSubmit" class="onlinePrimary">Save username</button>
                     <button type="button" id="onlineCancelUsernameChange" class="onlineTextButton">Cancel</button>
                   </form>
@@ -394,8 +394,8 @@
         <canvas id="populationChart"></canvas>
 
       <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-      <script src="supabase-config.js?v=20261215-username-change1"></script>
-      <script src="script.js?v=20261215-username-change1"></script>
+      <script src="supabase-config.js?v=20261215-username-case1"></script>
+      <script src="script.js?v=20261215-username-case1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
     </div>
 </div>
