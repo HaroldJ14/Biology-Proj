@@ -1482,7 +1482,7 @@ function makeOnlineWorldTransfer(includeTerrain = true, includePonds = true, inc
             color: seed.color ? { ...seed.color } : null
         })), 250);
     }
-    if (includeTerrain) addChunks("terrain", elevationMap.map(row => row.slice()), 18);
+    if (includeTerrain) addChunks("terrain", elevationMap.map(row => row.slice()), 8);
     return chunks;
 }
 
@@ -1640,7 +1640,10 @@ async function connectToOnlinePresence(worldId, worldName) {
             " online • Host: " + hostName +
             (isOnlineHost ? " (you)" : onlineSnapshotReceived ? " • Synced" : " • Waiting for host")
         );
-        if (isOnlineHost && simulationStarted) sendOnlineCreatureSnapshot();
+        if (isOnlineHost && simulationStarted && playerCount > 1) {
+            sendOnlineCreatureSnapshot();
+            sendOnlineWorldTransfer(true, true, true);
+        }
     });
 
     channel.subscribe(async status => {
@@ -1656,7 +1659,7 @@ async function connectToOnlinePresence(worldId, worldName) {
                 setOnlineStatus("Connected, but couldn't publish your presence: " + error.message, true);
                 return;
             }
-            if (!isOnlineHost) await requestOnlineWorldSnapshot();
+
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             setOnlineStatus("Live presence connection failed (" + status + "). Check your Realtime settings and channel policies.", true);
         }
