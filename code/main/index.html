@@ -219,7 +219,7 @@
                   <label>Visibility<select id="onlineVisibility"><option value="private">Private — invitation code only</option><option value="public">Public — discoverable by others</option></select></label>
                   <label>Visitor permissions<select id="onlinePermissions"><option value="view">View only</option><option value="limited">Limited interaction</option><option value="full">Full interaction</option></select></label>
                   <label>Server availability<select id="onlinePersistence"><option value="owner_online">Only run while I'm online</option><option value="persistent">Keep running when I leave</option></select></label>
-                  <p class="onlineNotice">Keeping a world running while you are away will allow visitors to join and the ecosystem to continue. This choice will take effect once online hosting is connected.</p>
+                  <p class="onlineNotice">Choose whether the server should be available only while you are online or be marked for persistent hosting. Background simulation while everyone is away will be added in a later stage.</p>
                   <p class="onlineNotice">The world owner can change visitor permissions later.</p>
                   <button type="button" class="onlinePrimary" id="prepareOnlineWorld">Create Online Server</button>
                 </section>
@@ -236,7 +236,7 @@
                   <h3>My Online Worlds</h3>
                   <div id="onlineMineList" class="onlineWorldList"><div class="onlineEmptyState">Your created ecosystems will appear here.</div></div>
                 </section>
-                <p id="onlineStatus" class="onlineStatus" role="status" aria-live="polite">Online services are not connected yet. This is the lobby preview.</p>
+                <p id="onlineStatus" class="onlineStatus" role="status" aria-live="polite">Online server records will connect after the database setup is complete.</p>
               </section>
               <section id="saveManager"><h2>World Saves</h2><p>Name your worlds. Create, save, load, or delete them.</p><div id="saveSlots"></div><p id="saveStatus" role="status"></p></section>
           </div>
