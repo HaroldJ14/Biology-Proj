@@ -1,10 +1,11 @@
-const CACHE_NAME = "biology-proj-v2";
+const CACHE_NAME = "biology-proj-v3";
 const APP_FILES = [
   "./",
   "./index.html",
   "./code/main/index.html",
   "./code/main/style.css",
   "./code/main/script.js",
+  "./code/main/auth-config.js",
   "./code/observatory/observatory.css",
   "./code/observatory/observatory.js",
   "./images/favicon.png"
