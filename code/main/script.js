@@ -1362,11 +1362,15 @@ if (!onlineSupabase) {
 
 document.getElementById("prepareOnlineWorld").addEventListener("click", () => {
     const name = document.getElementById("onlineWorldName").value.trim();
+    const availability = document.getElementById("onlinePersistence").value;
     if (!name) {
         onlineStatus.textContent = "Please give your ecosystem a name first.";
         return;
     }
-    onlineStatus.textContent = "Settings ready for: " + name + ". Account sign-in works independently; online world hosting is the next stage.";
+    const availabilityLabel = availability === "persistent"
+        ? "Keep running when I leave"
+        : "Only run while I'm online";
+    onlineStatus.textContent = "Settings ready for: " + name + ". Server availability: " + availabilityLabel + ". This preference will be applied when online hosting is connected.";
 });
 
 document.getElementById("checkOnlineInvite").addEventListener("click", () => {
