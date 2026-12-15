@@ -932,6 +932,7 @@ const onlineSignUpConfirm = document.getElementById("onlineSignUpConfirm");
 const onlineRecoveryPassword = document.getElementById("onlineRecoveryPassword");
 const onlineRecoveryConfirm = document.getElementById("onlineRecoveryConfirm");
 const onlineForgotPasswordButton = document.getElementById("onlineForgotPassword");
+const onlineGitHubSignInButton = document.getElementById("onlineGitHubSignIn");
 const onlineCancelRecoveryButton = document.getElementById("onlineCancelRecovery");
 const onlineSignOutButton = document.getElementById("onlineSignOut");
 const onlineAuthTabs = [...onlineLobby.querySelectorAll("[data-auth-mode]")];
@@ -1138,6 +1139,31 @@ onlineSignInForm.addEventListener("submit", async event => {
     }
 });
 
+onlineGitHubSignInButton.addEventListener("click", async () => {
+    if (!onlineSupabase) {
+        setOnlineAuthStatus("Supabase isn't connected yet. Configure it before signing in with GitHub.", true);
+        return;
+    }
+
+    onlineGitHubSignInButton.disabled = true;
+    onlineGitHubSignInButton.textContent = "Connecting to GitHub…";
+    setOnlineAuthStatus("Redirecting to GitHub…");
+
+    try {
+        const { error } = await onlineSupabase.auth.signInWithOAuth({
+            provider: "github",
+            options: {
+                redirectTo: window.location.origin + window.location.pathname
+            }
+        });
+        if (error) throw error;
+    } catch (error) {
+        setOnlineAuthStatus(error.message || "GitHub sign-in couldn't start. Please try again.", true);
+        onlineGitHubSignInButton.disabled = false;
+        onlineGitHubSignInButton.textContent = "Continue with GitHub";
+    }
+});
+
 onlineForgotPasswordButton.addEventListener("click", async () => {
     if (!onlineSupabase) {
         setOnlineAuthStatus("Supabase isn't connected yet. Configure it before requesting password recovery.", true);
@@ -1217,6 +1243,7 @@ if (!onlineSupabase) {
     onlineSignInForm.querySelector('button[type="submit"]').disabled = true;
     onlineSignUpForm.querySelector('button[type="submit"]').disabled = true;
     onlineForgotPasswordButton.disabled = true;
+    onlineGitHubSignInButton.disabled = true;
     onlineRecoveryForm.querySelector('button[type="submit"]').disabled = true;
 } else {
     onlineSupabase.auth.onAuthStateChange((event, session) => {
