@@ -1223,11 +1223,15 @@ if (!onlineSupabase) {
         currentOnlineUser = session?.user || null;
 
         if (event === "PASSWORD_RECOVERY") {
-            setOnlineAuthMode("recovery");
-        } else if (event === "SIGNED_OUT") {
             currentOnlineUsername = "";
+            onlineAuthPanel.hidden = false;
+            onlineAccountBar.hidden = true;
+            onlineViews.forEach(view => { view.hidden = true; });
+            setOnlineAuthMode("recovery");
+            return;
         }
 
+        if (event === "SIGNED_OUT") currentOnlineUsername = "";
         renderOnlineAccount();
 
         if (session?.user) {
