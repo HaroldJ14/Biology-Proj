@@ -931,19 +931,22 @@ const onlineForgotPasswordButton = document.getElementById("onlineForgotPassword
 const onlineSignOutButton = document.getElementById("onlineSignOut");
 const onlineAuthTabs = [...onlineLobby.querySelectorAll("[data-auth-mode]")];
 
-const authConfig = window.BIOLOGY_PROJ_AUTH_CONFIG || {};
-let onlineAuthClient = null;
+const firebaseConfig = window.BIOLOGY_PROJ_FIREBASE_CONFIG || {};
+let onlineFirebaseAuth = null;
+let onlineFirebaseDb = null;
 let currentOnlineUser = null;
 let currentOnlineView = "home";
 
-if (
-    window.supabase &&
-    typeof authConfig.url === "string" &&
-    typeof authConfig.anonKey === "string" &&
-    authConfig.url.startsWith("https://") &&
-    authConfig.anonKey.length > 20
-) {
-    onlineAuthClient = window.supabase.createClient(authConfig.url, authConfig.anonKey);
+const hasFirebaseConfig =
+    typeof firebaseConfig.apiKey === "string" && firebaseConfig.apiKey.length > 10 &&
+    typeof firebaseConfig.authDomain === "string" && firebaseConfig.authDomain.length > 3 &&
+    typeof firebaseConfig.projectId === "string" && firebaseConfig.projectId.length > 2 &&
+    typeof firebaseConfig.appId === "string" && firebaseConfig.appId.length > 5;
+
+if (window.firebase && hasFirebaseConfig) {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    onlineFirebaseAuth = firebase.auth();
+    onlineFirebaseDb = firebase.firestore();
 }
 
 function setOnlineAuthStatus(message, isError = false) {
@@ -969,8 +972,7 @@ function renderOnlineAccount() {
     onlineAccountBar.hidden = !signedIn;
 
     if (signedIn) {
-        const username = currentOnlineUser.user_metadata?.username || "Explorer";
-        onlineAccountUsername.textContent = username;
+        onlineAccountUsername.textContent = currentOnlineUser.displayName || "Explorer";
         onlineViews.forEach(view => {
             view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
         });
@@ -1015,8 +1017,8 @@ onlineLobby.querySelectorAll("[data-online-view]").forEach(button => {
 onlineSignUpForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!onlineAuthClient) {
-        setOnlineAuthStatus("Account service isn't connected yet. Follow the setup guide in the project's supabase folder.", true);
+    if (!onlineFirebaseAuth || !onlineFirebaseDb) {
+        setOnlineAuthStatus("Account service isn't connected yet. Follow the Firebase setup guide in the project's firebase folder.", true);
         return;
     }
 
@@ -1025,8 +1027,8 @@ onlineSignUpForm.addEventListener("submit", async event => {
     const password = onlineSignUpPassword.value;
     const confirmation = onlineSignUpConfirm.value;
 
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-        setOnlineAuthStatus("Usernames must be 3–20 characters and use only letters, numbers, or underscores.", true);
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        setOnlineAuthStatus("Usernames must be 3–20 lowercase characters and use only letters, numbers, or underscores.", true);
         return;
     }
     if (password !== confirmation) {
@@ -1039,26 +1041,52 @@ onlineSignUpForm.addEventListener("submit", async event => {
     submitButton.textContent = "Creating account…";
     setOnlineAuthStatus("Creating your account…");
 
+    let createdUser = null;
+
     try {
-        const { data, error } = await onlineAuthClient.auth.signUp({
-            email,
-            password,
-            options: {
-                data: { username }
-            }
-        });
+        const credential = await onlineFirebaseAuth.createUserWithEmailAndPassword(email, password);
+        createdUser = credential.user;
+        await createdUser.updateProfile({ displayName: username });
 
-        if (error) throw error;
+        const usernameRef = onlineFirebaseDb.collection("usernames").doc(username);
+        const profileRef = onlineFirebaseDb.collection("users").doc(createdUser.uid);
 
-        if (data.session && data.user) {
-            currentOnlineUser = data.user;
-            renderOnlineAccount();
-            setOnlineAuthStatus("Account created. Welcome to Biology-Proj!");
-        } else {
-            setOnlineAuthStatus("Account created! Check your email for the confirmation link. Your username is reserved once the account is confirmed.");
+        try {
+            await onlineFirebaseDb.runTransaction(async transaction => {
+                const existingUsername = await transaction.get(usernameRef);
+                if (existingUsername.exists) {
+                    const takenError = new Error("That username is already taken. Try another one.");
+                    takenError.code = "bioproj/username-taken";
+                    throw takenError;
+                }
+
+                transaction.set(usernameRef, { uid: createdUser.uid });
+                transaction.set(profileRef, {
+                    uid: createdUser.uid,
+                    username,
+                    usernameKey: username
+                });
+            });
+        } catch (profileError) {
+            // Avoid leaving an Auth account behind if its public username could not be claimed.
+            await createdUser.delete().catch(() => {});
+            throw profileError;
+        }
+
+        currentOnlineUser = createdUser;
+        renderOnlineAccount();
+
+        try {
+            await createdUser.sendEmailVerification();
+            setOnlineAuthStatus("Account created! A verification link was sent to your email. Your email stays private; other players see only your username.");
+        } catch {
+            setOnlineAuthStatus("Account created! Email verification couldn't be sent right now. You can still use your account and request a verification email later.");
         }
     } catch (error) {
-        setOnlineAuthStatus(error.message || "Account creation failed. Please try again.", true);
+        const friendlyMessage = error.code === "bioproj/username-taken"
+            ? error.message
+            : (error.message || "Account creation failed. Please try again.");
+        setOnlineAuthStatus(friendlyMessage, true);
     } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Create account";
@@ -1068,8 +1096,8 @@ onlineSignUpForm.addEventListener("submit", async event => {
 onlineSignInForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!onlineAuthClient) {
-        setOnlineAuthStatus("Account service isn't connected yet. Follow the setup guide in the project's supabase folder.", true);
+    if (!onlineFirebaseAuth) {
+        setOnlineAuthStatus("Account service isn't connected yet. Follow the Firebase setup guide in the project's firebase folder.", true);
         return;
     }
 
@@ -1081,9 +1109,8 @@ onlineSignInForm.addEventListener("submit", async event => {
     setOnlineAuthStatus("Signing in…");
 
     try {
-        const { data, error } = await onlineAuthClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        currentOnlineUser = data.user;
+        const credential = await onlineFirebaseAuth.signInWithEmailAndPassword(email, password);
+        currentOnlineUser = credential.user;
         renderOnlineAccount();
         onlineSignInForm.reset();
     } catch (error) {
@@ -1095,7 +1122,7 @@ onlineSignInForm.addEventListener("submit", async event => {
 });
 
 onlineForgotPasswordButton.addEventListener("click", async () => {
-    if (!onlineAuthClient) {
+    if (!onlineFirebaseAuth) {
         setOnlineAuthStatus("Password recovery becomes available after the account service is connected.", true);
         return;
     }
@@ -1107,43 +1134,35 @@ onlineForgotPasswordButton.addEventListener("click", async () => {
         return;
     }
 
-    const { error } = await onlineAuthClient.auth.resetPasswordForEmail(email);
-    setOnlineAuthStatus(
-        error ? (error.message || "Password reset could not be sent.") : "Password reset instructions have been sent if that email has an account.",
-        Boolean(error)
-    );
+    try {
+        await onlineFirebaseAuth.sendPasswordResetEmail(email);
+        setOnlineAuthStatus("Password reset instructions have been sent if that email has an account.");
+    } catch (error) {
+        setOnlineAuthStatus(error.message || "Password reset could not be sent.", true);
+    }
 });
 
 onlineSignOutButton.addEventListener("click", async () => {
-    if (!onlineAuthClient) return;
-    const { error } = await onlineAuthClient.auth.signOut();
-    if (error) {
+    if (!onlineFirebaseAuth) return;
+    try {
+        await onlineFirebaseAuth.signOut();
+        currentOnlineUser = null;
+        renderOnlineAccount();
+        setOnlineAuthMode("signin");
+        setOnlineAuthStatus("You have signed out.");
+    } catch (error) {
         setOnlineAuthStatus(error.message || "Sign out failed.", true);
-        return;
     }
-    currentOnlineUser = null;
-    renderOnlineAccount();
-    setOnlineAuthMode("signin");
-    setOnlineAuthStatus("You have signed out.");
 });
 
-if (!onlineAuthClient) {
-    setOnlineAuthStatus("Account setup is not connected yet. The forms will become active after the project URL and public key are added.");
+if (!onlineFirebaseAuth || !onlineFirebaseDb) {
+    setOnlineAuthStatus("Account setup is not connected yet. The forms will become active after Firebase is configured.");
     onlineSignInForm.querySelector('button[type="submit"]').disabled = true;
     onlineSignUpForm.querySelector('button[type="submit"]').disabled = true;
     onlineForgotPasswordButton.disabled = true;
 } else {
-    onlineAuthClient.auth.onAuthStateChange((_event, session) => {
-        currentOnlineUser = session?.user || null;
-        renderOnlineAccount();
-    });
-
-    onlineAuthClient.auth.getSession().then(({ data, error }) => {
-        if (error) {
-            setOnlineAuthStatus(error.message || "Could not restore your sign-in session.", true);
-            return;
-        }
-        currentOnlineUser = data.session?.user || null;
+    onlineFirebaseAuth.onAuthStateChanged(user => {
+        currentOnlineUser = user || null;
         renderOnlineAccount();
     });
 }
