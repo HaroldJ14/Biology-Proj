@@ -211,7 +211,25 @@
                   <button type="button" class="onlineActionCard" data-online-view="join"><strong>🔑 Join Ecosystem</strong><small>Enter a private invitation code.</small></button>
                   <button type="button" class="onlineActionCard" data-online-view="discover"><strong>🔭 Discover Worlds</strong><small>Explore publicly listed ecosystems.</small></button>
                   <button type="button" class="onlineActionCard" data-online-view="mine"><strong>📁 My Online Worlds</strong><small>Manage worlds you own.</small></button>
+                  <button type="button" class="onlineActionCard" data-online-view="friends"><strong>👥 Friends</strong><small>Add friends and see who's online.</small></button>
                 </div>
+                <section id="onlineFriends" class="onlineView" hidden>
+                  <h3>Friends</h3>
+                  <div class="onlineFriendSearch">
+                    <label for="friendSearchInput">Find players by username</label>
+                    <div class="onlineFriendSearchRow">
+                      <input id="friendSearchInput" type="search" maxlength="20" placeholder="Search username…">
+                      <button type="button" id="friendSearchButton" class="onlinePrimary">Search</button>
+                    </div>
+                    <div id="friendSearchResults" class="onlineWorldList"><div class="onlineEmptyState">Search for a username to find players.</div></div>
+                  </div>
+                  <h4>Friend Requests</h4>
+                  <div id="friendRequestsList" class="onlineWorldList"><div class="onlineEmptyState">No pending requests.</div></div>
+                  <h4>Your Friends</h4>
+                  <p class="onlineNotice">Online status refreshes automatically. Someone may take about a minute to appear offline after leaving.</p>
+                  <div id="friendsList" class="onlineWorldList"><div class="onlineEmptyState">Your friends will appear here.</div></div>
+                  <p id="friendsStatus" class="onlineAuthStatus" role="status" aria-live="polite"></p>
+                </section>
                 <section id="onlineCreate" class="onlineView" hidden>
                   <h3>Create an Ecosystem</h3>
                   <label>World name<input id="onlineWorldName" type="text" maxlength="32" value="My Ecosystem" placeholder="Give your world a name"></label>
