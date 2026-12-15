@@ -1082,9 +1082,9 @@ onlineUsernameChangeForm.addEventListener("submit", async event => {
     event.preventDefault();
     if (!onlineSupabase || !currentOnlineUser) return;
 
-    const username = onlineNewUsername.value.trim().toLowerCase();
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-        onlineUsernameChangeStatus.textContent = "Use 3–20 lowercase letters, numbers, or underscores.";
+    const username = onlineNewUsername.value.trim();
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        onlineUsernameChangeStatus.textContent = "Use 3–20 letters, numbers, or underscores.";
         onlineUsernameChangeStatus.classList.add("error");
         return;
     }
@@ -1150,13 +1150,13 @@ onlineSignUpForm.addEventListener("submit", async event => {
         return;
     }
 
-    const username = onlineSignUpUsername.value.trim().toLowerCase();
+    const username = onlineSignUpUsername.value.trim();
     const email = onlineSignUpEmail.value.trim();
     const password = onlineSignUpPassword.value;
     const confirmation = onlineSignUpConfirm.value;
 
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-        setOnlineAuthStatus("Usernames must be 3–20 lowercase characters and use only letters, numbers, or underscores.", true);
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        setOnlineAuthStatus("Usernames must be 3–20 characters and use only letters, numbers, or underscores.", true);
         return;
     }
 
