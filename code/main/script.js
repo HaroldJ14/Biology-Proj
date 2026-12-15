@@ -1382,6 +1382,10 @@ let activeOnlineWorldId = null;
 let isOnlineHost = false;
 let onlineSnapshotReceived = false;
 let lastOnlineSnapshotTime = 0;
+let lastOnlinePlantSnapshotTime = 0;
+let onlineWorldTransferCounter = 0;
+let onlineWorldTransferBusy = false;
+let pendingOnlineWorldTransfer = null;
 
 function makeOnlineCreatureSnapshot() {
     return {
@@ -1447,6 +1451,115 @@ async function sendOnlineCreatureSnapshot() {
     if (error) setOnlineStatus("Live sync send failed: " + error.message, true);
 }
 
+function makeOnlineWorldTransfer(includeTerrain = true, includePonds = true, includePlants = true) {
+    const chunks = [];
+    const addChunks = (kind, items, chunkSize) => {
+        for (let start = 0; start < items.length; start += chunkSize) {
+            chunks.push({ kind, index: Math.floor(start / chunkSize),
+                total: Math.ceil(items.length / chunkSize), items: items.slice(start, start + chunkSize) });
+        }
+    };
+    if (includePonds) {
+        addChunks("ponds", ponds.map(pond => ({
+            x: pond.x, y: pond.y, radius: pond.radius,
+            points: (pond.points || []).map(point => ({ x: point.x, y: point.y })),
+            path: pond.path ? pond.path.map(point => ({ x: point.x, y: point.y })) : null,
+            brushRadius: pond.brushRadius,
+            holes: (pond.holes || []).map(hole => hole.map(point => ({ x: point.x, y: point.y }))),
+            depth: pond.depth, shape: pond.shape
+        })), 40);
+    }
+    if (includePlants) {
+        addChunks("flowers", flowers.map(flower => ({
+            x: flower.x, y: flower.y, elevation: flower.elevation, type: flower.type,
+            color: flower.color ? { ...flower.color } : null, phase: flower.phase,
+            age: flower.age, growthSpeed: flower.growthSpeed,
+            lifespanVariation: flower.lifespanVariation, thirst: flower.thirst,
+            hasNearbyWater: flower.hasNearbyWater, eatable: flower.eatable
+        })), 120);
+        addChunks("seeds", seeds.map(seed => ({
+            x: seed.x, y: seed.y, age: seed.age,
+            color: seed.color ? { ...seed.color } : null
+        })), 250);
+    }
+    if (includeTerrain) addChunks("terrain", elevationMap.map(row => row.slice()), 18);
+    return chunks;
+}
+
+async function sendOnlineWorldTransfer(includeTerrain = true, includePonds = true, includePlants = true) {
+    if (!isOnlineHost || !activeOnlineChannel || onlineWorldTransferBusy) return;
+    onlineWorldTransferBusy = true;
+    try {
+        const chunks = makeOnlineWorldTransfer(includeTerrain, includePonds, includePlants);
+        const transferId = Date.now().toString(36) + "-" + (++onlineWorldTransferCounter).toString(36);
+        const totals = { ponds: 0, flowers: 0, seeds: 0, terrain: 0 };
+        for (const chunk of chunks) totals[chunk.kind] = chunk.total;
+        const send = async (event, payload) => {
+            const status = await activeOnlineChannel.send({ type: "broadcast", event, payload });
+            if (status !== "ok") {
+                setOnlineStatus("World sync message failed (" + String(status) + ").", true);
+                return false;
+            }
+            return true;
+        };
+        if (!await send("world_transfer_start", {
+            transfer_id: transferId, world_width: WORLD_WIDTH, world_height: WORLD_HEIGHT,
+            totals, replace: { ponds: includePonds, flowers: includePlants,
+                seeds: includePlants, terrain: includeTerrain }
+        })) return;
+        for (const chunk of chunks) {
+            if (!await send("world_transfer_chunk", { transfer_id: transferId, ...chunk })) return;
+            await new Promise(resolve => window.setTimeout(resolve, 20));
+        }
+        await send("world_transfer_end", { transfer_id: transferId });
+    } finally {
+        onlineWorldTransferBusy = false;
+    }
+}
+
+function applyOnlineWorldTransfer(transfer) {
+    const complete = kind => {
+        const total = transfer.totals[kind] || 0;
+        return total === 0 || transfer.received[kind].size === total;
+    };
+    if (!["ponds", "flowers", "seeds", "terrain"].every(complete)) return false;
+    const collect = kind => {
+        const result = [];
+        for (let index = 0; index < (transfer.totals[kind] || 0); index++) {
+            result.push(...transfer.received[kind].get(index));
+        }
+        return result;
+    };
+    if (transfer.replace.ponds) {
+        ponds = collect("ponds");
+        pondSpatialGrid = buildSpatialGrid(ponds);
+    }
+    if (transfer.replace.flowers) {
+        flowers = collect("flowers");
+        flowerSpatialGrid = buildSpatialGrid(flowers);
+    }
+    if (transfer.replace.seeds) {
+        seeds = collect("seeds");
+        seedSpatialGrid = buildSpatialGrid(seeds);
+    }
+    if (transfer.replace.terrain) {
+        elevationMap.splice(0, elevationMap.length, ...collect("terrain"));
+    }
+    if (transfer.replace.ponds || transfer.replace.terrain) {
+        generateTerrainImage();
+        chunkCache.clear();
+    }
+    return true;
+}
+
+async function requestOnlineWorldSnapshot() {
+    if (!activeOnlineChannel || isOnlineHost) return;
+    await activeOnlineChannel.send({
+        type: "broadcast", event: "snapshot_request",
+        payload: { user_id: currentOnlineUser?.id, include_world: true }
+    });
+}
+
 async function connectToOnlinePresence(worldId, worldName) {
     if (!onlineSupabase || !currentOnlineUser) return;
 
@@ -1470,8 +1583,45 @@ async function connectToOnlinePresence(worldId, worldName) {
         if (!isOnlineHost) applyOnlineCreatureSnapshot(message.payload);
     });
 
+    channel.on("broadcast", { event: "world_transfer_start" }, message => {
+        if (isOnlineHost) return;
+        const payload = message.payload || {};
+        if (!payload.transfer_id || !payload.totals || !payload.replace) return;
+        pendingOnlineWorldTransfer = {
+            id: payload.transfer_id, totals: payload.totals, replace: payload.replace,
+            received: { ponds: new Map(), flowers: new Map(), seeds: new Map(), terrain: new Map() }
+        };
+    });
+
+    channel.on("broadcast", { event: "world_transfer_chunk" }, message => {
+        if (isOnlineHost || !pendingOnlineWorldTransfer) return;
+        const payload = message.payload || {};
+        if (payload.transfer_id !== pendingOnlineWorldTransfer.id) return;
+        const kind = payload.kind;
+        if (!pendingOnlineWorldTransfer.received[kind] ||
+            !Number.isInteger(payload.index) || !Array.isArray(payload.items)) return;
+        pendingOnlineWorldTransfer.received[kind].set(payload.index, payload.items);
+    });
+
+    channel.on("broadcast", { event: "world_transfer_end" }, message => {
+        if (isOnlineHost || !pendingOnlineWorldTransfer) return;
+        if (message.payload?.transfer_id !== pendingOnlineWorldTransfer.id) return;
+        const completed = applyOnlineWorldTransfer(pendingOnlineWorldTransfer);
+        pendingOnlineWorldTransfer = null;
+        if (completed) {
+            onlineSnapshotReceived = true;
+            setOnlineStatus("World and creatures synced with the host.");
+        } else {
+            setOnlineStatus("World sync was incomplete. Requesting a fresh snapshot…", true);
+            requestOnlineWorldSnapshot();
+        }
+    });
+
     channel.on("broadcast", { event: "snapshot_request" }, async () => {
-        if (isOnlineHost) await sendOnlineCreatureSnapshot();
+        if (isOnlineHost) {
+            await sendOnlineCreatureSnapshot();
+            await sendOnlineWorldTransfer(true, true, true);
+        }
     });
 
     channel.on("presence", { event: "sync" }, () => {
@@ -1506,13 +1656,7 @@ async function connectToOnlinePresence(worldId, worldName) {
                 setOnlineStatus("Connected, but couldn't publish your presence: " + error.message, true);
                 return;
             }
-            if (!isOnlineHost) {
-                await channel.send({
-                    type: "broadcast",
-                    event: "snapshot_request",
-                    payload: { user_id: currentOnlineUser.id }
-                });
-            }
+            if (!isOnlineHost) await requestOnlineWorldSnapshot();
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             setOnlineStatus("Live presence connection failed (" + status + "). Check your Realtime settings and channel policies.", true);
         }
@@ -6306,7 +6450,22 @@ function applyWaterTool(position){
    else if(editorMode==="terrain")sculptTerrain(p);
    else if(editorAction.value==="move"&&editorDragging)moveEditorObject(editorDragging,p);
  });
- function endEditorPointer(){if(editorMode==="water"&&waterStrokePoints&&waterStrokePoints.length){if(waterAction.value==="add")finishWaterStroke();else removeWaterStroke(waterStrokePoints);waterStrokePoints=null;}editorPointerDown=false;editorDragging=null;finishTerrainStroke();}
+ function endEditorPointer(){
+    let changedWater = false;
+    if(editorMode==="water"&&waterStrokePoints&&waterStrokePoints.length){
+      if(waterAction.value==="add")finishWaterStroke();
+      else removeWaterStroke(waterStrokePoints);
+      waterStrokePoints=null;
+      changedWater = true;
+    }
+    editorPointerDown=false;
+    editorDragging=null;
+    const changedTerrain = terrainNeedsRefresh;
+    finishTerrainStroke();
+    if(activeOnlineWorldId && isOnlineHost && (changedWater || changedTerrain)) {
+      sendOnlineWorldTransfer(true, true, false);
+    }
+  }
  canvas.addEventListener("pointerup",endEditorPointer);
  canvas.addEventListener("pointercancel",endEditorPointer);
  window.addEventListener("blur",endEditorPointer);
@@ -6940,6 +7099,10 @@ requestAnimationFrame(animate);
             if (activeOnlineWorldId && time - lastOnlineSnapshotTime >= 1000) {
                 lastOnlineSnapshotTime = time;
                 sendOnlineCreatureSnapshot();
+            }
+            if (activeOnlineWorldId && time - lastOnlinePlantSnapshotTime >= 3000) {
+                lastOnlinePlantSnapshotTime = time;
+                sendOnlineWorldTransfer(false, false, true);
             }
             updateTime(simulationDeltaTime);
         } else {
