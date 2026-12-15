@@ -974,7 +974,7 @@ function renderOnlineAccount() {
 
     if (signedIn) {
         onlineAccountUsername.textContent = currentOnlineUser.displayName || "Explorer";
-        onlineEmailVerification.textContent = currentOnlineUser.emailVerified ? "Email verified" : "Check your inbox to verify your email";
+        onlineEmailVerification.textContent = currentOnlineUser.emailVerified ? "Email verified" : "Email not verified";
         onlineViews.forEach(view => {
             view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
         });
@@ -1078,12 +1078,15 @@ onlineSignUpForm.addEventListener("submit", async event => {
         currentOnlineUser = createdUser;
         renderOnlineAccount();
 
+        let verificationMessage;
         try {
             await createdUser.sendEmailVerification();
-            setOnlineAuthStatus("Account created! A verification link was sent to your email. Your email stays private; other players see only your username.");
+            verificationMessage = "Account created! A verification link was sent to your email. Your email stays private; other players see only your username.";
         } catch {
-            setOnlineAuthStatus("Account created! Email verification couldn't be sent right now. You can still use your account and request a verification email later.");
+            verificationMessage = "Account created! Email verification couldn't be sent right now. Your email stays private.";
         }
+        setOnlineAuthStatus(verificationMessage);
+        onlineStatus.textContent = verificationMessage;
     } catch (error) {
         const friendlyMessage = error.code === "bioproj/username-taken"
             ? error.message
