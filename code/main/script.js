@@ -918,6 +918,7 @@ const onlineViews = [...onlineLobby.querySelectorAll(".onlineView")];
 const onlineAuthPanel = document.getElementById("onlineAuthPanel");
 const onlineAccountBar = document.getElementById("onlineAccountBar");
 const onlineAccountUsername = document.getElementById("onlineAccountUsername");
+const onlineEmailVerification = document.getElementById("onlineEmailVerification");
 const onlineAuthStatus = document.getElementById("onlineAuthStatus");
 const onlineSignInForm = document.getElementById("onlineSignInForm");
 const onlineSignUpForm = document.getElementById("onlineSignUpForm");
@@ -973,6 +974,7 @@ function renderOnlineAccount() {
 
     if (signedIn) {
         onlineAccountUsername.textContent = currentOnlineUser.displayName || "Explorer";
+        onlineEmailVerification.textContent = currentOnlineUser.emailVerified ? "Email verified" : "Check your inbox to verify your email";
         onlineViews.forEach(view => {
             view.hidden = view.id !== "online" + currentOnlineView[0].toUpperCase() + currentOnlineView.slice(1);
         });
