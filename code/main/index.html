@@ -108,6 +108,9 @@
       </div>
 
 <canvas id="world"></canvas>
+<canvas id="world3d" aria-label="Three-dimensional ecosystem view" hidden></canvas>
+<button id="toggle3DMode" type="button" aria-pressed="false">🌐 3D Mode</button>
+<div id="threeDHelp" hidden>Drag to orbit · Scroll to zoom · Press 2D Mode to return</div>
 
       <div id="geneticLivePanel">
           <strong>Genetic Variation</strong>
@@ -444,6 +447,8 @@
       <script src="script.js?v=20261215-friends1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
       <script src="../features/forest-climate/forest-climate.js?v=20261216-pinefix1"></script>
+      <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+      <script src="../features/three-d-mode/three-d-mode.js?v=20261216-first3d"></script>
     </div>
 </div>
 
