@@ -319,6 +319,8 @@
     }
 
     toggleButton.addEventListener("click", () => active ? disable() : enable());
+    const backButton = document.getElementById("backToMenu");
+    if (backButton) backButton.addEventListener("click", disable);
     window.addEventListener("resize", resize);
     canvas3D.addEventListener("pointerdown", event => {
         dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
