@@ -1,15 +1,20 @@
-const CACHE_NAME = "biology-proj-v7-ecology-suite";
+const CACHE_NAME = "biology-proj-v8-organized-files";
 const APP_FILES = [
   "./",
   "./index.html",
   "./code/main/index.html",
   "./code/main/style.css",
   "./code/main/script.js",
-  "./code/main/supabase-config.js",
-  "./code/main/field-station.css",
-  "./code/main/field-station.js",
-  "./code/main/ecology-suite.css",
-  "./code/main/ecology-suite.js",
+  "./code/config/supabase-config.js",
+  "./code/features/field-station/field-station.css",
+  "./code/features/field-station/field-station.js",
+  "./code/features/ecology-suite/ecology-suite.css",
+  "./code/features/ecology-suite/ecology-suite.js",
+
+
+
+
+
   "./code/observatory/observatory.css",
   "./code/observatory/observatory.js",
   "./images/favicon.png"
