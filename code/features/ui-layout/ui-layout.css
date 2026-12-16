@@ -1,0 +1,149 @@
+/*
+ * BIOLOGY-PROJ UI LAYOUT
+ * Keeps floating controls in a predictable dock and gives open panels room.
+ */
+
+/* Reserve the top utility row and the lower-right launcher dock. */
+#herbivoreSidebar {
+    top: 82px;
+    right: 18px;
+    width: min(350px, calc(100vw - 36px));
+    max-height: calc(100dvh - 270px);
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 420;
+}
+
+#creatureEncyclopedia {
+    top: 82px;
+    right: 18px;
+    height: min(610px, calc(100dvh - 270px));
+    max-height: calc(100dvh - 270px);
+}
+
+/* A tidy vertical dock: Ecology, Field Station, then the Legend toggle. */
+#ecologySuiteButton {
+    right: 20px;
+    bottom: 122px;
+    z-index: 210;
+}
+
+#fieldStationButton {
+    right: 20px;
+    bottom: 70px;
+    z-index: 210;
+}
+
+#toggleLegend {
+    right: 20px;
+    bottom: 18px;
+    z-index: 210;
+}
+
+#worldLegend {
+    right: 20px;
+    bottom: 174px;
+    max-height: min(300px, calc(100dvh - 250px));
+    overflow-y: auto;
+    z-index: 220;
+}
+
+/* If a creature card is open, the legend uses the free column to its left. */
+body.ui-has-creature-sidebar #worldLegend {
+    right: calc(min(350px, 30vw) + 36px);
+}
+
+/* Keep the 3D switch in the top utility row, above the creature card. */
+#toggle3DMode {
+    top: 14px;
+    right: 190px;
+}
+
+/* Large tools act like workspaces. Their floating launchers stay out of the way. */
+body.ui-major-panel-open #toggleLegend,
+body.ui-major-panel-open #worldLegend,
+body.ui-major-panel-open #fieldStationButton,
+body.ui-major-panel-open #ecologySuiteButton,
+body.ui-major-panel-open #toggle3DMode,
+body.ui-major-panel-open #runningSettingsButton,
+body.ui-major-panel-open #openFieldObservatory,
+body.ui-major-panel-open #openEncyclopedia,
+body.ui-major-panel-open #editorControls,
+body.ui-major-panel-open #timePanel,
+body.ui-major-panel-open #populationPanel,
+body.ui-major-panel-open #simulationSpeedControls,
+body.ui-major-panel-open #zoomControls,
+body.ui-major-panel-open #geneticLivePanel,
+body.ui-major-panel-open #herbivoreSidebar {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* A single selected panel should remain scrollable on shorter displays. */
+#herbivoreSidebar,
+#creatureEncyclopedia,
+#fieldStation,
+#fieldObservatory {
+    overscroll-behavior: contain;
+}
+
+/* Short desktops: preserve a bottom strip for the dock without crushing panels. */
+@media (max-height: 700px) and (min-width: 701px) {
+    #herbivoreSidebar {
+        top: 72px;
+        max-height: calc(100dvh - 220px);
+    }
+    #creatureEncyclopedia {
+        top: 72px;
+        height: calc(100dvh - 220px);
+        max-height: calc(100dvh - 220px);
+    }
+    #worldLegend {
+        bottom: 164px;
+        max-height: calc(100dvh - 220px);
+    }
+}
+
+/* Mobile: one compact sidebar at a time, plus a non-overlapping bottom dock. */
+@media (max-width: 700px) {
+    #herbivoreSidebar {
+        top: 74px;
+        right: 10px;
+        width: calc(100vw - 20px);
+        max-height: min(48vh, 390px);
+    }
+    #creatureEncyclopedia {
+        top: 74px;
+        right: 10px;
+        width: calc(100vw - 20px);
+        height: min(48vh, 390px);
+        max-height: min(48vh, 390px);
+    }
+    #ecologySuiteButton {
+        right: 10px;
+        bottom: 120px;
+    }
+    #fieldStationButton {
+        right: 10px;
+        bottom: 68px;
+    }
+    #toggleLegend {
+        right: 10px;
+        bottom: 16px;
+    }
+    #worldLegend {
+        right: 10px;
+        bottom: 166px;
+        width: min(220px, calc(100vw - 20px));
+        max-height: min(260px, calc(100dvh - 210px));
+    }
+    body.ui-has-creature-sidebar #worldLegend {
+        right: 10px;
+        bottom: 166px;
+    }
+    #toggle3DMode {
+        top: 12px;
+        right: 10px;
+    }
+}
