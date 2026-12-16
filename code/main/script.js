@@ -1721,7 +1721,7 @@ async function sendOnlineWorldTransfer(includeTerrain = true, includePonds = tru
         if (!await send("world_transfer_start", {
             transfer_id: transferId, world_width: WORLD_WIDTH, world_height: WORLD_HEIGHT,
             totals, replace: { ponds: includePonds, flowers: includePlants,
-                seeds: includePlants, terrain: includeTerrain }
+                seeds: includePlants, forestTrees: includePlants, terrain: includeTerrain }
         })) return;
         for (const chunk of chunks) {
             if (!await send("world_transfer_chunk", { transfer_id: transferId, ...chunk })) return;
@@ -1742,7 +1742,7 @@ function applyOnlineWorldTransfer(transfer) {
         const total = transfer.totals[kind] || 0;
         return total === 0 || transfer.received[kind].size === total;
     };
-    if (!["ponds", "flowers", "seeds", "terrain"].every(complete)) return false;
+    if (!["ponds", "flowers", "seeds", "forestTrees", "terrain"].every(complete)) return false;
     const collect = kind => {
         const result = [];
         for (let index = 0; index < (transfer.totals[kind] || 0); index++) {
@@ -1761,6 +1761,11 @@ function applyOnlineWorldTransfer(transfer) {
     if (transfer.replace.seeds) {
         seeds = collect("seeds");
         seedSpatialGrid = buildSpatialGrid(seeds);
+    }
+    if (transfer.replace.forestTrees) {
+        forestTrees = collect("forestTrees");
+        rebuildForestTreeGrid();
+        updateForestClimateHUD();
     }
     if (transfer.replace.terrain) {
         elevationMap.splice(0, elevationMap.length, ...collect("terrain"));
@@ -1809,7 +1814,7 @@ async function connectToOnlinePresence(worldId, worldName) {
         if (!payload.transfer_id || !payload.totals || !payload.replace) return;
         pendingOnlineWorldTransfer = {
             id: payload.transfer_id, totals: payload.totals, replace: payload.replace,
-            received: { ponds: new Map(), flowers: new Map(), seeds: new Map(), terrain: new Map() }
+            received: { ponds: new Map(), flowers: new Map(), seeds: new Map(), forestTrees: new Map(), terrain: new Map() }
         };
     });
 
@@ -6127,6 +6132,7 @@ function drawWorld(time) {
     if(lowPolyMode) drawLowPolyTerrain();
     else drawChunks();
     drawPonds(time);
+    drawForestTrees();
     drawFlowers();
     drawSeeds();
     drawHerbivores();
@@ -6366,10 +6372,10 @@ function updatePopulationChart(deltaTime) {
    return {x:Math.max(0,Math.min(WORLD_WIDTH,sx/ZOOM-cameraX)),y:Math.max(0,Math.min(WORLD_HEIGHT,sy/ZOOM-cameraY))};
  }
  function findEditorObject(x,y){
-   const items=editorTarget.value==="flower"?flowers:editorTarget.value==="herbivore"?herbivores:carnivores;
+   const items=editorTarget.value==="flower"?flowers:editorTarget.value==="tree"?forestTrees:editorTarget.value==="herbivore"?herbivores:carnivores;
    let closest=null, best=Infinity;
    for(const item of items){
-     const d=Math.hypot(item.x-x,item.y-y), radius=editorTarget.value==="flower"?22:item.size+12;
+     const d=Math.hypot(item.x-x,item.y-y), radius=editorTarget.value==="flower"?22:editorTarget.value==="tree"?(item.crownRadius||70)*0.9:item.size+12;
      if(d<=radius&&d<best){closest=item;best=d;}
    }
    return closest;
@@ -6381,18 +6387,22 @@ function updatePopulationChart(deltaTime) {
  }
  function refreshEditorObjectGrid(target){
    if(target==="flower")flowerSpatialGrid=buildSpatialGrid(flowers);
+   else if(target==="tree")rebuildForestTreeGrid();
    else if(target==="herbivore")herbivoreSpatialGrid=buildSpatialGrid(herbivores);
    else carnivoreSpatialGrid=buildSpatialGrid(carnivores);
  }
  function placeEditorObject(p){
    if(editorTarget.value==="flower"){
      if(!isInWater(p.x,p.y))flowers.push(createFlower(p.x,p.y));
+   }else if(editorTarget.value==="tree"){
+     if(!isInWater(p.x,p.y))forestTrees.push(createForestTree(p.x,p.y));
    }else if(editorTarget.value==="herbivore"){
      herbivores.push(createHerbivore(p.x,p.y));
    }else{
      carnivores.push(createCarnivore(p.x,p.y));
    }
    refreshEditorObjectGrid(editorTarget.value);
+   updateForestClimateHUD();
  }
  function removeEditorObject(item){
    if(!item)return;
@@ -6401,6 +6411,13 @@ function updatePopulationChart(deltaTime) {
      const i=flowers.indexOf(item);
      if(i!==-1)flowers.splice(i,1);
      refreshEditorObjectGrid(target);
+     return;
+   }
+   if(target==="tree"){
+     const i=forestTrees.indexOf(item);
+     if(i!==-1)forestTrees.splice(i,1);
+     refreshEditorObjectGrid(target);
+     updateForestClimateHUD();
      return;
    }
    const list=target==="herbivore"?herbivores:carnivores, i=list.indexOf(item);
@@ -6415,6 +6432,8 @@ function updatePopulationChart(deltaTime) {
    item.x=p.x;item.y=p.y;
    if(target==="flower"){
      updateFlowerTerrainData(item);
+   }else if(target==="tree"){
+     // Tree shade follows the tree when it is moved.
    }else{
      // Break both sides of the mate relationship when moving a creature.
      if(item.mate&&item.mate.mate===item)item.mate.mate=null;
@@ -6428,6 +6447,7 @@ function updatePopulationChart(deltaTime) {
      }
    }
    refreshEditorObjectGrid(target);
+   updateForestClimateHUD();
  }
 
  function lowerTerrainForNewPond(pond) {
