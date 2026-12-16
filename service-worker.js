@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v11-ui-polish";
+const CACHE_NAME = "biology-proj-v12-pine-shape";
 const APP_FILES = [
   "./",
   "./index.html",
