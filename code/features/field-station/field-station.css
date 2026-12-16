@@ -286,14 +286,14 @@ body.simulation-running #fieldStationButton { display: block; }
 
 
 /* PANEL DOCK LAYOUT */
-body.simulation-running #ecosystem #fieldStationButton {
+body.simulation-running #fieldStationButton {
     left: 20px;
     right: auto;
     bottom: 72px;
     z-index: 190;
 }
 @media (max-width: 760px) {
-    body.simulation-running #ecosystem #fieldStationButton {
+    body.simulation-running #fieldStationButton {
         left: 10px;
         right: auto;
         bottom: 66px;
