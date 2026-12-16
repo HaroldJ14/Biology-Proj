@@ -96,19 +96,25 @@
             });
         }
         waterGroup = new THREE.Group();
+        const validPonds = ponds.filter(pond => pond && Number.isFinite(pond.x) && Number.isFinite(pond.y));
+        if (!validPonds.length) { scene.add(waterGroup); return; }
+        const geometry = new THREE.CircleGeometry(1, 16);
+        geometry.rotateX(-Math.PI / 2);
         const material = new THREE.MeshStandardMaterial({
             color: 0x299bd4, roughness: 0.28, metalness: 0.08,
             transparent: true, opacity: 0.88
         });
-        for (const pond of ponds) {
-            if (!pond || !Number.isFinite(pond.x) || !Number.isFinite(pond.y)) continue;
+        const mesh = new THREE.InstancedMesh(geometry, material, validPonds.length);
+        const dummy = new THREE.Object3D();
+        validPonds.forEach((pond, index) => {
             const radius = Math.max(25, Number(pond.radius) || Number(pond.brushRadius) || 100);
-            const geometry = new THREE.CircleGeometry(radius, 20);
-            geometry.rotateX(-Math.PI / 2);
-            const water = new THREE.Mesh(geometry, material);
-            water.position.set(pond.x - WORLD_WIDTH / 2, worldHeight(pond.x, pond.y) + 8, pond.y - WORLD_HEIGHT / 2);
-            waterGroup.add(water);
-        }
+            dummy.position.set(pond.x - WORLD_WIDTH / 2, worldHeight(pond.x, pond.y) + 8, pond.y - WORLD_HEIGHT / 2);
+            dummy.scale.set(radius, 1, radius);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(index, dummy.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        waterGroup.add(mesh);
         scene.add(waterGroup);
     }
 
@@ -122,31 +128,55 @@
         }
         treeGroup = new THREE.Group();
         const trees = window.BIOLOGY_PROJ_FOREST_CLIMATE?.getTrees?.() || [];
-        for (const tree of trees) {
+        if (!trees.length) { scene.add(treeGroup); return; }
+
+        const trunkGeometry = new THREE.CylinderGeometry(0.12, 0.16, 1, 7);
+        const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x765034, roughness: 1 });
+        const trunkMesh = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, trees.length);
+        const speciesGroups = new Map();
+        const dummy = new THREE.Object3D();
+
+        trees.forEach((tree, index) => {
             const x = tree.x - WORLD_WIDTH / 2;
             const z = tree.y - WORLD_HEIGHT / 2;
             const ground = worldHeight(tree.x, tree.y);
             const radius = clamp(Number(tree.crownRadius) || 65, 35, 120);
             const height = clamp(Number(tree.height) || 100, 65, 160);
-            const trunk = new THREE.Mesh(
-                new THREE.CylinderGeometry(radius * 0.09, radius * 0.13, height * 0.58, 7),
-                new THREE.MeshStandardMaterial({ color: tree.species === "birch" ? 0xe0d9c5 : 0x765034, roughness: 1 })
-            );
-            trunk.position.set(x, ground + height * 0.29, z);
-            treeGroup.add(trunk);
-            let crownGeometry, crownMaterial;
-            if (tree.species === "pine") {
-                crownGeometry = new THREE.ConeGeometry(radius * 0.86, height * 0.92, 8);
-                crownMaterial = new THREE.MeshStandardMaterial({ color: 0x285d43, roughness: 1, flatShading: true });
-            } else {
-                crownGeometry = new THREE.IcosahedronGeometry(radius * 0.88, 1);
-                const colors = { oak: 0x477e43, birch: 0x6b9c55, willow: 0x668d52 };
-                crownMaterial = new THREE.MeshStandardMaterial({ color: colors[tree.species] || colors.oak, roughness: 1, flatShading: true });
-            }
-            const crown = new THREE.Mesh(crownGeometry, crownMaterial);
-            crown.position.set(x, ground + height * 0.77, z);
-            crown.scale.set(1.12, tree.species === "pine" ? 1.1 : 0.82, 1.02);
-            treeGroup.add(crown);
+            dummy.position.set(x, ground + height * 0.29, z);
+            dummy.scale.set(radius * 0.18, height * 0.58, radius * 0.18);
+            dummy.updateMatrix();
+            trunkMesh.setMatrixAt(index, dummy.matrix);
+
+            const species = tree.species === "pine" ? "pine" :
+                (tree.species === "birch" ? "birch" : (tree.species === "willow" ? "willow" : "oak"));
+            if (!speciesGroups.has(species)) speciesGroups.set(species, []);
+            speciesGroups.get(species).push({ x, z, ground, radius, height });
+        });
+        trunkMesh.instanceMatrix.needsUpdate = true;
+        treeGroup.add(trunkMesh);
+
+        const palettes = { pine: 0x285d43, oak: 0x477e43, birch: 0x6b9c55, willow: 0x668d52 };
+        for (const [species, items] of speciesGroups) {
+            const isPine = species === "pine";
+            const geometry = isPine
+                ? new THREE.ConeGeometry(1, 1, 8)
+                : new THREE.IcosahedronGeometry(1, 1);
+            const material = new THREE.MeshStandardMaterial({
+                color: palettes[species], roughness: 1, flatShading: true
+            });
+            const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+            items.forEach((item, index) => {
+                dummy.position.set(item.x, item.ground + item.height * 0.77, item.z);
+                dummy.scale.set(
+                    item.radius * (isPine ? 0.86 : 1.02),
+                    item.height * (isPine ? 0.92 : 0.72),
+                    item.radius * (isPine ? 0.86 : 0.94)
+                );
+                dummy.updateMatrix();
+                mesh.setMatrixAt(index, dummy.matrix);
+            });
+            mesh.instanceMatrix.needsUpdate = true;
+            treeGroup.add(mesh);
         }
         scene.add(treeGroup);
     }
@@ -154,7 +184,8 @@
     function replaceInstances(oldMesh, items, geometry, material, scaleFn, heightOffset) {
         if (oldMesh) {
             scene.remove(oldMesh);
-            oldMesh.dispose?.();
+            oldMesh.geometry?.dispose();
+            oldMesh.material?.dispose();
         }
         if (!items?.length) return null;
         const mesh = new THREE.InstancedMesh(geometry, material, items.length);
@@ -220,7 +251,7 @@
             scene.background = new THREE.Color(0xa9d4e0);
             scene.fog = new THREE.Fog(0xa9d4e0, 18000, 52000);
             camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 1, 90000);
-            target = new THREE.Vector3(0, 0, 0);
+            target = new THREE.Vector3(0, 360, 0);
             scene.add(new THREE.HemisphereLight(0xe8f7ff, 0x526b3e, 2.0));
             const sun = new THREE.DirectionalLight(0xfff1d4, 2.2);
             sun.position.set(-9000, 15000, 7000);
