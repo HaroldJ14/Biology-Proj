@@ -19,6 +19,7 @@
 
      <link rel="stylesheet" href="style.css?v=20261215-friends1">
     <link rel="stylesheet" href="../observatory/observatory.css?v=20261214-observatory-fix">
+    <link rel="stylesheet" href="field-station.css?v=20261216-fieldstation1">
     
   </head>
 
@@ -432,8 +433,97 @@
       <script src="supabase-config.js?v=20261215-world-settings1"></script>
       <script src="script.js?v=20261215-friends1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
+      <script src="field-station.js?v=20261216-fieldstation1"></script>
     </div>
 </div>
+
+
+    <button id="fieldStationButton" type="button" aria-controls="fieldStation" aria-expanded="false">🌿 Field Station</button>
+    <aside id="fieldStation" aria-label="Field Station" aria-hidden="true">
+      <div class="field-station-header">
+        <div class="field-station-title"><small>RESEARCH & OBSERVATION</small><h2>🌿 Field Station</h2></div>
+        <button id="fieldStationClose" type="button" aria-label="Close Field Station">×</button>
+      </div>
+      <div class="field-station-tabs" role="tablist" aria-label="Field Station sections">
+        <button type="button" data-field-tab="overview" role="tab" aria-selected="true" class="active">Overview</button>
+        <button type="button" data-field-tab="trends" role="tab" aria-selected="false">Trends</button>
+        <button type="button" data-field-tab="journal" role="tab" aria-selected="false">Journal</button>
+        <button type="button" data-field-tab="tools" role="tab" aria-selected="false">Tools</button>
+      </div>
+      <div class="field-station-body">
+        <section data-field-page="overview">
+          <p class="field-welcome" id="fieldWelcome">Start a simulation to begin collecting live ecosystem data.</p>
+          <div class="field-status-row"><span class="field-status-pill" id="fieldStatus">Not started</span><span id="fieldDayTime">Day 1 · 8:00 AM</span><span id="fieldWeather">Weather mode off</span></div>
+          <div class="field-metric-grid">
+            <div class="field-metric"><span>Herbivores</span><strong id="fieldHerbivores">0</strong></div>
+            <div class="field-metric"><span>Carnivores</span><strong id="fieldCarnivores">0</strong></div>
+            <div class="field-metric"><span>Flowers</span><strong id="fieldFlowers">0</strong></div>
+            <div class="field-metric"><span>Seeds</span><strong id="fieldSeeds">0</strong></div>
+            <div class="field-metric"><span>Ponds</span><strong id="fieldPonds">0</strong></div>
+            <div class="field-metric"><span>Living animals</span><strong id="fieldLivingTotal">0</strong></div>
+          </div>
+          <div class="field-section-title"><h3>Current observations</h3><small id="fieldGeneration">No animal records</small></div>
+          <div class="field-info-card">
+            <p><strong>Visible on screen:</strong> <span id="fieldVisible">—</span></p>
+            <p><strong>Herbivore needs:</strong> <span id="fieldHerbivoreNeeds">—</span></p>
+            <p><strong>Carnivore needs:</strong> <span id="fieldCarnivoreNeeds">—</span></p>
+            <p><strong>Flower condition:</strong> <span id="fieldFlowerHealth">—</span></p>
+            <p><strong>Flower growth stages:</strong> <span id="fieldFlowerStages">—</span></p>
+            <p><strong>Recorded herbivore deaths:</strong> <span id="fieldDeaths">—</span></p>
+            <p><strong>World settings:</strong> <span id="fieldMode">—</span> · Speed <span id="fieldSpeed">1×</span></p>
+          </div>
+          <div class="field-action-row">
+            <button id="fieldTakeSample" type="button">🧪 Take research sample</button>
+            <button id="fieldOpenEncyclopedia" type="button">📖 Open encyclopedia</button>
+          </div>
+          <div class="field-section-title"><h3>Recent ecosystem events</h3><small>Automatic log</small></div>
+          <ul id="fieldEventList"></ul>
+          <div class="field-section-title"><h3>Research achievements</h3><small id="fieldAchievementCount">0 / 10</small></div>
+          <div id="fieldAchievements"></div>
+        </section>
+
+        <section data-field-page="trends" hidden>
+          <p class="field-welcome">Population history collected while this browser tab is open. Each line is scaled independently so smaller populations remain visible.</p>
+          <div class="field-section-title"><h3>Population trends</h3><small>Recent live samples</small></div>
+          <canvas id="fieldTrendChart" aria-label="Population trends chart"></canvas>
+          <div class="field-chart-legend">
+            <span><i class="field-chart-dot" style="background:#b58be5"></i> Herbivores</span>
+            <span><i class="field-chart-dot" style="background:#ef7777"></i> Carnivores</span>
+            <span><i class="field-chart-dot" style="background:#73d79b"></i> Flowers</span>
+          </div>
+          <div class="field-section-title"><h3>Research samples</h3><small id="fieldSampleCount">0 collected</small></div>
+          <div class="field-info-card"><p>Samples preserve a point-in-time record of populations, average needs, day/time, and weather. Collect samples at different times to compare your ecosystem.</p></div>
+          <div class="field-action-row"><button id="fieldTakeSampleTrends" type="button">Take another sample</button></div>
+        </section>
+
+        <section data-field-page="journal" hidden>
+          <p class="field-welcome">Keep a scientist's notebook. Notes and research samples are saved locally in this browser.</p>
+          <form id="fieldNoteForm" class="field-note-form">
+            <textarea id="fieldNoteInput" maxlength="1200" placeholder="What did you notice? Example: The herbivore population increased after several flowers bloomed..." required></textarea>
+            <button class="field-primary-button" type="submit">＋ Save field note</button>
+          </form>
+          <div class="field-section-title"><h3>My observations</h3><small id="fieldNoteCount">0 saved</small></div>
+          <div class="field-action-row"><button id="fieldQuickNote" type="button">📋 Add quick population note</button><button id="fieldClearNotes" type="button">Clear all notes</button></div>
+          <div id="fieldNotesList"></div>
+        </section>
+
+        <section data-field-page="tools" hidden>
+          <p class="field-welcome">Research tools for saving, inspecting, and sharing your work. Exports are downloaded to your device.</p>
+          <div class="field-tool-grid">
+            <button class="field-tool-card" id="fieldExportJSON" type="button"><span>💾</span><strong>Export world + research</strong><small>Download a JSON backup of the current world and Field Station records.</small></button>
+            <button class="field-tool-card" id="fieldExportCSV" type="button"><span>📊</span><strong>Export sample data</strong><small>Download collected research samples as a spreadsheet-friendly CSV.</small></button>
+            <button class="field-tool-card" id="fieldPauseButton" type="button"><span>⏯️</span><strong>Pause or resume</strong><small>Temporarily stop or continue the ecosystem simulation.</small></button>
+            <button class="field-tool-card" id="fieldOpenSaveManager" type="button"><span>🗂️</span><strong>World save menu</strong><small>Return to the main menu to access your saved worlds.</small></button>
+          </div>
+          <div class="field-section-title"><h3>Local research storage</h3><small>On this device</small></div>
+          <div class="field-info-card">
+            <p><strong>Field notes:</strong> <span id="fieldNoteCountTools">0</span></p>
+            <p><strong>Research samples:</strong> <span id="fieldSampleCountTools">0</span></p>
+            <p>Notes and samples are stored in this browser's local storage. They do not automatically sync to friends or Supabase. Export a backup before clearing browser data.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
 
     <!--hello-->
     
