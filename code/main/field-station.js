@@ -277,6 +277,8 @@
         if (!list) return;
         list.replaceChildren();
         setText("fieldNoteCount", notes.length + " saved");
+        setText("fieldNoteCountTools", notes.length);
+        setText("fieldNoteCountTools", notes.length);
         if (!notes.length) {
             const empty = document.createElement("p");
             empty.className = "field-empty";
@@ -349,6 +351,9 @@
         samples = samples.slice(-250);
         saveArray(STORAGE.samples, samples);
         setText("fieldSampleCount", samples.length + " collected");
+    setText("fieldSampleCountTools", samples.length);
+    setText("fieldNoteCountTools", notes.length);
+        setText("fieldSampleCountTools", samples.length);
         makeEvent("Research sample #" + samples.length + " collected.", "🧪");
         addNote("Research sample #" + samples.length + " — Day " + sample.day + ", " + sample.ecosystemTime + ". Populations: " + sample.herbivores + " herbivores, " + sample.carnivores + " carnivores, " + sample.flowers + " flowers, " + sample.seeds + " seeds.");
         checkAchievements(metrics);
@@ -560,6 +565,7 @@
     $("fieldStationButton").addEventListener("click", () => {
         panel.classList.add("open");
         panel.setAttribute("aria-hidden", "false");
+        launcher.setAttribute("aria-expanded", "true");
         updateOverview();
         renderEvents();
         renderAchievements();
@@ -568,6 +574,7 @@
     $("fieldStationClose").addEventListener("click", () => {
         panel.classList.remove("open");
         panel.setAttribute("aria-hidden", "true");
+        launcher.setAttribute("aria-expanded", "false");
     });
 
     panel.querySelectorAll("[data-field-tab]").forEach(button => {
@@ -603,7 +610,10 @@
         if (button) button.click();
         panel.classList.remove("open");
         panel.setAttribute("aria-hidden", "true");
+        launcher.setAttribute("aria-expanded", "false");
     });
+
+    $("fieldTakeSampleTrends").addEventListener("click", takeSample);
 
     $("fieldClearNotes").addEventListener("click", () => {
         if (!notes.length || !confirm("Delete all Field Station notes from this browser?")) return;
