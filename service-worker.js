@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v9-forest-climate";
+const CACHE_NAME = "biology-proj-v10-temperature-units";
 const APP_FILES = [
   "./",
   "./index.html",
