@@ -1232,3 +1232,21 @@ body.viewing-3d #world3d{visibility:visible}
     overflow-y: auto;
     z-index: 190;
 }
+
+
+/* PANEL DOCK MOBILE */
+@media (max-width: 760px) {
+    #toggleLegend {
+        left: 10px;
+        right: auto;
+        bottom: 14px;
+    }
+    #worldLegend {
+        left: 180px;
+        right: 10px;
+        bottom: 14px;
+        width: auto;
+        max-width: 220px;
+        max-height: min(240px, calc(100vh - 28px));
+    }
+}
