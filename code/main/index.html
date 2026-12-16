@@ -93,6 +93,7 @@
         <p id="encyclopediaCount" aria-live="polite"></p>
       </aside>
 
+      <button id="runningSettingsButton" type="button" aria-label="Open settings">⚙ Settings</button>
       <div id="timePanel">
           <button id="toggleTime">
               Time ▼
@@ -294,6 +295,11 @@
                   <small>Render the terrain using flat-colored triangles. You can turn this on or off at any time, including during a simulation.</small></span>
               </label>
               <label class="settingOption">
+                  <input type="checkbox" id="fahrenheitModeToggle">
+                  <span><strong>Fahrenheit</strong>
+                  <small>Display ecosystem temperatures in °F instead of °C. You can switch this at any time, even during a simulation.</small></span>
+              </label>
+              <label class="settingOption">
                   <input type="checkbox" id="geneticVariationToggle">
                   <span><strong>Genetic Variation Mode</strong>
                   <small id="geneticVariationHelp">Offspring inherit colors with small mutations. Animals prefer food with similar colors. This can only be changed before starting.</small></span>
@@ -437,7 +443,7 @@
       <script src="../config/supabase-config.js?v=20261215-world-settings1"></script>
       <script src="script.js?v=20261215-friends1"></script>
       <script src="../observatory/observatory.js?v=20261214-export-repair"></script>
-      <script src="../features/forest-climate/forest-climate.js?v=20261216-forest1"></script>
+      <script src="../features/forest-climate/forest-climate.js?v=20261216-forest2"></script>
     </div>
 </div>
 
