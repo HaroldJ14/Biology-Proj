@@ -1212,3 +1212,23 @@ body.simulation-running #toggle3DMode{display:block}
 body.viewing-3d #world{visibility:hidden}
 body.viewing-3d #world3d{visibility:visible}
 @media(max-width:700px){#toggle3DMode{top:200px;right:10px}#threeDHelp{max-width:calc(100vw - 24px);white-space:normal;text-align:center}}
+
+
+/* PANEL DOCK LAYOUT
+   Keep the World Legend beside the shared launcher dock instead of
+   letting it cover creature details or the other floating panels. */
+#toggleLegend {
+    left: 20px;
+    right: auto;
+    bottom: 18px;
+    z-index: 190;
+}
+#worldLegend {
+    left: 184px;
+    right: auto;
+    bottom: 18px;
+    width: 220px;
+    max-height: min(260px, calc(100vh - 36px));
+    overflow-y: auto;
+    z-index: 190;
+}
