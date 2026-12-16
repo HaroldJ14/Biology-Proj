@@ -1078,3 +1078,125 @@ body.simulation-running #runningSettingsButton { display: block; }
 @media(max-width:700px) {
     #runningSettingsButton { top: 110px; right: 10px; padding: 8px 10px; }
 }
+
+
+/* ===== UI POLISH: unified forest-glass interface ===== */
+:root {
+    --ui-ink: #eff8f1;
+    --ui-muted: #a9c1b1;
+    --ui-line: rgba(190, 226, 202, .20);
+    --ui-panel: rgba(13, 27, 25, .94);
+    --ui-panel-soft: rgba(24, 45, 37, .88);
+    --ui-green: #8ed6a5;
+    --ui-green-bright: #b7f0c5;
+    --ui-shadow: 0 16px 44px rgba(0, 0, 0, .34);
+}
+button, input, select, textarea { font-family: "Playpen Sans", sans-serif; }
+button { transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--ui-green-bright);
+    outline-offset: 3px;
+}
+#mainMenu {
+    background:
+        radial-gradient(ellipse at 50% 36%, rgba(62, 118, 79, .42), transparent 48%),
+        radial-gradient(ellipse at 50% 100%, rgba(17, 72, 58, .32), transparent 55%),
+        linear-gradient(145deg, #071310 0%, #10251e 52%, #081514 100%);
+}
+#mainMenuContent { width: min(92%, 720px); padding: clamp(28px, 5vw, 54px); }
+#mainMenu h1 { letter-spacing: .035em; text-wrap: balance; }
+.menuEyebrow { letter-spacing: .24em; color: #a8e8b8; }
+.menuSubtitle { color: #c4d8cb; }
+#startSimulation {
+    min-height: 54px; padding: 14px 34px; border: 1px solid #a6e9b6;
+    border-radius: 14px; background: linear-gradient(135deg, #5cb879, #26764d);
+    box-shadow: 0 8px 26px rgba(36, 145, 81, .25);
+}
+#startSimulation:hover { background: linear-gradient(135deg, #75d392, #32885b); transform: translateY(-2px); box-shadow: 0 12px 30px rgba(36,145,81,.34); }
+#mainMenu button:not(#startSimulation), #closeSettings, .onlineBackButton {
+    border: 1px solid var(--ui-line); border-radius: 11px;
+    background: rgba(255,255,255,.075); color: var(--ui-ink);
+}
+#mainMenu button:not(#startSimulation):hover, #closeSettings:hover, .onlineBackButton:hover {
+    background: rgba(137, 205, 157, .16); border-color: rgba(174, 232, 187, .48);
+}
+#settingsPanel { padding: 18px; box-sizing: border-box; backdrop-filter: blur(12px); }
+#settingsContent {
+    width: min(94vw, 620px); max-height: min(88vh, 820px); overflow-y: auto;
+    padding: clamp(20px, 4vw, 38px); border: 1px solid var(--ui-line);
+    border-radius: 22px; background: linear-gradient(155deg, rgba(21,43,34,.98), rgba(8,21,21,.99));
+    box-shadow: var(--ui-shadow); text-align: left;
+}
+#settingsContent h2 { margin-bottom: 20px; font-size: clamp(28px, 5vw, 38px); }
+.settingOption {
+    gap: 13px; margin: 9px 0; padding: 14px 16px;
+    border-color: rgba(190,226,202,.15); border-radius: 13px;
+    background: rgba(255,255,255,.045);
+}
+.settingOption:hover { border-color: rgba(157,220,173,.42); background: rgba(130,194,148,.09); }
+.settingOption span { min-width: 0; }
+.settingOption strong { display: block; color: #f1fff4; font-size: 14px; }
+.settingOption small { display: block; margin-top: 3px; color: var(--ui-muted); font-size: 11px; line-height: 1.5; }
+#closeSettings { width: 100%; margin-top: 16px; padding: 12px 18px; font-weight: 700; }
+#onlineLobby, #editorPanel, #herbivoreSidebar, #worldLegend, #timePanel, #populationPanel {
+    border: 1px solid var(--ui-line); border-radius: 15px; box-shadow: var(--ui-shadow);
+    backdrop-filter: blur(12px);
+}
+#editorPanel { padding: 16px; background: var(--ui-panel); }
+#editorPanel select, #editorPanel input:not([type=range]) {
+    box-sizing: border-box; max-width: 100%; border: 1px solid var(--ui-line);
+    border-radius: 9px; background: #172d26; color: var(--ui-ink);
+}
+#herbivoreSidebar {
+    background: linear-gradient(155deg, rgba(25,39,38,.97), rgba(15,23,32,.97));
+    border-color: rgba(186, 158, 218, .38);
+}
+#herbivoreSidebar h2 { color: #d9c4f3; }
+#herbivoreSidebar h3 { color: #c9b3e8; }
+#timePanel, #populationPanel, #worldLegend {
+    background: var(--ui-panel); border-color: var(--ui-line);
+}
+#toggleTime, #togglePopulation {
+    padding: 11px 13px; background: linear-gradient(100deg, #234b39, #1a3940);
+    color: #f1fff4; font-size: 13px;
+}
+#toggleTime:hover, #togglePopulation:hover { background: linear-gradient(100deg, #30664a, #24505a); }
+#zoomControls {
+    border: 1px solid var(--ui-line); border-radius: 14px;
+    background: rgba(9,20,20,.88); box-shadow: 0 8px 26px rgba(0,0,0,.25);
+    backdrop-filter: blur(10px);
+}
+#simulationSpeedControls {
+    border-color: var(--ui-line); border-radius: 13px;
+    background: rgba(9,20,20,.9); box-shadow: 0 8px 26px rgba(0,0,0,.28);
+    backdrop-filter: blur(10px);
+}
+#simulationSpeedControls button {
+    min-width: 36px; border: 1px solid var(--ui-line); border-radius: 8px;
+    background: #1b382d; color: var(--ui-ink);
+}
+#simulationSpeedControls button:hover { background: #2b6244; }
+#runningSettingsButton, #toggleMusic, #backToMenu, #fieldStationButton, #ecologySuiteButton {
+    border-color: rgba(190,226,202,.3); border-radius: 12px;
+    box-shadow: 0 7px 22px rgba(0,0,0,.24); backdrop-filter: blur(10px);
+}
+#runningSettingsButton { right: 310px; background: rgba(20,47,36,.94); }
+#runningSettingsButton:hover { background: #2a6344; transform: translateY(-1px); }
+.saveSlot { border-color: var(--ui-line); border-radius: 12px; background: rgba(255,255,255,.055); }
+#saveManager { text-align: center; }
+@media(max-width:700px) {
+    #mainMenuContent { width: min(96%, 620px); padding: 22px 14px; }
+    #settingsPanel { padding: 8px; }
+    #settingsContent { width: 100%; max-height: 94vh; border-radius: 16px; padding: 18px 14px; }
+    #runningSettingsButton { top: 154px; right: 10px; }
+    #herbivoreSidebar { top: 8px; right: 8px; width: min(290px, calc(100vw - 16px)); max-height: calc(100vh - 16px); }
+    #populationPanel { top: 110px; left: 8px; width: min(260px, calc(100vw - 16px)); }
+    #timePanel { top: auto; bottom: 150px; left: 8px; width: 170px; }
+    #worldLegend { right: 8px; bottom: 65px; }
+    #zoomControls { bottom: 8px; gap: 8px; padding: 8px 10px; }
+    #zoomSlider { width: min(34vw, 150px); }
+    #simulationSpeedControls { bottom: 64px; }
+}
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
