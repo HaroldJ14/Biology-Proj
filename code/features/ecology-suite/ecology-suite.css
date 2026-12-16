@@ -38,3 +38,22 @@
     .ecology-header { padding: 12px 14px; }
     .ecology-body { padding: 10px; }
 }
+
+
+/* PANEL DOCK LAYOUT */
+body.simulation-running #ecosystem #ecologySuiteButton {
+    left: 20px;
+    right: auto;
+    bottom: 126px;
+    z-index: 190;
+}
+@media (max-width: 760px) {
+    body.simulation-running #ecosystem #ecologySuiteButton {
+        left: 10px;
+        right: auto;
+        bottom: 116px;
+        max-width: 160px;
+        padding: 9px 10px;
+        font-size: 11px;
+    }
+}
