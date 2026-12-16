@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v6-fieldstation";
+const CACHE_NAME = "biology-proj-v7-ecology-suite";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ const APP_FILES = [
   "./code/main/supabase-config.js",
   "./code/main/field-station.css",
   "./code/main/field-station.js",
+  "./code/main/ecology-suite.css",
+  "./code/main/ecology-suite.js",
   "./code/observatory/observatory.css",
   "./code/observatory/observatory.js",
   "./images/favicon.png"
