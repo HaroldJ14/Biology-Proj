@@ -326,7 +326,7 @@
         const count = items.length;
 
         if (!layer.mesh || count > layer.capacity) {
-            if (layer.mesh) scene.remove(layer.mesh);
+            if (layer.mesh) { scene.remove(layer.mesh); layer.mesh.dispose?.(); }
             layer.capacity = nextCapacity(count);
             layer.mesh = new THREE.InstancedMesh(
                 layer.geometry, layer.material, layer.capacity
@@ -449,7 +449,7 @@
             makeTrees();
             refreshPopulations(performance.now(), true);
             setCamera();
-            worldSignature = WORLD_WIDTH + "x" + WORLD_HEIGHT;
+            worldSignature = getWorldSignature();
             return true;
         } catch (error) {
             console.error("3D Mode initialization failed:", error);
