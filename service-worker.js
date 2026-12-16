@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v14-3d-performance";
+const CACHE_NAME = "biology-proj-v15-3d-chunks";
 const APP_FILES = [
   "./",
   "./index.html",
