@@ -73,6 +73,7 @@
             flowers: safeRead(() => flowers, []),
             seeds: safeRead(() => seeds, []),
             ponds: safeRead(() => ponds, []),
+            trees: safeRead(() => forestTrees, []),
             herbivores: safeRead(() => herbivores, []),
             carnivores: safeRead(() => carnivores, []),
             day: safeRead(() => currentDay, 1),
@@ -250,6 +251,7 @@
         setText("fieldFlowers", world.flowers.length.toLocaleString());
         setText("fieldSeeds", world.seeds.length.toLocaleString());
         setText("fieldPonds", world.ponds.length.toLocaleString());
+        setText("fieldTrees", world.trees.length.toLocaleString());
         setText("fieldLivingTotal", totalLiving.toLocaleString());
         setText("fieldVisible", visibleHerbivores + " herbivores · " + visibleCarnivores + " carnivores · " + visibleFlowers + " flowers");
         setText("fieldHerbivoreNeeds", "Hunger " + percent(metrics.herbivoreHunger) + " · thirst " + percent(metrics.herbivoreThirst));
