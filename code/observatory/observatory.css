@@ -130,3 +130,15 @@ body.simulation-running #openFieldObservatory { display: block; }
 }
 .obsFileControls button:hover { background:#326b46; }
 @media(max-width:380px) { .obsFileControls { flex-direction:column; } }
+
+
+/* UI polish: Observatory panels and world tools */
+#observatory, .observatoryPanel, #obsPanel {
+    border-color: rgba(190,226,202,.22);
+    box-shadow: 0 18px 55px rgba(0,0,0,.4);
+}
+.worldTransferControls button, .obsFileControls button {
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.16);
+}
+.worldTransferControls button:hover, .obsFileControls button:hover { transform: translateY(-1px); }
