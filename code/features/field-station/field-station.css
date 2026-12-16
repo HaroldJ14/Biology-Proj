@@ -283,3 +283,22 @@ body.simulation-running #fieldStationButton { display: block; }
     transform: translateY(-1px); border-color: rgba(165,228,180,.42);
 }
 #fieldStation button:focus-visible { outline: 2px solid #b7f0c5; outline-offset: 2px; }
+
+
+/* PANEL DOCK LAYOUT */
+body.simulation-running #ecosystem #fieldStationButton {
+    left: 20px;
+    right: auto;
+    bottom: 72px;
+    z-index: 190;
+}
+@media (max-width: 760px) {
+    body.simulation-running #ecosystem #fieldStationButton {
+        left: 10px;
+        right: auto;
+        bottom: 66px;
+        max-width: 160px;
+        padding: 9px 10px;
+        font-size: 11px;
+    }
+}
