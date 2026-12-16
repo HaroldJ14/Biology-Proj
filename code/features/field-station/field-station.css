@@ -1,0 +1,259 @@
+/* Biology-Proj Field Station add-on */
+#fieldStationButton {
+    display: none;
+    position: fixed;
+    right: 20px;
+    bottom: 92px;
+    z-index: 180;
+    border: 1px solid rgba(190, 231, 210, .55);
+    border-radius: 12px;
+    padding: 11px 15px;
+    background: rgba(17, 42, 34, .94);
+    color: #f1fff5;
+    box-shadow: 0 8px 28px rgba(0,0,0,.28);
+    font: 700 14px "Playpen Sans", sans-serif;
+    cursor: pointer;
+}
+body.simulation-running #fieldStationButton { display: block; }
+#fieldStationButton:hover { background: rgba(35, 78, 55, .98); transform: translateY(-1px); }
+
+#fieldStation {
+    position: fixed;
+    z-index: 950;
+    right: 18px;
+    bottom: 18px;
+    display: none;
+    flex-direction: column;
+    width: min(440px, calc(100vw - 36px));
+    max-height: min(760px, calc(100vh - 36px));
+    overflow: hidden;
+    color: #eef8f1;
+    background: rgba(12, 24, 23, .97);
+    border: 1px solid rgba(154, 218, 177, .45);
+    border-radius: 18px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.48);
+    font-family: "Playpen Sans", sans-serif;
+}
+#fieldStation.open { display: flex; }
+.field-station-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px 12px;
+    background: linear-gradient(135deg, rgba(35, 77, 57, .98), rgba(17, 43, 43, .98));
+    border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.field-station-title small {
+    display: block;
+    color: #a8dbb7;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+.field-station-title h2 { margin: 2px 0 0; font-size: 21px; }
+#fieldStationClose {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+    background: rgba(255,255,255,.12);
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+}
+.field-station-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 9px 12px;
+    background: rgba(255,255,255,.035);
+}
+.field-station-tabs button {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 8px 4px;
+    color: #c8d9ce;
+    background: transparent;
+    font: 700 12px "Playpen Sans", sans-serif;
+    cursor: pointer;
+}
+.field-station-tabs button.active {
+    color: #f5fff7;
+    background: rgba(110, 184, 129, .18);
+    border-color: rgba(143, 218, 160, .38);
+}
+.field-station-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px;
+}
+.field-station-body section[hidden] { display: none !important; }
+.field-welcome {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-left: 3px solid #83d69d;
+    border-radius: 6px;
+    background: rgba(112, 183, 132, .10);
+    color: #cdebd5;
+    font-size: 12px;
+}
+.field-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: #bdd1c4;
+    font-size: 12px;
+}
+.field-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(153,219,172,.30);
+    border-radius: 999px;
+    padding: 4px 9px;
+    color: #d5f5dc;
+    background: rgba(80,157,102,.15);
+    font-weight: 700;
+}
+.field-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.field-metric {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 11px;
+    background: rgba(255,255,255,.045);
+}
+.field-metric span { display: block; color: #a9c0b1; font-size: 10px; }
+.field-metric strong { display: block; margin-top: 3px; color: #f5fff7; font-size: 20px; overflow-wrap: anywhere; }
+.field-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 17px 0 8px;
+}
+.field-section-title h3 { margin: 0; color: #d9f0df; font-size: 14px; }
+.field-section-title small { color: #9eb6a6; font-size: 10px; }
+.field-info-card {
+    padding: 11px 12px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 11px;
+    background: rgba(255,255,255,.04);
+    margin-top: 8px;
+}
+.field-info-card p { margin: 5px 0; color: #d1e0d6; font-size: 12px; line-height: 1.5; }
+.field-info-card strong { color: #f5fff7; }
+.field-action-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.field-action-row button, .field-primary-button {
+    border: 1px solid rgba(168,220,182,.35);
+    border-radius: 9px;
+    padding: 8px 11px;
+    background: rgba(73, 133, 88, .25);
+    color: #ecfff0;
+    font: 700 12px "Playpen Sans", sans-serif;
+    cursor: pointer;
+}
+.field-action-row button:hover, .field-primary-button:hover { background: rgba(91, 165, 109, .40); }
+.field-action-row button:disabled { opacity: .4; cursor: not-allowed; }
+#fieldEventList { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
+#fieldEventList li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 9px;
+    background: rgba(255,255,255,.04);
+}
+.field-event-icon { flex: 0 0 20px; }
+.field-event-body { display: grid; gap: 2px; min-width: 0; }
+.field-event-body strong { color: #e5f3e9; font-size: 11px; font-weight: 600; }
+.field-event-body small { color: #91a99a; font-size: 10px; }
+.field-empty { margin: 8px 0; color: #a3b8aa; font-size: 12px; }
+#fieldAchievements { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.field-achievement {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 9px;
+    background: rgba(255,255,255,.035);
+}
+.field-achievement.earned { border-color: rgba(125,204,145,.33); background: rgba(87,159,104,.11); }
+.field-achievement.locked { opacity: .55; }
+.field-achievement-icon { font-size: 19px; }
+.field-achievement strong, .field-achievement small { display: block; }
+.field-achievement strong { color: #eaf6ed; font-size: 10px; }
+.field-achievement small { margin-top: 2px; color: #9fb5a5; font-size: 9px; line-height: 1.35; }
+#fieldTrendChart {
+    display: block;
+    width: 100%;
+    height: 205px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 10px;
+}
+.field-chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; color: #b7c9bd; font-size: 11px; }
+.field-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.field-chart-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.field-note-form { display: grid; gap: 8px; }
+#fieldNoteInput {
+    width: 100%;
+    min-height: 92px;
+    box-sizing: border-box;
+    resize: vertical;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 10px;
+    padding: 10px;
+    outline: none;
+    color: #f1fff4;
+    background: rgba(0,0,0,.20);
+    font: 12px "Playpen Sans", sans-serif;
+}
+#fieldNoteInput:focus { border-color: #8fd7a0; }
+#fieldNotesList { display: grid; gap: 8px; margin-top: 12px; }
+.field-note-card {
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 10px;
+    background: rgba(255,255,255,.04);
+}
+.field-note-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field-note-header small { color: #9fb5a5; font-size: 10px; }
+.field-note-card p { margin: 7px 0 0; color: #e0ece4; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.field-delete-note { border: 0; padding: 3px 6px; background: transparent; color: #e9a5a5; font: 11px "Playpen Sans", sans-serif; cursor: pointer; }
+.field-tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field-tool-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 108px;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 11px;
+    background: rgba(255,255,255,.045);
+    color: #e8f4eb;
+    text-align: left;
+    font: 12px "Playpen Sans", sans-serif;
+    cursor: pointer;
+}
+.field-tool-card span { font-size: 22px; }
+.field-tool-card strong { font-size: 12px; }
+.field-tool-card small { color: #a8bdae; font-size: 10px; line-height: 1.4; }
+@media (max-width: 700px) {
+    #fieldStationButton { right: 10px; bottom: 88px; padding: 9px 11px; font-size: 12px; }
+    #fieldStation { right: 8px; bottom: 8px; width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+    .field-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field-metric { padding: 8px; }
+    .field-metric strong { font-size: 17px; }
+    #fieldAchievements { grid-template-columns: 1fr 1fr; }
+}
