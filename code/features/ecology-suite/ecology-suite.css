@@ -7,3 +7,34 @@
 .ecology-season-banner{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid rgba(164,211,194,.22);border-radius:13px;background:linear-gradient(115deg,rgba(61,114,92,.20),rgba(61,111,148,.17))}.ecology-season-icon{font-size:34px}.ecology-season-banner h3{margin:0;font-size:20px}.ecology-season-banner p{margin:4px 0 0;color:#b9ccc1;font-size:11px}.ecology-progress{height:9px;margin-top:9px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.11)}#ecologySeasonProgressBar{height:100%;width:5%;border-radius:inherit;background:linear-gradient(90deg,#70c998,#88cbea);transition:width .3s ease}.ecology-climate-current{margin-top:12px;padding:13px;border-radius:11px;background:rgba(0,0,0,.22);text-align:center}#ecologyCurrentWeather{color:#f1fcf7;font-size:20px;font-weight:800}#ecologyWeatherSource{color:#9fb8aa;font-size:10px}#ecologyClimateEffect{color:#c7d9cf;font-size:11px;line-height:1.5}#ecologyClimateLog{display:grid;gap:6px;margin:0;padding:0;list-style:none}#ecologyClimateLog li{padding:8px 9px;border-radius:8px;background:rgba(255,255,255,.045);color:#bfd0c7;font-size:10px}
 .ecology-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ecology-metric{min-width:0;padding:10px;border:1px solid rgba(255,255,255,.10);border-radius:10px;background:rgba(255,255,255,.045)}.ecology-metric small{display:block;color:#a4baad;font-size:9px}.ecology-metric strong{display:block;margin-top:4px;color:#f2fff6;font-size:17px;overflow-wrap:anywhere}.ecology-route-check{display:flex;align-items:center;gap:8px;margin-top:10px;color:#c5d9ce;font-size:11px}.ecology-route-check input{accent-color:#9de2be}.ecology-note{margin-top:10px;padding:10px;border-left:3px solid #8ecdb2;border-radius:7px;background:rgba(104,177,141,.10);color:#c4d9cd;font-size:10px;line-height:1.5}.ecology-chart{display:block;width:100%;height:170px;border:1px solid rgba(255,255,255,.10);border-radius:10px;background:#101d1b}.ecology-evolution-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ecology-trait-copy{color:#c4d5cb;font-size:10px;line-height:1.55}.ecology-status{min-height:17px;margin-top:9px!important;color:#a4d9bd!important;font-size:10px!important}#ecologyWeatherCanvas,#ecologyTrackingCanvas{position:fixed;inset:0;z-index:9;pointer-events:none}#ecologyTrackingCanvas{z-index:11}
 @media(max-width:760px){#ecologySuiteButton{right:10px;bottom:145px;padding:9px 11px;font-size:12px}#ecologySuite{inset:5px;border-radius:13px}.ecology-header{padding:11px 13px}.ecology-brand h2{font-size:18px}.ecology-body{padding:9px}.ecology-grid{grid-template-columns:1fr}.ecology-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ecology-evolution-grid{grid-template-columns:1fr}.ecology-tabs button{font-size:10px}}
+
+/* UI polish: Ecology Suite */
+#ecologySuite {
+    border-color: rgba(160,218,194,.35);
+    background: linear-gradient(155deg, rgba(11,25,26,.99), rgba(10,20,30,.99));
+    box-shadow: 0 24px 80px rgba(0,0,0,.62);
+}
+.ecology-header { padding: 17px 22px; }
+.ecology-brand h2 { letter-spacing: -.025em; }
+.ecology-tabs { gap: 7px; padding: 10px 14px; }
+.ecology-tabs button { min-height: 38px; border-radius: 10px; }
+.ecology-body { padding: 17px; }
+.ecology-card, .ecology-metric {
+    border-color: rgba(190,226,202,.14);
+    background: rgba(255,255,255,.05);
+    border-radius: 14px;
+}
+.ecology-card { padding: 15px; }
+.ecology-card h3 { letter-spacing: .01em; }
+.ecology-primary, .ecology-button {
+    border-radius: 9px; transition: transform .16s ease, background .16s ease;
+}
+.ecology-primary:hover, .ecology-button:hover { transform: translateY(-1px); }
+.ecology-select { border-radius: 9px; }
+#ecologySuite button:focus-visible, #ecologySuite select:focus-visible {
+    outline: 2px solid #b7f0c5; outline-offset: 2px;
+}
+@media(max-width:760px) {
+    .ecology-header { padding: 12px 14px; }
+    .ecology-body { padding: 10px; }
+}
