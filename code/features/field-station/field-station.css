@@ -257,3 +257,29 @@ body.simulation-running #fieldStationButton { display: block; }
     .field-metric strong { font-size: 17px; }
     #fieldAchievements { grid-template-columns: 1fr 1fr; }
 }
+
+/* UI polish: Field Station */
+#fieldStation {
+    border-color: rgba(163, 222, 181, .38);
+    background: linear-gradient(155deg, rgba(15,31,27,.985), rgba(9,20,23,.99));
+    box-shadow: 0 22px 70px rgba(0,0,0,.52);
+}
+.field-station-header { padding: 17px 20px 14px; }
+.field-station-title h2 { letter-spacing: -.02em; }
+.field-station-tabs { gap: 6px; padding: 10px 13px; }
+.field-station-tabs button { border-radius: 9px; min-height: 36px; }
+.field-station-body { padding: 16px; }
+.field-metric, .field-info-card, .field-note-card, .field-tool-card {
+    border-color: rgba(190,226,202,.14);
+    background: rgba(255,255,255,.055);
+    border-radius: 13px;
+}
+.field-metric { padding: 12px; }
+.field-metric strong { letter-spacing: -.03em; }
+.field-primary-button, .field-action-row button, .field-tool-card {
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.field-primary-button:hover, .field-action-row button:hover, .field-tool-card:hover {
+    transform: translateY(-1px); border-color: rgba(165,228,180,.42);
+}
+#fieldStation button:focus-visible { outline: 2px solid #b7f0c5; outline-offset: 2px; }
