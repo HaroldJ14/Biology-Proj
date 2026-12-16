@@ -74,6 +74,7 @@
             seeds: safeRead(() => seeds, []),
             ponds: safeRead(() => ponds, []),
             trees: safeRead(() => forestTrees, []),
+            temperature: safeRead(() => getForestAmbientTemperature(), null),
             herbivores: safeRead(() => herbivores, []),
             carnivores: safeRead(() => carnivores, []),
             day: safeRead(() => currentDay, 1),
@@ -246,6 +247,7 @@
         setText("fieldStatus", !world.started ? "Not started" : world.paused ? "Paused" : "Running");
         setText("fieldDayTime", "Day " + world.day + " · " + clockLabel(world.time));
         setText("fieldWeather", !world.weatherEnabled ? "Weather mode off" : world.raining ? "Rain" : "Clear");
+        setText("fieldTemperature", world.temperature === null ? "Temperature unavailable" : world.temperature.toFixed(1) + "°C ambient");
         setText("fieldHerbivores", world.herbivores.length.toLocaleString());
         setText("fieldCarnivores", world.carnivores.length.toLocaleString());
         setText("fieldFlowers", world.flowers.length.toLocaleString());
