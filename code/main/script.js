@@ -6132,7 +6132,7 @@ function drawWorld(time) {
     if(lowPolyMode) drawLowPolyTerrain();
     else drawChunks();
     drawPonds(time);
-    drawForestTrees();
+    if (typeof drawForestTrees === "function") drawForestTrees();
     drawFlowers();
     drawSeeds();
     drawHerbivores();
