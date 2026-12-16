@@ -98,8 +98,8 @@ function updateForestClimateHUD() {
     const y = Math.max(0, Math.min(WORLD_HEIGHT, canvas.height / (2 * ZOOM) - cameraY));
     const ambient = getForestAmbientTemperature();
     const local = getForestTemperatureAt(x, y);
-    const ambientText = ambient.toFixed(1) + "°C";
-    const localText = local.toFixed(1) + "°C";
+    const ambientText = formatForestTemperature(ambient);
+    const localText = formatForestTemperature(local);
     display.textContent = Math.abs(ambient - local) >= 0.5
         ? ambientText + " ambient · " + localText + " here"
         : ambientText;
@@ -175,6 +175,40 @@ function drawForestTrees() {
         }
         ctx.restore();
     }
+}
+
+// Temperature display preference is stored locally and can be changed mid-simulation.
+const fahrenheitModeToggle = document.getElementById("fahrenheitModeToggle");
+const runningSettingsButton = document.getElementById("runningSettingsButton");
+let useFahrenheit = false;
+try {
+    useFahrenheit = localStorage.getItem("biologyProjTemperatureUnit") === "fahrenheit";
+} catch (_) {}
+if (fahrenheitModeToggle) fahrenheitModeToggle.checked = useFahrenheit;
+
+function formatForestTemperature(celsius) {
+    const value = useFahrenheit ? (celsius * 9 / 5) + 32 : celsius;
+    return value.toFixed(1) + (useFahrenheit ? "°F" : "°C");
+}
+window.formatForestTemperature = formatForestTemperature;
+
+if (fahrenheitModeToggle) {
+    fahrenheitModeToggle.addEventListener("change", () => {
+        useFahrenheit = fahrenheitModeToggle.checked;
+        try {
+            localStorage.setItem("biologyProjTemperatureUnit", useFahrenheit ? "fahrenheit" : "celsius");
+        } catch (_) {}
+        updateForestClimateHUD();
+        if (typeof window.BIOLOGY_PROJ_FIELD_STATION_REFRESH === "function") {
+            window.BIOLOGY_PROJ_FIELD_STATION_REFRESH();
+        }
+    });
+}
+if (runningSettingsButton) {
+    runningSettingsButton.addEventListener("click", () => {
+        const openButton = document.getElementById("openSettings");
+        if (openButton) openButton.click();
+    });
 }
 
 // Generate trees for the world already created by the main script.
