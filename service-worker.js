@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v8-organized-files";
+const CACHE_NAME = "biology-proj-v9-forest-climate";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const APP_FILES = [
   "./code/features/field-station/field-station.js",
   "./code/features/ecology-suite/ecology-suite.css",
   "./code/features/ecology-suite/ecology-suite.js",
+  "./code/features/forest-climate/forest-climate.js",
 
 
 
