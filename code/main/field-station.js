@@ -278,7 +278,6 @@
         list.replaceChildren();
         setText("fieldNoteCount", notes.length + " saved");
         setText("fieldNoteCountTools", notes.length);
-        setText("fieldNoteCountTools", notes.length);
         if (!notes.length) {
             const empty = document.createElement("p");
             empty.className = "field-empty";
@@ -625,7 +624,9 @@
     renderNotes();
     renderAchievements();
     setText("fieldSampleCount", samples.length + " collected");
+    setText("fieldSampleCountTools", samples.length);
     setText("fieldNoteCount", notes.length + " saved");
+    setText("fieldNoteCountTools", notes.length);
     switchPage("overview");
     pollWorld();
     window.setInterval(pollWorld, 1800);
