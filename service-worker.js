@@ -1,4 +1,4 @@
-const CACHE_NAME = "biology-proj-v12-pine-shape";
+const CACHE_NAME = "biology-proj-v13-3d-mode";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const APP_FILES = [
   "./code/features/ecology-suite/ecology-suite.css",
   "./code/features/ecology-suite/ecology-suite.js",
   "./code/features/forest-climate/forest-climate.js",
+  "./code/features/three-d-mode/three-d-mode.js",
 
 
 
