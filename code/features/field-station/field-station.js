@@ -247,7 +247,7 @@
         setText("fieldStatus", !world.started ? "Not started" : world.paused ? "Paused" : "Running");
         setText("fieldDayTime", "Day " + world.day + " · " + clockLabel(world.time));
         setText("fieldWeather", !world.weatherEnabled ? "Weather mode off" : world.raining ? "Rain" : "Clear");
-        setText("fieldTemperature", world.temperature === null ? "Temperature unavailable" : world.temperature.toFixed(1) + "°C ambient");
+        setText("fieldTemperature", world.temperature === null ? "Temperature unavailable" : (typeof window.formatForestTemperature === "function" ? window.formatForestTemperature(world.temperature) : world.temperature.toFixed(1) + "°C") + " ambient");
         setText("fieldHerbivores", world.herbivores.length.toLocaleString());
         setText("fieldCarnivores", world.carnivores.length.toLocaleString());
         setText("fieldFlowers", world.flowers.length.toLocaleString());
