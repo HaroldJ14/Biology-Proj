@@ -144,17 +144,68 @@ function drawForestTrees() {
 
         const crownY = tree.y - height * 0.72;
         if (tree.species === "pine") {
-            for (let layer = 0; layer < 3; layer++) {
-                const layerY = crownY + layer * radius * 0.42;
-                const layerRadius = radius * (1 - layer * 0.16);
-                ctx.fillStyle = colors[Math.min(2, layer)];
+            // A single soft evergreen silhouette avoids the stacked-triangle look.
+            const topY = crownY - radius * 1.18;
+            const baseY = crownY + radius * 1.02;
+            ctx.fillStyle = colors[0];
+            ctx.beginPath();
+            ctx.moveTo(tree.x, topY);
+            ctx.bezierCurveTo(tree.x + radius * 0.12, topY + radius * 0.35,
+                tree.x + radius * 0.34, crownY - radius * 0.72,
+                tree.x + radius * 0.58, crownY - radius * 0.35);
+            ctx.quadraticCurveTo(tree.x + radius * 0.42, crownY - radius * 0.28,
+                tree.x + radius * 0.82, crownY + radius * 0.12);
+            ctx.quadraticCurveTo(tree.x + radius * 0.60, crownY + radius * 0.12,
+                tree.x + radius, baseY - radius * 0.12);
+            ctx.quadraticCurveTo(tree.x + radius * 0.60, baseY + radius * 0.04,
+                tree.x, baseY);
+            ctx.quadraticCurveTo(tree.x - radius * 0.60, baseY + radius * 0.04,
+                tree.x - radius, baseY - radius * 0.12);
+            ctx.quadraticCurveTo(tree.x - radius * 0.60, crownY + radius * 0.12,
+                tree.x - radius * 0.82, crownY + radius * 0.12);
+            ctx.quadraticCurveTo(tree.x - radius * 0.42, crownY - radius * 0.28,
+                tree.x - radius * 0.58, crownY - radius * 0.35);
+            ctx.bezierCurveTo(tree.x - radius * 0.34, crownY - radius * 0.72,
+                tree.x - radius * 0.12, topY + radius * 0.35,
+                tree.x, topY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Gentle curved branch bands add depth without breaking the outline.
+            ctx.fillStyle = colors[1];
+            for (let band = 0; band < 3; band++) {
+                const y = crownY - radius * 0.34 + band * radius * 0.52;
+                const half = radius * (0.34 + band * 0.25);
                 ctx.beginPath();
-                ctx.moveTo(tree.x, layerY - radius * 0.72);
-                ctx.lineTo(tree.x - layerRadius, layerY + radius * 0.55);
-                ctx.lineTo(tree.x + layerRadius, layerY + radius * 0.55);
+                ctx.moveTo(tree.x, y - radius * 0.20);
+                ctx.quadraticCurveTo(tree.x - half * 0.55, y - radius * 0.08,
+                    tree.x - half, y + radius * 0.18);
+                ctx.quadraticCurveTo(tree.x - half * 0.36, y + radius * 0.12,
+                    tree.x, y + radius * 0.28);
+                ctx.quadraticCurveTo(tree.x + half * 0.36, y + radius * 0.12,
+                    tree.x + half, y + radius * 0.18);
+                ctx.quadraticCurveTo(tree.x + half * 0.55, y - radius * 0.08,
+                    tree.x, y - radius * 0.20);
                 ctx.closePath();
                 ctx.fill();
             }
+
+            // Small highlights suggest needles catching the light.
+            ctx.strokeStyle = colors[2];
+            ctx.globalAlpha = 0.58;
+            ctx.lineWidth = Math.max(2, radius * 0.035);
+            ctx.lineCap = "round";
+            for (let side = -1; side <= 1; side += 2) {
+                for (let band = 0; band < 3; band++) {
+                    const y = crownY - radius * 0.18 + band * radius * 0.53;
+                    ctx.beginPath();
+                    ctx.moveTo(tree.x + side * radius * 0.16, y);
+                    ctx.quadraticCurveTo(tree.x + side * radius * 0.38, y + radius * 0.08,
+                        tree.x + side * radius * (0.48 + band * 0.12), y + radius * 0.19);
+                    ctx.stroke();
+                }
+            }
+            ctx.globalAlpha = 1;
         } else {
             ctx.fillStyle = colors[0];
             ctx.beginPath();
