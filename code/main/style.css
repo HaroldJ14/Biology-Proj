@@ -1056,3 +1056,25 @@ select:focus-visible {
 .onlineTextButton { justify-self:start; padding:7px 10px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(255,255,255,.07); color:white; cursor:pointer; font:inherit; font-size:11px; }
 #friendsStatus.error { color:#ffaaa7; }
 @media(max-width:420px) { .onlineFriendSearchRow { grid-template-columns:1fr; } }
+
+
+/* Quick access to settings while an ecosystem is running. */
+#runningSettingsButton {
+    display: none;
+    position: fixed;
+    top: 20px;
+    right: 320px;
+    z-index: 1000;
+    padding: 10px 14px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px;
+    background: rgba(25,42,35,.94);
+    color: white;
+    font: 600 13px "Playpen Sans", sans-serif;
+    cursor: pointer;
+}
+body.simulation-running #runningSettingsButton { display: block; }
+#runningSettingsButton:hover { background: #315b43; }
+@media(max-width:700px) {
+    #runningSettingsButton { top: 110px; right: 10px; padding: 8px 10px; }
+}
