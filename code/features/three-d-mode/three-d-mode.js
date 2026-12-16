@@ -18,9 +18,9 @@
     let waterGroup = null;
     let treeGroup = null;
     const populationLayers = {
-        flowers: { mesh: null, capacity: 0, lastCount: -1, lastUpdate: 0, geometry: null, material: null },
-        herbivores: { mesh: null, capacity: 0, lastCount: -1, lastUpdate: 0, geometry: null, material: null },
-        carnivores: { mesh: null, capacity: 0, lastCount: -1, lastUpdate: 0, geometry: null, material: null }
+        flowers: { chunks: new Map(), lastCount: -1, lastUpdate: 0, geometry: null, material: null },
+        herbivores: { chunks: new Map(), lastCount: -1, lastUpdate: 0, geometry: null, material: null },
+        carnivores: { chunks: new Map(), lastCount: -1, lastUpdate: 0, geometry: null, material: null }
     };
     let populationDummy = null;
     let populationColor = null;
@@ -295,6 +295,8 @@
         scene.add(treeGroup);
     }
 
+    const POPULATION_CHUNK_SIZE = 5000;
+
     function nextCapacity(count) {
         let capacity = 64;
         while (capacity < count) capacity *= 2;
@@ -323,31 +325,45 @@
 
     function updatePopulationLayer(layer, items, kind, time) {
         if (!layer.geometry || !layer.material) return;
-        const count = items.length;
 
-        if (!layer.mesh || count > layer.capacity) {
-            if (layer.mesh) { scene.remove(layer.mesh); layer.mesh.dispose?.(); }
-            layer.capacity = nextCapacity(count);
-            layer.mesh = new THREE.InstancedMesh(
-                layer.geometry, layer.material, layer.capacity
-            );
-            layer.mesh.frustumCulled = false;
-            layer.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            scene.add(layer.mesh);
-        }
-
-        const mesh = layer.mesh;
-        mesh.count = count;
-
-        for (let i = 0; i < count; i++) {
-            const item = items[i];
+        // Divide each population into spatial tiles. The GPU can then skip
+        // whole groups of creatures and flowers outside the camera's view.
+        const grouped = new Map();
+        for (const item of items) {
             const x = Number(item.x);
             const z = Number(item.y);
+            if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+            const column = Math.floor(x / POPULATION_CHUNK_SIZE);
+            const row = Math.floor(z / POPULATION_CHUNK_SIZE);
+            const key = column + ":" + row;
+            if (!grouped.has(key)) grouped.set(key, []);
+            grouped.get(key).push(item);
+        }
 
-            if (!Number.isFinite(x) || !Number.isFinite(z)) {
-                populationDummy.position.set(0, -10000, 0);
-                populationDummy.scale.setScalar(0);
-            } else {
+        for (const [key, groupItems] of grouped) {
+            let chunk = layer.chunks.get(key);
+            if (!chunk || groupItems.length > chunk.capacity) {
+                if (chunk) {
+                    scene.remove(chunk.mesh);
+                    chunk.mesh.dispose?.();
+                }
+
+                const capacity = nextCapacity(groupItems.length);
+                const mesh = new THREE.InstancedMesh(layer.geometry, layer.material, capacity);
+                mesh.frustumCulled = true;
+                mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                chunk = { mesh, capacity };
+                layer.chunks.set(key, chunk);
+                scene.add(mesh);
+            }
+
+            const mesh = chunk.mesh;
+            mesh.count = groupItems.length;
+
+            for (let i = 0; i < groupItems.length; i++) {
+                const item = groupItems[i];
+                const x = Number(item.x);
+                const z = Number(item.y);
                 const size = Number(item.size) || (kind === "flowers" ? 8 : kind === "herbivores" ? 10 : 12);
                 const scale = kind === "flowers"
                     ? clamp(size, 4, 20) * 0.54
@@ -355,6 +371,7 @@
                         ? clamp(size, 5, 22) * 0.9
                         : clamp(size, 6, 25) * 1.05;
                 const height = worldHeight(x, z);
+
                 populationDummy.position.set(
                     x - WORLD_WIDTH / 2,
                     height + (kind === "flowers" ? 5 : kind === "herbivores" ? scale * 0.8 : scale),
@@ -364,22 +381,28 @@
                 else if (kind === "herbivores") populationDummy.scale.set(scale * 1.35, scale * 0.78, scale);
                 else populationDummy.scale.set(scale * 1.25, scale * 0.82, scale);
                 populationDummy.rotation.set(0, Number(item.angle) || 0, 0);
+                populationDummy.updateMatrix();
+                mesh.setMatrixAt(i, populationDummy.matrix);
+
+                const fallback = kind === "flowers" ? "#ff9fd0" :
+                    kind === "herbivores" ? "#b28be5" : "#f04444";
+                const chosen = typeof item.color === "string" && /^#[0-9a-f]{6}$/i.test(item.color)
+                    ? item.color : fallback;
+                populationColor.set(chosen);
+                mesh.setColorAt(i, populationColor);
             }
 
-            populationDummy.updateMatrix();
-            mesh.setMatrixAt(i, populationDummy.matrix);
-
-            const fallback = kind === "flowers" ? "#ff9fd0" :
-                kind === "herbivores" ? "#b28be5" : "#f04444";
-            const chosen = typeof item.color === "string" && /^#[0-9a-f]{6}$/i.test(item.color)
-                ? item.color : fallback;
-            populationColor.set(chosen);
-            mesh.setColorAt(i, populationColor);
+            mesh.instanceMatrix.needsUpdate = true;
+            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+            mesh.computeBoundingSphere();
         }
 
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        layer.lastCount = count;
+        // Keep empty chunks around for reuse, but stop drawing them.
+        for (const [key, chunk] of layer.chunks) {
+            if (!grouped.has(key)) chunk.mesh.count = 0;
+        }
+
+        layer.lastCount = items.length;
         layer.lastUpdate = time;
     }
 
@@ -388,21 +411,27 @@
         const herbLayer = populationLayers.herbivores;
         const carnLayer = populationLayers.carnivores;
 
-        // Flowers stay in place, so upload them only when their count changes
-        // or occasionally as their growth stages change.
-        if (force || !flowerLayer.mesh || flowers.length !== flowerLayer.lastCount || time - flowerLayer.lastUpdate > 6000) {
+        // Flowers stay in place. A short debounce prevents repeated full uploads
+        // when several seeds germinate close together.
+        const flowerCountChanged = flowers.length !== flowerLayer.lastCount;
+        if (
+            force ||
+            flowerLayer.lastCount === -1 ||
+            (flowerCountChanged && time - flowerLayer.lastUpdate > 1000) ||
+            time - flowerLayer.lastUpdate > 6000
+        ) {
             updatePopulationLayer(flowerLayer, flowers, "flowers", time);
         }
 
-        // Moving animals reuse the same GPU buffers; no geometry/material
-        // recreation occurs during ordinary population updates.
-        if (force || !herbLayer.mesh || time - herbLayer.lastUpdate > 360) {
+        // Moving animals reuse their GPU buffers and update a few times per second.
+        if (force || herbLayer.lastCount === -1 || time - herbLayer.lastUpdate > 360) {
             updatePopulationLayer(herbLayer, herbivores, "herbivores", time);
         }
-        if (force || !carnLayer.mesh || time - carnLayer.lastUpdate > 360) {
+        if (force || carnLayer.lastCount === -1 || time - carnLayer.lastUpdate > 360) {
             updatePopulationLayer(carnLayer, carnivores, "carnivores", time);
         }
     }
+
 
     function setCamera() {
         if (!camera) return;
