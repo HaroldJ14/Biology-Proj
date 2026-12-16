@@ -41,14 +41,14 @@
 
 
 /* PANEL DOCK LAYOUT */
-body.simulation-running #ecosystem #ecologySuiteButton {
+body.simulation-running #ecologySuiteButton {
     left: 20px;
     right: auto;
     bottom: 126px;
     z-index: 190;
 }
 @media (max-width: 760px) {
-    body.simulation-running #ecosystem #ecologySuiteButton {
+    body.simulation-running #ecologySuiteButton {
         left: 10px;
         right: auto;
         bottom: 116px;
